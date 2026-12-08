@@ -40,8 +40,8 @@ class WorkerTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("runtime thread policy", result.stderr)
 
-    @unittest.skipUnless(sys.platform == "darwin", "Benchmark RSS measurement uses macOS time -l")
-    def test_mid_run_failure_preserves_the_completed_observation(self):
+    @unittest.skipUnless(sys.platform in ("darwin", "linux"), "POSIX worker resource accounting")
+    def test_worker_reports_memory_and_preserves_observations_on_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             payload = b"verified local fixture and model bytes"
@@ -83,26 +83,27 @@ class WorkerTests(unittest.TestCase):
                 + "sys.exit(2)\n"
             )
             worker.chmod(0o755)
+            arguments = [
+                sys.executable,
+                str(ROOT / "scripts/benchmark.py"),
+                "--binary",
+                str(worker),
+                "--model",
+                str(folder),
+                "--model-manifest",
+                str(folder / "model.json"),
+                "--fixtures",
+                str(folder / "fixtures.json"),
+                "--subset",
+                "--cold-runs",
+                "0",
+                "--warm-runs",
+                "2",
+                "--output",
+                str(folder / "result"),
+            ]
             result = subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "scripts/benchmark.py"),
-                    "--binary",
-                    str(worker),
-                    "--model",
-                    str(folder),
-                    "--model-manifest",
-                    str(folder / "model.json"),
-                    "--fixtures",
-                    str(folder / "fixtures.json"),
-                    "--subset",
-                    "--cold-runs",
-                    "0",
-                    "--warm-runs",
-                    "2",
-                    "--output",
-                    str(folder / "result"),
-                ],
+                arguments,
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
@@ -117,6 +118,15 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["id"], "one")
             self.assertEqual(rows[0]["errors"], 0)
+
+            worker.write_text(worker.read_text().replace("sys.exit(2)", "sys.exit(0)"))
+            arguments[arguments.index("--warm-runs") + 1] = "1"
+            result = subprocess.run(arguments, cwd=ROOT, capture_output=True, text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads((folder / "result.json").read_text())
+            self.assertGreater(report["loads"][0]["peak_memory_bytes"], 0)
+            self.assertTrue(report["os_build"])
+            self.assertTrue(report["hardware"])
 
 
 if __name__ == "__main__":

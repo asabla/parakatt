@@ -5,13 +5,12 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import platform
 import statistics
 import subprocess
 import unicodedata
-import tempfile
-import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,6 +33,34 @@ def errors(reference, hypothesis):
 
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
+
+
+def host_identity():
+    if platform.system() == "Darwin":
+        return command("sysctl", "-n", "machdep.cpu.brand_string"), command(
+            "sysctl", "-n", "kern.osversion"
+        )
+    if platform.system() == "Linux":
+        model = next(
+            (
+                line.split(":", 1)[1].strip()
+                for line in Path("/proc/cpuinfo").read_text().splitlines()
+                if line.startswith("model name") and ":" in line
+            ),
+            platform.processor() or platform.machine(),
+        )
+        hardware = f"{model} ({platform.machine()}, {len(os.sched_getaffinity(0))} available CPUs)"
+        return hardware, f"{platform.release()} {platform.version()}"
+    raise RuntimeError("Speech benchmarks require macOS or Linux")
+
+
+def wait_for_worker(process):
+    """Reap the specific worker and normalize its maximum RSS to bytes."""
+    _, status, usage = os.wait4(process.pid, 0)
+    process.returncode = os.waitstatus_to_exitcode(status)
+    if process.returncode != 0:
+        raise RuntimeError("benchmark worker failed")
+    return usage.ru_maxrss * (1024 if platform.system() == "Linux" else 1)
 
 
 def main():
@@ -89,6 +116,7 @@ def main():
         )
     if args.warm_runs < 1 or args.cold_runs < 0 or args.threads < 0:
         parser.error("warm-runs must be positive; cold-runs and threads must be nonnegative")
+    hardware, os_build = host_identity()
     manifest = json.loads(args.fixtures.read_text())
     samples = manifest["samples"]
     assert args.subset or all(
@@ -150,10 +178,8 @@ def main():
     if args.profile:
         worker_args += ["profile"]
     for run in range(args.cold_runs + 1):
-        memory_file = tempfile.NamedTemporaryFile(prefix="parakatt-memory-", delete=False)
-        memory_file.close()
         process = subprocess.Popen(
-            ["/usr/bin/time", "-l", "-o", memory_file.name, *worker_args],
+            worker_args,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
@@ -201,17 +227,13 @@ def main():
                     flush=True,
                 )
             process.stdin.close()
-            if process.wait() != 0:
-                raise RuntimeError("benchmark worker failed")
-            memory = re.search(
-                r"(\d+)\s+maximum resident set size", Path(memory_file.name).read_text()
-            )
-            loads[-1]["peak_memory_bytes"] = int(memory.group(1)) if memory else None
+            loads[-1]["peak_memory_bytes"] = wait_for_worker(process)
         finally:
-            Path(memory_file.name).unlink(missing_ok=True)
             if process.poll() is None:
                 process.kill()
                 process.wait()
+            process.stdin.close()
+            process.stdout.close()
     summary = {}
     for language in sorted({s["language"] for s in samples}):
         rows = [r for r in observations if r["language"] == language and r["phase"] == "warm"]
@@ -227,7 +249,7 @@ def main():
         "dirty": bool(command("git", "status", "--porcelain")),
         "binary_sha256": hashlib.sha256(args.binary.read_bytes()).hexdigest(),
         "os": platform.platform(),
-        "hardware": command("sysctl", "-n", "machdep.cpu.brand_string"),
+        "hardware": hardware,
         "runtime_lock_sha256": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
         "dataset_revision": manifest["revision"],
         "model_directory": str(args.model),
@@ -244,7 +266,7 @@ def main():
         cpu_threads=args.threads,
         decoder_threads=args.decoder_threads,
         profiled=args.profile,
-        os_build=command("sysctl", "-n", "kern.osversion"),
+        os_build=os_build,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.with_suffix(".json").write_text(json.dumps(report, indent=2))
@@ -254,7 +276,7 @@ def main():
     )
     for language, row in summary.items():
         markdown += f"| {language} | {row['wer']:.4f} | {row['median_secs']:.4f} | {row['p95_secs']:.4f} | {row['real_time_factor']:.4f} |\n"
-    markdown += "\nCold runs use new processes; the OS file cache is not purged. Peak memory is the process maximum RSS from macOS time. Preview compute times exclude audio arrival; audio times report how much audio was available. UI latency requires separate Instruments measurements.\n"
+    markdown += "\nCold runs use new processes; the OS file cache is not purged. Peak memory is the worker process maximum RSS, normalized to bytes. Preview compute times exclude audio arrival; audio times report how much audio was available. UI latency requires separate measurements.\n"
     args.output.with_suffix(".md").write_text(markdown)
 
 
