@@ -109,5 +109,72 @@
         "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
       }
     ]
+  },
+  {
+    "id": "cohere-transcribe-2.0-nano-int8",
+    "display_name": "Cohere Transcribe 2.0 Nano INT8",
+    "provider_type": "cohere",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+    "subdirectory": "cohere-transcribe-2.0-nano/",
+    "precision": "int8",
+    "languages": [
+      "ar",
+      "de",
+      "el",
+      "en",
+      "es",
+      "fr",
+      "it",
+      "ja",
+      "ko",
+      "nl",
+      "pl",
+      "pt",
+      "vi",
+      "zh"
+    ],
+    "files": [
+      {
+        "name": "alignment_head.onnx",
+        "size": 73031,
+        "sha256": "da12d5e4d343214c5860d3ef2a5f9ff2e50d4a2929710481f3008e10bc1df807"
+      },
+      {
+        "name": "alignment_head.onnx_data",
+        "size": 53794260,
+        "sha256": "8f1bc199e70849b6cca9fb3d67347461862bb29b186d1f2465c450a3148c5bf4"
+      },
+      {
+        "name": "alignment_tokenizer.json",
+        "size": 1639617,
+        "sha256": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587"
+      },
+      {
+        "name": "decoder_model_merged_quantized.onnx",
+        "size": 391513,
+        "sha256": "6dc858824f42bb568564b9f235d0bdcccd6eb1ba86de68be03847599a7e26737"
+      },
+      {
+        "name": "decoder_model_merged_quantized.onnx.data",
+        "size": 142659584,
+        "sha256": "41ef98c07d8549598ab5c7cf16699a4673d45f1f0071f8ad0a59cbbb9d1fdab8"
+      },
+      {
+        "name": "encoder_model_quantized.onnx",
+        "size": 3800514,
+        "sha256": "818eae6e5d52019a98c537c68150d796d3b5a725307c52e7a9f2e988a317b654"
+      },
+      {
+        "name": "encoder_model_quantized.onnx.data",
+        "size": 527570944,
+        "sha256": "b2e99e5d39c41d1d6868a8d7cab7f7533538eb72f05e5fd7fe86d12ec02a6272"
+      },
+      {
+        "name": "tokenizer.json",
+        "size": 1816684,
+        "sha256": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5"
+      }
+    ]
   }
 ]

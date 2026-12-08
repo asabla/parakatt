@@ -205,7 +205,11 @@ mod tests {
             assert_eq!(candidate.revision.len(), 40);
             assert!(candidate.revision.chars().all(|c| c.is_ascii_hexdigit()));
             assert!(candidate.languages.iter().any(|lang| lang == "en"));
-            assert!(candidate.languages.iter().any(|lang| lang == "sv"));
+            if candidate.provider_type == "parakeet" {
+                assert!(candidate.languages.iter().any(|lang| lang == "sv"));
+            } else if candidate.provider_type == "cohere" {
+                assert!(!candidate.languages.iter().any(|lang| lang == "sv"));
+            }
             let mut names = std::collections::HashSet::new();
             for file in candidate.files {
                 assert!(names.insert(file.name.clone()));

@@ -63,6 +63,23 @@ The worker must confirm the selected frontend at readiness. The legacy
 frontend remains the application default; changing it requires its own
 accuracy validation. Native/streaming workers cannot use this flag.
 
+## Cohere Nano screening
+
+[Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+is Apache-2.0 and its pinned [third-party ONNX conversion](https://huggingface.co/altunenes/parakeet-rs/tree/6dc29320cd91b7f89552bd27cf2042faebc65f70/cohere-transcribe-2.0-nano)
+has an INT8 encoder/decoder and optional FP32 alignment head. Swedish is not
+one of its 14 supported languages; do not compare it as a multilingual default.
+The development worker requires an explicit English-only subset.
+
+```sh
+cargo build --locked --release --features benchmark-cohere --example cohere_bench
+python3 scripts/benchmark.py --model /path/to/cohere-nano \
+  --model-id cohere-transcribe-2.0-nano-int8 --backend cpu --threads 4 \
+  --binary target/release/examples/cohere_bench --subset \
+  --fixtures target/fixtures/english-screen.json --cold-runs 0 --warm-runs 1 \
+  --output target/performance/cohere-nano
+```
+
 ## Burn/Metal worker
 
 ```sh

@@ -100,7 +100,7 @@ class WorkerTests(unittest.TestCase):
                 "--warm-runs",
                 "2",
                 "--output",
-                str(folder / "result"),
+                str(folder / "result.v1"),
             ]
             result = subprocess.run(
                 arguments,
@@ -110,10 +110,10 @@ class WorkerTests(unittest.TestCase):
                 timeout=20,
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertFalse((folder / "result.json").exists())
+            self.assertFalse((folder / "result.v1.json").exists())
             rows = [
                 json.loads(line)
-                for line in (folder / "result.observations.jsonl").read_text().splitlines()
+                for line in (folder / "result.v1.observations.jsonl").read_text().splitlines()
             ]
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["id"], "one")
@@ -123,7 +123,7 @@ class WorkerTests(unittest.TestCase):
             arguments[arguments.index("--warm-runs") + 1] = "1"
             result = subprocess.run(arguments, cwd=ROOT, capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
-            report = json.loads((folder / "result.json").read_text())
+            report = json.loads((folder / "result.v1.json").read_text())
             self.assertGreater(report["loads"][0]["peak_memory_bytes"], 0)
             self.assertTrue(report["os_build"])
             self.assertTrue(report["hardware"])
@@ -149,7 +149,7 @@ class WorkerTests(unittest.TestCase):
                 timeout=20,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            report = json.loads((folder / "result.json").read_text())
+            report = json.loads((folder / "result.v1.json").read_text())
             self.assertEqual(report["frontend"], "upstream")
             self.assertEqual(report["loads"][0]["frontend"], "upstream")
 

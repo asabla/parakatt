@@ -158,6 +158,13 @@ def main():
         if args.model_manifest
         else next(m for m in model_manifests if m["id"] == args.model_id)
     )
+    if provenance["model_manifest"].get("provider_type") == "cohere" and (
+        not args.subset
+        or any(sample["language"] != "en_us" for sample in samples)
+        or args.frontend is not None
+        or args.streaming
+    ):
+        parser.error("Cohere Nano requires an English-only offline screening subset")
     for file in provenance["model_manifest"]["files"]:
         path = args.model / file["name"]
         if path.stat().st_size != file["size"]:
@@ -175,7 +182,7 @@ def main():
     observations, loads = [], []
     # Preserve completed observations even if a later request or worker fails.
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    journal_path = args.output.with_suffix(".observations.jsonl")
+    journal_path = args.output.with_name(args.output.name + ".observations.jsonl")
     journal_path.write_text("")
     worker_args = [str(args.binary), str(args.model), args.backend, str(args.threads)]
     if args.decoder_threads is not None or args.profile or args.frontend:
@@ -281,7 +288,7 @@ def main():
         os_build=os_build,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.with_suffix(".json").write_text(json.dumps(report, indent=2))
+    args.output.with_name(args.output.name + ".json").write_text(json.dumps(report, indent=2))
     markdown = (
         "# Speech benchmark\n\n"
         + f"Commit: {report['commit']} (dirty={report['dirty']})\n\nHardware: {report['hardware']}. OS: {report['os']} ({report['os_build']}).\n\nModel: {args.model_id}, revision `{report['model_manifest']['revision']}`. Backend: {loads[-1]['backend']}.\n\nRuntime lock SHA-256: `{report['runtime_lock_sha256']}`. Worker SHA-256: `{report['binary_sha256']}`.\n\n| Language | WER | Median seconds | p95 seconds | Real-time factor |\n|---|---:|---:|---:|---:|\n"
@@ -289,7 +296,7 @@ def main():
     for language, row in summary.items():
         markdown += f"| {language} | {row['wer']:.4f} | {row['median_secs']:.4f} | {row['p95_secs']:.4f} | {row['real_time_factor']:.4f} |\n"
     markdown += "\nCold runs use new processes; the OS file cache is not purged. Peak memory is the worker process maximum RSS, normalized to bytes. Preview compute times exclude audio arrival; audio times report how much audio was available. UI latency requires separate measurements.\n"
-    args.output.with_suffix(".md").write_text(markdown)
+    args.output.with_name(args.output.name + ".md").write_text(markdown)
 
 
 if __name__ == "__main__":
