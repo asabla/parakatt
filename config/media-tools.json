@@ -2,9 +2,9 @@
   "schema": 1,
   "deployment_target": "14.0",
   "yt-dlp": {
-    "version": "2026.10.26",
-    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_macos",
-    "sha256": "0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa"
+    "version": "2026.12.06",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_macos",
+    "sha256": "4cc85940e10e5d7f8705d1461dba87fda6d9f703fc3ea3de978349c4492c1417"
   },
   "deno": {
     "version": "2.9.8",
@@ -12,20 +12,20 @@
     "sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e"
   },
   "ffmpeg": {
-    "version": "9.0.2",
-    "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
-    "mirrors": ["https://distfiles.macports.org/ffmpeg/ffmpeg-9.0.2.tar.xz"],
-    "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
+    "version": "9.1",
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+    "mirrors": ["https://distfiles.macports.org/ffmpeg/ffmpeg-9.1.tar.xz"],
+    "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
   },
   "dav1d": {
-    "version": "1.5.4",
-    "url": "https://download.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz",
-    "sha256": "686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5"
+    "version": "1.5.5",
+    "url": "https://download.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz",
+    "sha256": "ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e"
   },
   "yt-dlp-notices": {
-    "version": "2026.10.26",
-    "url": "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/refs/tags/2026.10.26",
-    "sha256": "7d5da51731c3f5f5db13d16249fae085e170cc58807c43d68dcb41b7ede99a0d"
+    "version": "2026.12.06",
+    "url": "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/refs/tags/2026.12.06",
+    "sha256": "65825784796e262e1d9e00b84918808df0d0df9653db62164856b634a0cf66e5"
   },
   "deno-notices": {
     "version": "v2.9.8",
