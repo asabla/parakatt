@@ -1,0 +1,203 @@
+{
+  "commit": "3fad32506755f66aad01156bd22bcaee07ca3503",
+  "dirty": false,
+  "binary_sha256": "4b818955ef6518287b90b0dd3b5970f80f3fae29e44fbf9ccca5f1b37395d4ce",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "hardware": "AMD EPYC 9V74 80-Core Processor (x86_64, 5 available CPUs)",
+  "runtime_lock_sha256": "112cf79dc33ad48d5742e03ba9dcf48ccbd263caee6c51b2d450949dd72e46bb",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "model_directory": "/workspace/parakatt-toolchain/benchmark-models/nemotron-3.5-asr-streaming-0.6b",
+  "loads": [
+    {
+      "backend": "Cpu",
+      "chunk_samples": 8960,
+      "cpu_threads": 4,
+      "load_secs": 5.220574951,
+      "peak_memory_bytes": 2705145856
+    }
+  ],
+  "summary": {
+    "en_us": {
+      "wer": 0.11764705882352941,
+      "median_secs": 4.708115124,
+      "p95_secs": 4.708115124,
+      "real_time_factor": 0.4408347494382022
+    },
+    "sv_se": {
+      "wer": 0.3125,
+      "median_secs": 3.757201422,
+      "p95_secs": 3.757201422,
+      "real_time_factor": 0.4441136432624113
+    }
+  },
+  "observations": [
+    {
+      "audio_secs": 10.68,
+      "backend": "Cpu",
+      "chunk_inference_secs": [
+        0.279062519,
+        0.196232308,
+        0.242590937,
+        0.246752991,
+        0.23289884,
+        0.276061713,
+        0.229040033,
+        0.223485549,
+        0.23950602,
+        0.231155593,
+        0.231429638,
+        0.235731332,
+        0.21128924,
+        0.22529637,
+        0.220007898,
+        0.238545716,
+        0.208587602,
+        0.20978882,
+        0.216074165,
+        0.313883168
+      ],
+      "first_preview_audio_secs": 2.24,
+      "first_preview_compute_secs": 0.964878056,
+      "inference_secs": 4.708115124,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12742373433258665797.wav",
+      "session_create_secs": 0.000187726,
+      "stable_preview_audio_secs": 3.36,
+      "stable_preview_compute_secs": 1.473882766,
+      "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fish, and Schlegel",
+      "id": "en_us:1660:12742373433258665797.wav",
+      "language": "en_us",
+      "errors": 2,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.46,
+      "backend": "Cpu",
+      "chunk_inference_secs": [
+        0.18790122,
+        0.213671548,
+        0.221762397,
+        0.233611535,
+        0.270705772,
+        0.266707895,
+        0.219811488,
+        0.229248901,
+        0.218803019,
+        0.2238658,
+        0.262829915,
+        0.214997701,
+        0.223742732,
+        0.27828139,
+        0.274559299,
+        0.216051022
+      ],
+      "first_preview_audio_secs": 1.12,
+      "first_preview_compute_secs": 0.401826742,
+      "inference_secs": 3.757201422,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/11017371815100260878.wav",
+      "session_create_secs": 0.000217601,
+      "stable_preview_audio_secs": 2.24,
+      "stable_preview_compute_secs": 0.857237578,
+      "text": "Romantiken inneh\u00e5ller stort element av determinism med ursprung hos f\u00f6rfattare som g\u00f6ter fisde och slegel",
+      "id": "sv_se:1660:11017371815100260878.wav",
+      "language": "sv_se",
+      "errors": 5,
+      "words": 16,
+      "phase": "warm",
+      "run": 0
+    }
+  ],
+  "schema_version": 2,
+  "fixture_manifest_sha256": "374f4266d3834348fb2b6b827602312950296278c89c3ebd4f0b9d51cf4b2172",
+  "runtime_files": {
+    "/workspace/parakatt/target/linux-runtime/onnxruntime-linux-x64-1.31.0/lib/libonnxruntime.so.1.31.0": "21901b1b02233484b80888c16f4f5473742f796bf5528d5d0c4073dbe9802001"
+  },
+  "requested_backend": "cpu",
+  "model_manifest": {
+    "id": "nemotron-3.5-asr-streaming-0.6b",
+    "display_name": "Nemotron 3.5 Multilingual Streaming",
+    "provider_type": "nemotron-streaming",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "4d2a8bc71f5c896ec40faa59732e6716295edaf2",
+    "subdirectory": "nemotron-3.5-asr-streaming-0.6b-onnx/",
+    "precision": "fp32",
+    "languages": [
+      "en-US",
+      "en-GB",
+      "es-US",
+      "es-ES",
+      "fr-FR",
+      "fr-CA",
+      "it-IT",
+      "pt-BR",
+      "pt-PT",
+      "nl-NL",
+      "de-DE",
+      "tr-TR",
+      "ru-RU",
+      "ar-AR",
+      "hi-IN",
+      "ja-JP",
+      "ko-KR",
+      "vi-VN",
+      "uk-UA",
+      "pl-PL",
+      "sv-SE",
+      "cs-CZ",
+      "nb-NO",
+      "da-DK",
+      "bg-BG",
+      "fi-FI",
+      "hr-HR",
+      "sk-SK",
+      "zh-CN",
+      "hu-HU",
+      "ro-RO",
+      "et-EE"
+    ],
+    "files": [
+      {
+        "name": "tokenizer.model",
+        "size": 406554,
+        "sha256": "ce3895e40806f02a26c3a225161b96ef682d6c0054bae32a245dec4258d7d291"
+      },
+      {
+        "name": "encoder.onnx",
+        "size": 42164972,
+        "sha256": "d569fbe78b48fbb04e169d324f5d25463838ceed7b5fc3bfe209872441979bd9"
+      },
+      {
+        "name": "encoder.onnx.data",
+        "size": 2454405120,
+        "sha256": "7584f85df76bc9ae6fbdfa53aa8d97b07a842525d1c501d536d77fd9e4f57ac7"
+      },
+      {
+        "name": "decoder_joint.onnx",
+        "size": 97590054,
+        "sha256": "634dfadf24cb4f73c2fae170b36611d68db48186426882cbc8f7e02ed9f2bb29"
+      }
+    ],
+    "adaptation_required": [
+      "el-GR",
+      "lt-LT",
+      "lv-LV",
+      "mt-MT",
+      "sl-SI",
+      "he-IL",
+      "th-TH",
+      "nn-NO"
+    ],
+    "language_source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+  },
+  "model_files_verified": true,
+  "model_manifest_sha256": "8344923e605c0ef2a12c46d360901f566ab721a90e9b1ac7b8b7fa925bb441dc",
+  "cold_runs": 0,
+  "warm_runs": 1,
+  "screening": true,
+  "streaming": true,
+  "cpu_threads": 4,
+  "decoder_threads": null,
+  "profiled": false,
+  "os_build": "6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026"
+}

@@ -1,0 +1,119 @@
+{
+  "commit": "3fad32506755f66aad01156bd22bcaee07ca3503",
+  "dirty": false,
+  "binary_sha256": "4b818955ef6518287b90b0dd3b5970f80f3fae29e44fbf9ccca5f1b37395d4ce",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "hardware": "AMD EPYC 9V74 80-Core Processor (x86_64, 5 available CPUs)",
+  "runtime_lock_sha256": "112cf79dc33ad48d5742e03ba9dcf48ccbd263caee6c51b2d450949dd72e46bb",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "model_directory": "/workspace/parakatt-toolchain/benchmark-models/nemotron-speech-streaming-en-0.6b",
+  "loads": [
+    {
+      "backend": "Cpu",
+      "chunk_samples": 8960,
+      "cpu_threads": 4,
+      "load_secs": 5.351526049,
+      "peak_memory_bytes": 2621685760
+    }
+  ],
+  "summary": {
+    "en_us": {
+      "wer": 0.11764705882352941,
+      "median_secs": 5.144421892,
+      "p95_secs": 5.144421892,
+      "real_time_factor": 0.4816874430711611
+    }
+  },
+  "observations": [
+    {
+      "audio_secs": 10.68,
+      "backend": "Cpu",
+      "chunk_inference_secs": [
+        0.296294649,
+        0.275991788,
+        0.260428174,
+        0.30925606,
+        0.327630503,
+        0.320657755,
+        0.307984524,
+        0.252667096,
+        0.255120658,
+        0.23375064,
+        0.281289183,
+        0.252973797,
+        0.201234969,
+        0.236025885,
+        0.208959274,
+        0.235251585,
+        0.196525094,
+        0.20539992,
+        0.259380049,
+        0.227060293
+      ],
+      "first_preview_audio_secs": 2.24,
+      "first_preview_compute_secs": 1.142083167,
+      "inference_secs": 5.144421892,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12742373433258665797.wav",
+      "session_create_secs": 7.2367e-05,
+      "stable_preview_audio_secs": 2.8,
+      "stable_preview_compute_secs": 1.469738057,
+      "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Ficht, and Schlegel",
+      "id": "en_us:1660:12742373433258665797.wav",
+      "language": "en_us",
+      "errors": 2,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    }
+  ],
+  "schema_version": 2,
+  "fixture_manifest_sha256": "ef79803c6bef3cef5475cb072d54d4d8da1fe88f9bdf84391a33f2939a325490",
+  "runtime_files": {
+    "/workspace/parakatt/target/linux-runtime/onnxruntime-linux-x64-1.31.0/lib/libonnxruntime.so.1.31.0": "21901b1b02233484b80888c16f4f5473742f796bf5528d5d0c4073dbe9802001"
+  },
+  "requested_backend": "cpu",
+  "model_manifest": {
+    "id": "nemotron-speech-streaming-en-0.6b",
+    "display_name": "Nemotron English Streaming",
+    "provider_type": "nemotron-streaming",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "4d2a8bc71f5c896ec40faa59732e6716295edaf2",
+    "subdirectory": "nemotron-speech-streaming-en-0.6b/",
+    "precision": "fp32",
+    "languages": [
+      "en"
+    ],
+    "files": [
+      {
+        "name": "tokenizer.model",
+        "size": 251056,
+        "sha256": "07d4e5a63840a53ab2d4d106d2874768143fb3fbdd47938b3910d2da05bfb0a9"
+      },
+      {
+        "name": "encoder.onnx",
+        "size": 42159995,
+        "sha256": "5c5110ca2e961c3ff5edc2b0ff49f29888b5213287624f7865c60f7384ac02f0"
+      },
+      {
+        "name": "encoder.onnx.data",
+        "size": 2436567040,
+        "sha256": "44f65771e1570546f61106b3d0c604a60b398d061476fda8042bb05432601bd4"
+      },
+      {
+        "name": "decoder_joint.onnx",
+        "size": 35779240,
+        "sha256": "8bcfde85fa9039a70caeb90204273f837923d63a706c186bd33e2ada25a91700"
+      }
+    ]
+  },
+  "model_files_verified": true,
+  "model_manifest_sha256": "befbb61702cce029adc7a26ca07e881ece4d64c0a0d70e971bccb9b87784fee2",
+  "cold_runs": 0,
+  "warm_runs": 1,
+  "screening": true,
+  "streaming": true,
+  "cpu_threads": 4,
+  "decoder_threads": null,
+  "profiled": false,
+  "os_build": "6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026"
+}
