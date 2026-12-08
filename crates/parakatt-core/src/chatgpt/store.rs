@@ -126,12 +126,19 @@ impl Store {
 }
 
 #[cfg(target_os = "linux")]
-fn linux_entry() -> Result<keyring::Entry, CoreError> {
-    keyring::Entry::new("com.parakatt.chatgpt", "accounts-v1").map_err(keyring_error)
+fn linux_entry() -> Result<keyring_core::Entry, CoreError> {
+    // Reconnect on each operation so unlocking the desktop keyring or a later
+    // Secret Service startup can recover from an earlier connection failure.
+    let store: std::sync::Arc<keyring_core::CredentialStore> =
+        zbus_secret_service_keyring_store::Store::new().map_err(keyring_error)?;
+    // Search by the same service and username used by the older keyring.
+    // Secret Service's subset matching also finds its target=default entries.
+    keyring_core::Entry::new_in_store(&store, "com.parakatt.chatgpt", "accounts-v1")
+        .map_err(keyring_error)
 }
 
 #[cfg(target_os = "linux")]
-fn keyring_error(_: keyring::Error) -> CoreError {
+fn keyring_error(_: keyring_core::Error) -> CoreError {
     error(
         "storage",
         "Cannot access ChatGPT accounts in Secret Service. Unlock your desktop keyring and retry.",
@@ -141,10 +148,10 @@ fn keyring_error(_: keyring::Error) -> CoreError {
 // Called under accounts.lock: the desktop and CLI share one secure store. The
 // old Linux file is removed only after an exact, verified keyring write.
 #[cfg(target_os = "linux")]
-fn read_linux_store(root: &Path, entry: &keyring::Entry) -> Result<Vec<u8>, CoreError> {
+fn read_linux_store(root: &Path, entry: &keyring_core::Entry) -> Result<Vec<u8>, CoreError> {
     let saved = match entry.get_secret() {
         Ok(bytes) => Some(bytes),
-        Err(keyring::Error::NoEntry) => None,
+        Err(keyring_core::Error::NoEntry) => None,
         Err(e) => return Err(keyring_error(e)),
     };
     let legacy = root.join("accounts.json");
@@ -213,8 +220,37 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), CoreError> {
 mod linux_tests {
     use super::*;
 
-    fn entry() -> keyring::Entry {
-        keyring::Entry::new_with_credential(Box::new(keyring::mock::MockCredential::default()))
+    fn entry() -> keyring_core::Entry {
+        let store: std::sync::Arc<keyring_core::CredentialStore> =
+            keyring_core::mock::Store::new().unwrap();
+        keyring_core::Entry::new_in_store(&store, "test", "accounts-v1").unwrap()
+    }
+
+    #[test]
+    #[ignore = "requires an isolated, unlocked Secret Service session"]
+    fn secret_service_preserves_legacy_target_entries() {
+        let store: std::sync::Arc<keyring_core::CredentialStore> =
+            zbus_secret_service_keyring_store::Store::new().unwrap();
+        let service = format!("com.parakatt.test.{}", uuid::Uuid::new_v4());
+        let user = "accounts-v1";
+        let legacy = keyring_core::Entry::new_in_store_with_modifiers(
+            &store,
+            &service,
+            user,
+            &std::collections::HashMap::from([("target", "default")]),
+        )
+        .unwrap();
+        let current = keyring_core::Entry::new_in_store(&store, &service, user).unwrap();
+        let bytes = b"synthetic legacy account state";
+        legacy.set_secret(bytes).unwrap();
+        assert_eq!(current.get_secret().unwrap(), bytes);
+        current.set_secret(b"synthetic updated state").unwrap();
+        assert_eq!(legacy.get_secret().unwrap(), b"synthetic updated state");
+        current.delete_credential().unwrap();
+        assert!(matches!(
+            legacy.get_secret(),
+            Err(keyring_core::Error::NoEntry)
+        ));
     }
 
     #[test]
@@ -251,15 +287,18 @@ mod linux_tests {
         fs::write(&legacy, &bytes).unwrap();
         let entry = entry();
         entry
-            .get_credential()
-            .downcast_ref::<keyring::mock::MockCredential>()
+            .as_any()
+            .downcast_ref::<keyring_core::mock::Cred>()
             .unwrap()
-            .set_error(keyring::Error::NoStorageAccess(Box::new(
+            .set_error(keyring_core::Error::NoStorageAccess(Box::new(
                 std::io::Error::other("locked"),
             )));
         assert!(read_linux_store(directory.path(), &entry).is_err());
         assert_eq!(fs::read(legacy).unwrap(), bytes);
-        assert!(matches!(entry.get_secret(), Err(keyring::Error::NoEntry)));
+        assert!(matches!(
+            entry.get_secret(),
+            Err(keyring_core::Error::NoEntry)
+        ));
     }
 
     #[test]
@@ -283,6 +322,9 @@ mod linux_tests {
         let entry = entry();
         assert!(read_linux_store(directory.path(), &entry).is_err());
         assert!(legacy.exists());
-        assert!(matches!(entry.get_secret(), Err(keyring::Error::NoEntry)));
+        assert!(matches!(
+            entry.get_secret(),
+            Err(keyring_core::Error::NoEntry)
+        ));
     }
 }

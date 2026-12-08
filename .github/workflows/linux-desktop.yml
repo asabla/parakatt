@@ -25,7 +25,7 @@ jobs:
       - name: Install desktop build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libxcb-cursor0 libssl-dev pkg-config cmake mutter
+          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libxcb-cursor0 libssl-dev pkg-config cmake mutter gnome-keyring
       - name: Build and install the desktop frontend
         run: |
           make linux-desktop
@@ -42,6 +42,19 @@ jobs:
           target/quality-venv/bin/pip-audit --strict --require-hashes --disable-pip -r linux/requirements.lock
           make linux-test
           target/linux-venv/bin/parakatt-desktop --diagnostics
+      - name: Verify legacy Secret Service credentials in an isolated keyring
+        run: |
+          dbus-run-session -- bash -euo pipefail <<'BASH'
+          isolated=$(mktemp -d)
+          trap 'rm -rf "$isolated"' EXIT
+          export XDG_RUNTIME_DIR="$isolated/runtime" XDG_DATA_HOME="$isolated/data"
+          mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME"
+          printf %s 'parakatt-ci-test-only' | gnome-keyring-daemon --unlock --components=secrets
+          export ORT_LIB_PATH="$PWD/target/linux-runtime/onnxruntime-linux-x64-1.31.0/lib"
+          export LD_LIBRARY_PATH="$ORT_LIB_PATH" ORT_PREFER_DYNAMIC_LINK=1
+          cargo test --locked -p parakatt-core --lib \
+            chatgpt::store::linux_tests::secret_service_preserves_legacy_target_entries -- --ignored --exact
+          BASH
       - name: Exercise the desktop on Mutter Wayland
         env:
           QT_QPA_PLATFORM: wayland
