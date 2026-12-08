@@ -5,6 +5,14 @@ use sha2::{Digest, Sha256};
 
 impl Engine {
     fn import_configuration(&self, mode: &str) -> Result<String, CoreError> {
+        self.import_configuration_snapshot(mode)
+            .map(|(fingerprint, _)| fingerprint)
+    }
+
+    fn import_configuration_snapshot(
+        &self,
+        mode: &str,
+    ) -> Result<(String, crate::hotwords::HotwordSettings), CoreError> {
         let config = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
         let selected = config.modes.iter().find(|m| m.name == mode);
         let mut bytes = serde_json::to_vec(&(
@@ -19,7 +27,14 @@ impl Engine {
         if mode.eq_ignore_ascii_case("dictation") && config.general.dictation_punctuation_enabled {
             bytes.extend_from_slice(b":dictation_punctuation_enabled");
         }
-        Ok(crate::util::hex_lower(&Sha256::digest(bytes)))
+        if config.hotwords.enabled {
+            bytes.extend_from_slice(b":hotwords:");
+            bytes.extend_from_slice(&serde_json::to_vec(&config.hotwords).map_err(io)?);
+        }
+        Ok((
+            crate::util::hex_lower(&Sha256::digest(bytes)),
+            config.hotwords.clone(),
+        ))
     }
 }
 #[uniffi::export]
@@ -162,9 +177,8 @@ impl Engine {
             let storage = crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?;
             (storage.import_job(&id)?, storage.import_checkpoint(&id)?)
         };
-        if job.checkpoint_version != 1
-            || job.configuration != self.import_configuration(&job.mode)?
-        {
+        let (configuration, hotwords) = self.import_configuration_snapshot(&job.mode)?;
+        if job.checkpoint_version != 1 || job.configuration != configuration {
             return Err(io("The model or processing settings changed. Restore the previous settings or start a new import."));
         }
         let expected = if job.next_chunk == 0 {
@@ -194,9 +208,11 @@ impl Engine {
             }
         } else {
             let stt = crate::util::lock_named(&self.stt, "stt", CoreError::ModelLoadFailed)?;
-            stt.as_ref()
-                .ok_or_else(|| io("Load the speech model before importing"))?
-                .transcribe_import(&samples, 16000)?
+            let provider = stt
+                .as_ref()
+                .ok_or_else(|| io("Load the speech model before importing"))?;
+            provider.configure_hotwords(&hotwords)?;
+            provider.transcribe_import(&samples, 16000)?
         };
         let mut assembly = SessionManager::new();
         if checkpoint.is_empty() {
@@ -533,6 +549,39 @@ mod tests {
         assert_ne!(original, engine.import_configuration("dictation").unwrap());
         assert_eq!(clean, engine.import_configuration("clean").unwrap());
         engine.set_dictation_punctuation_enabled(false).unwrap();
+        assert_eq!(original, engine.import_configuration("dictation").unwrap());
+    }
+
+    #[test]
+    fn hotwords_change_import_fingerprint_only_when_enabled() {
+        use crate::hotwords::HotwordSettings;
+        let dir = tempfile::tempdir().unwrap();
+        let engine = engine(dir.path());
+        let original = engine.import_configuration("dictation").unwrap();
+        let settings = HotwordSettings {
+            enabled: false,
+            phrases: vec!["Goethe".into()],
+            strength: 1.5,
+        };
+        engine.set_hotword_settings(settings.clone()).unwrap();
+        assert_eq!(original, engine.import_configuration("dictation").unwrap());
+        engine
+            .set_hotword_settings(HotwordSettings {
+                enabled: true,
+                ..settings.clone()
+            })
+            .unwrap();
+        let biased = engine.import_configuration("dictation").unwrap();
+        assert_ne!(original, biased);
+        engine
+            .set_hotword_settings(HotwordSettings {
+                enabled: true,
+                strength: 1.0,
+                ..settings.clone()
+            })
+            .unwrap();
+        assert_ne!(biased, engine.import_configuration("dictation").unwrap());
+        engine.set_hotword_settings(settings).unwrap();
         assert_eq!(original, engine.import_configuration("dictation").unwrap());
     }
 

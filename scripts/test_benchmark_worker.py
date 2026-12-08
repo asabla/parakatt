@@ -153,6 +153,29 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(report["frontend"], "upstream")
             self.assertEqual(report["loads"][0]["frontend"], "upstream")
 
+            settings = folder / "hotwords.json"
+            settings.write_text(json.dumps(dict(enabled=True, phrases=["Fichte"], strength=1.5)))
+            hotword_args = arguments + ["--frontend", "upstream", "--hotwords", str(settings)]
+            result = subprocess.run(
+                hotword_args, cwd=ROOT, capture_output=True, text=True, timeout=20
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("did not confirm the requested hotword settings", result.stderr)
+            worker.write_text(
+                worker.read_text().replace(
+                    "frontend=sys.argv[6]",
+                    "frontend=sys.argv[6], hotwords_enabled=True, hotword_count=1, hotword_strength=1.5",
+                )
+            )
+            result = subprocess.run(
+                hotword_args, cwd=ROOT, capture_output=True, text=True, timeout=20
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads((folder / "result.v1.json").read_text())
+            self.assertEqual(
+                report["hotword_settings_sha256"], hashlib.sha256(settings.read_bytes()).hexdigest()
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

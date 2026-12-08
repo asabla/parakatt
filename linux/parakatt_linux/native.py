@@ -31,6 +31,7 @@ class NativeAPI:
         self.MediaAttachment = parakatt_core.MediaAttachment
         self.ModeConfig = parakatt_core.ModeConfig
         self.ReplacementRule = parakatt_core.ReplacementRule
+        self.HotwordSettings = parakatt_core.HotwordSettings
         self.SpeechBackend = parakatt_core.SpeechBackend
         self.SpeechLanguage = parakatt_core.SpeechLanguage
         self.TranscriptProvider = parakatt_core.TranscriptProvider

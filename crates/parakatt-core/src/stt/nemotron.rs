@@ -60,6 +60,14 @@ impl NemotronProvider {
         &self,
         language: SpeechLanguage,
     ) -> Result<Box<dyn StreamingSession>, CoreError> {
+        self.start_session_for_language_with_hotwords(language, &Default::default())
+    }
+
+    pub fn start_session_for_language_with_hotwords(
+        &self,
+        language: SpeechLanguage,
+        settings: &crate::hotwords::HotwordSettings,
+    ) -> Result<Box<dyn StreamingSession>, CoreError> {
         if language == SpeechLanguage::Swedish && self.handle.mode() == NemotronMode::EnglishOnly {
             return Err(CoreError::ConfigError(
                 "Swedish preview requires the multilingual model".into(),
@@ -71,12 +79,23 @@ impl NemotronProvider {
                 .set_target_lang(language.target())
                 .map_err(|e| CoreError::ModelLoadFailed(e.to_string()))?;
         }
+        if settings.enabled {
+            let settings = settings.clone().validated()?;
+            model.set_hotwords(&settings.effective_phrases(), settings.strength);
+        }
         Ok(Box::new(NemotronSession { model }))
     }
 }
 impl StreamingProvider for NemotronProvider {
     fn start_session(&self) -> Result<Box<dyn StreamingSession>, CoreError> {
         self.start_session_for_language(self.language)
+    }
+
+    fn start_session_with_hotwords(
+        &self,
+        settings: &crate::hotwords::HotwordSettings,
+    ) -> Result<Box<dyn StreamingSession>, CoreError> {
+        self.start_session_for_language_with_hotwords(self.language, settings)
     }
 
     fn name(&self) -> &str {

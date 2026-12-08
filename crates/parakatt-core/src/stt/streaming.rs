@@ -51,6 +51,17 @@ pub trait StreamingProvider: Send + Sync {
     /// model state inside the box, on a Mutex inside the provider,
     /// or anywhere else.
     fn start_session(&self) -> Result<Box<dyn StreamingSession>, CoreError>;
+    fn start_session_with_hotwords(
+        &self,
+        settings: &crate::hotwords::HotwordSettings,
+    ) -> Result<Box<dyn StreamingSession>, CoreError> {
+        if settings.enabled {
+            return Err(CoreError::ConfigError(
+                "This preview model does not support hotwords".into(),
+            ));
+        }
+        self.start_session()
+    }
 
     /// Provider name (model id, e.g. "nemotron-speech-streaming-en-0.6b").
     fn name(&self) -> &str;

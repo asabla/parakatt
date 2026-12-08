@@ -31,6 +31,18 @@ pub trait SttProvider: Send + Sync {
     fn backend(&self) -> crate::speech::SpeechBackend {
         crate::speech::SpeechBackend::Cpu
     }
+    /// Set the local bias for the next inference. Call while holding the engine's STT lock.
+    fn configure_hotwords(
+        &self,
+        settings: &crate::hotwords::HotwordSettings,
+    ) -> Result<(), CoreError> {
+        if settings.enabled {
+            return Err(CoreError::ConfigError(
+                "This recognition model does not support hotwords".into(),
+            ));
+        }
+        Ok(())
+    }
     /// Transcribe audio samples (16kHz mono f32) into text.
     fn transcribe(&self, audio: &[f32], sample_rate: u32)
         -> Result<TranscriptionResult, CoreError>;

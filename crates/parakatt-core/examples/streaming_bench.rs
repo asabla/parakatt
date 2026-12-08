@@ -11,6 +11,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .nth(3)
         .unwrap_or_else(|| "4".into())
         .parse()?;
+    let hotwords = std::env::args()
+        .nth(4)
+        .map(|path| -> Result<_, Box<dyn std::error::Error>> {
+            let settings: parakatt_core::hotwords::HotwordSettings =
+                serde_json::from_slice(&std::fs::read(path)?)?;
+            Ok(settings.validated()?)
+        })
+        .transpose()?
+        .unwrap_or_default();
     let start = Instant::now();
     let provider = NemotronProvider::load(
         Path::new(&dir),
@@ -24,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!(
         "{}",
-        serde_json::json!({"load_secs": start.elapsed().as_secs_f64(), "backend": "Cpu", "cpu_threads": threads, "chunk_samples": size})
+        serde_json::json!({"load_secs": start.elapsed().as_secs_f64(), "backend": "Cpu", "cpu_threads": threads, "chunk_samples": size, "hotwords_enabled": hotwords.enabled, "hotword_count": hotwords.phrases.len(), "hotword_strength": hotwords.strength})
     );
     for line in std::io::stdin().lock().lines() {
         let value: serde_json::Value = serde_json::from_str(&line?)?;
@@ -47,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .collect::<Result<Vec<_>, _>>()?,
         };
         let start = Instant::now();
-        let mut session = provider.start_session_for_language(language)?;
+        let mut session = provider.start_session_for_language_with_hotwords(language, &hotwords)?;
         let session_secs = start.elapsed().as_secs_f64();
         let mut agreement = LocalAgreement2::new();
         let (mut first_compute, mut first_audio, mut stable_compute, mut stable_audio) =
