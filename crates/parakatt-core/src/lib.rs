@@ -14,6 +14,7 @@ mod capture_recovery;
 pub mod chatgpt;
 pub mod config;
 mod credentials;
+pub mod diarization;
 pub mod dictionary;
 pub mod download;
 pub mod engine;

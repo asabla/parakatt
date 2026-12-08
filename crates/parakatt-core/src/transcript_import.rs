@@ -42,6 +42,14 @@ pub struct TranscriptUtterance {
     pub end_secs: Option<f64>,
 }
 
+/// The original source label stays intact; the display name is user-confirmed.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SpeakerLabel {
+    pub original: String,
+    pub display_name: Option<String>,
+    pub provider_attributed: bool,
+}
+
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct TranscriptImportResult {
     pub id: String,
@@ -387,26 +395,74 @@ impl Storage {
         Ok(utterances)
     }
 
-    pub fn set_speaker_alias(
-        &self,
-        id: &str,
-        original: &str,
-        display: &str,
-    ) -> Result<(), CoreError> {
-        let raw: String = self
+    /// Enumerate the original labels, including untimed provider utterances. No names
+    /// are inferred from voices or rosters. Unknown/overlapping local turns cannot
+    /// be assigned a single person by a recording-wide alias.
+    pub fn speaker_labels(&self, id: &str) -> Result<Vec<SpeakerLabel>, CoreError> {
+        let raw: Option<String> = self
             .conn
             .query_row(
                 "SELECT utterances FROM transcript_origins WHERE transcription_id=?1",
                 [id],
                 |r| r.get(0),
             )
+            .optional()
             .map_err(invalid)?;
-        let utterances: Vec<TranscriptUtterance> = serde_json::from_str(&raw).map_err(invalid)?;
-        if !utterances
+        let provider_attributed = raw.is_some();
+        let mut originals = std::collections::BTreeSet::new();
+        if let Some(raw) = raw {
+            let utterances: Vec<TranscriptUtterance> =
+                serde_json::from_str(&raw).map_err(invalid)?;
+            originals.extend(utterances.into_iter().filter_map(|u| u.speaker));
+        } else {
+            let mut statement = self.conn.prepare(
+                "SELECT DISTINCT speaker FROM transcript_segments WHERE transcription_id=?1 AND speaker IS NOT NULL"
+            ).map_err(invalid)?;
+            let rows = statement
+                .query_map([id], |r| r.get::<_, String>(0))
+                .map_err(invalid)?;
+            for row in rows {
+                let name = row.map_err(invalid)?;
+                if !matches!(
+                    name.as_str(),
+                    "Unknown speaker" | "Overlapping speech" | "System audio"
+                ) {
+                    originals.insert(name);
+                }
+            }
+        }
+        let mut statement = self.conn.prepare(
+            "SELECT original,display_name FROM transcript_speaker_aliases WHERE transcription_id=?1"
+        ).map_err(invalid)?;
+        let aliases = statement
+            .query_map([id], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(invalid)?
+            .collect::<Result<std::collections::HashMap<_, _>, _>>()
+            .map_err(invalid)?;
+        Ok(originals
+            .into_iter()
+            .map(|original| SpeakerLabel {
+                display_name: aliases.get(&original).cloned(),
+                original,
+                provider_attributed,
+            })
+            .collect())
+    }
+
+    pub fn set_speaker_alias(
+        &self,
+        id: &str,
+        original: &str,
+        display: &str,
+    ) -> Result<(), CoreError> {
+        if !self
+            .speaker_labels(id)?
             .iter()
-            .any(|u| u.speaker.as_deref() == Some(original))
+            .any(|label| label.original == original)
             || display.len() > 512
-            || display.contains(['\n', '\r', '\0'])
+            || display.chars().any(char::is_control)
         {
             return Err(invalid("Invalid speaker correction"));
         }

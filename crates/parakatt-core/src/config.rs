@@ -86,6 +86,9 @@ pub struct GeneralConfig {
     /// individual speakers are not identified and no extra model is downloaded.
     #[serde(default)]
     pub speaker_labels_enabled: bool,
+    /// Opt-in local system-audio speaker separation; no speaker identities are inferred.
+    #[serde(default)]
+    pub diarization_enabled: bool,
 }
 
 fn default_chunk_duration() -> u32 {
@@ -117,6 +120,7 @@ impl Default for GeneralConfig {
             app_mode_defaults: std::collections::HashMap::new(),
             streaming_preview_enabled: true,
             speaker_labels_enabled: false,
+            diarization_enabled: false,
         }
     }
 }

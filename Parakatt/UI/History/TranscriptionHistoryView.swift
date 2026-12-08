@@ -359,7 +359,8 @@ struct TranscriptionHistoryView: View {
                     refresh(invalidateCache: true)
                 },
                 speakerHues: selectedDetail.speakerHues,
-                sections: selectedDetail.sections
+                sections: selectedDetail.sections,
+                speakerLabels: selectedDetail.speakerLabels
             ).id(id)
         } else {
             emptyDetailView

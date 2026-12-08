@@ -90,6 +90,28 @@ configuration and the report records its SHA-256 hash. Only use public
 or synthetic vocabulary for checked-in benchmark artifacts. Do not use
 confidential office terms or personal data.
 
+## Local meeting attribution
+
+Build the two dedicated workers and screen deterministic mixtures of
+attributed public FLEURS source recordings:
+
+```sh
+cargo build --locked --release --example diarization_bench
+cargo build --locked --release --features benchmark-multitalker --example multitalker_bench
+python3 scripts/benchmark-meetings.py --model-root /path/to/models \
+  --fixtures target/fixtures/fleurs/manifest.json \
+  --diarization-worker target/release/examples/diarization_bench \
+  --multitalker-worker target/release/examples/multitalker_bench \
+  --runtime-file /path/to/libonnxruntime.so --output target/performance/meetings.json
+```
+
+The workers verify all model files. Two clips from different source voices
+per language are mixed, repeated, and partially overlapped. The reference
+is clip spans (including silence), not human-annotated speaker activity.
+Report the resulting clip-activity error proxy and overlap recall separately
+from permutation-invariant concatenated speaker WER. This is not a
+real-meeting diarization acceptance corpus.
+
 ## Burn/Metal worker
 
 ```sh

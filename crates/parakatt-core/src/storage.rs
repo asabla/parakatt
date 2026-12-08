@@ -55,6 +55,21 @@ impl Storage {
         conn.execute_batch("PRAGMA foreign_keys=ON;")
             .map_err(|e| CoreError::IoError(format!("Failed to enable foreign keys: {e}")))?;
 
+        // SQLite's built-in lower()/NOCASE are ASCII-only. Local and provider
+        // speaker labels need Unicode-aware matching (for example Åsa/åsa).
+        conn.create_scalar_function(
+            "parakatt_name_contains",
+            2,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8
+                | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
+            |context| {
+                let name: Option<String> = context.get(0)?;
+                let search: String = context.get(1)?;
+                Ok(name.is_some_and(|name| name.to_lowercase().contains(&search.to_lowercase())))
+            },
+        )
+        .map_err(|e| CoreError::IoError(format!("Failed to register speaker search: {e}")))?;
+
         let storage = Self { conn };
         storage.migrate()?;
         storage.migrate_recovery()?;
@@ -348,11 +363,17 @@ impl Storage {
         offset: u32,
     ) -> Result<Vec<StoredTranscription>, CoreError> {
         let mut sql = String::from(
-            "SELECT t.id, t.created_at, t.duration_secs, t.source, t.mode,
+            "WITH matches AS MATERIALIZED (
+                SELECT rowid, rank FROM transcriptions_fts WHERE transcriptions_fts MATCH ?1
+             )
+             SELECT t.id, t.created_at, t.duration_secs, t.source, t.mode,
                     t.audio_source, t.app_context, t.title, t.text
-             FROM transcriptions t
-             JOIN transcriptions_fts fts ON t.rowid = fts.rowid
-             WHERE transcriptions_fts MATCH ?1",
+             FROM transcriptions t LEFT JOIN matches fts ON t.rowid = fts.rowid
+             WHERE (fts.rowid IS NOT NULL
+                 OR EXISTS (SELECT 1 FROM transcript_segments s WHERE s.transcription_id=t.id
+                            AND parakatt_name_contains(s.speaker, ?1))
+                 OR EXISTS (SELECT 1 FROM transcript_speaker_aliases a WHERE a.transcription_id=t.id
+                            AND (parakatt_name_contains(a.original, ?1) OR parakatt_name_contains(a.display_name, ?1))))",
         );
         let mut param_values: Vec<Box<dyn rusqlite::types::ToSql>> = Vec::new();
         param_values.push(Box::new(search_text.to_string()));
@@ -364,7 +385,7 @@ impl Storage {
             param_idx += 1;
         }
 
-        sql.push_str(" ORDER BY rank, t.created_at DESC, t.id DESC");
+        sql.push_str(" ORDER BY fts.rank IS NULL, fts.rank, t.created_at DESC, t.id DESC");
         sql.push_str(&format!(" LIMIT ?{param_idx} OFFSET ?{}", param_idx + 1));
         param_values.push(Box::new(limit));
         param_values.push(Box::new(offset));

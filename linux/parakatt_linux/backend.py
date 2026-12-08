@@ -844,6 +844,7 @@ def subtitle_text(segments: Sequence[TimestampedSegment], webvtt: bool = False) 
     blocks = ["WEBVTT\n"] if webvtt else []
     for index, segment in enumerate(segments, 1):
         text = f"{segment.speaker}: {segment.text}" if segment.speaker else segment.text
+        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         blocks.append(
             f"{index}\n{stamp(segment.start_secs)} --> {stamp(segment.end_secs)}\n{text}\n"
         )

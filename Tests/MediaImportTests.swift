@@ -208,6 +208,15 @@ final class MediaImportTests: XCTestCase {
         XCTAssertTrue(vtt.hasPrefix("WEBVTT\n\n")); XCTAssertTrue(vtt.contains("01:01:01.234"))
         XCTAssertEqual(TranscriptExport.subtitles(segments: [], duration: 30, vtt: false), "")
     }
+    func testSpeakerSubtitleExportRetainsNamesAndOverlappingTiming() {
+        let segments = [
+            TimestampedSegment(text: "Hello", startSecs: 0.2, endSecs: 2, speaker: "Åsa"),
+            TimestampedSegment(text: "Thanks", startSecs: 1, endSecs: 1.5, speaker: "Speaker 2"),
+        ]
+        let vtt = TranscriptExport.subtitles(segments: segments, duration: 3, vtt: true)
+        XCTAssertTrue(vtt.contains("00:00:00.200 --> 00:00:02.000\nÅsa: Hello"))
+        XCTAssertTrue(vtt.contains("00:00:01.000 --> 00:00:01.500\nSpeaker 2: Thanks"))
+    }
     func testDecoderPreservesDelayAndChunkSampleCounts() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

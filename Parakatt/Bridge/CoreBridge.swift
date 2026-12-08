@@ -46,6 +46,10 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
     func retryHistoryProcessing(id: String) throws { try engine.retryHistoryProcessing(id: id) }
     func editTranscription(id: String, text: String) throws { try engine.editTranscription(id: id, text: text) }
     func undoTranscriptionEdit(id: String) throws { try engine.undoTranscriptionEdit(id: id) }
+    func getTranscriptSpeakerLabels(id: String) throws -> [SpeakerLabel] { try engine.getTranscriptSpeakerLabels(id: id) }
+    func setTranscriptSpeakerAlias(id: String, original: String, display: String) throws {
+        try engine.setTranscriptSpeakerAlias(id: id, original: original, display: display)
+    }
 
 
     /// Load an STT model by ID (e.g. "whisper-base.en").
@@ -123,6 +127,9 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
     func getSpeakerLabelsEnabled() throws -> Bool {
         try engine.getSpeakerLabelsEnabled()
     }
+
+    func getDiarizationEnabled() throws -> Bool { try engine.getDiarizationEnabled() }
+    func setDiarizationEnabled(_ enabled: Bool) throws { try engine.setDiarizationEnabled(enabled: enabled) }
 
     /// Enable or disable speaker labelling for meetings.
     func setSpeakerLabelsEnabled(_ enabled: Bool) throws {

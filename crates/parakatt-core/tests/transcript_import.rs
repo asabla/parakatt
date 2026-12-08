@@ -220,3 +220,88 @@ fn engine_preview_validates_without_committing_history_or_loading_a_model() {
         preview.len()
     );
 }
+
+#[test]
+fn local_speaker_corrections_are_reversible_and_do_not_name_ambiguous_turns() {
+    use parakatt_core::{
+        processing::ProcessingSummary, storage::StoredTranscription, TimestampedSegment,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let storage = Storage::open(dir.path()).unwrap();
+    let row = StoredTranscription {
+        id: "local-meeting".into(),
+        created_at: "2026-01-01T00:00:00Z".into(),
+        duration_secs: 3.0,
+        source: "meeting".into(),
+        mode: "dictation".into(),
+        audio_source: None,
+        app_context: None,
+        title: Some("Office meeting".into()),
+        text: "Hi thanks".into(),
+    };
+    let segments = ["Speaker 2", "Unknown speaker", "Overlapping speech"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, speaker)| TimestampedSegment {
+            text: "hi".into(),
+            start_secs: i as f64,
+            end_secs: i as f64 + 1.0,
+            speaker: Some(speaker.into()),
+        })
+        .collect::<Vec<_>>();
+    storage
+        .save_complete(
+            &row,
+            &segments,
+            &ProcessingSummary {
+                recognized_text: "Hi thanks".into(),
+                status: "completed".into(),
+            },
+        )
+        .unwrap();
+    let labels = storage.speaker_labels(&row.id).unwrap();
+    assert_eq!(labels.len(), 1);
+    assert_eq!(labels[0].original, "Speaker 2");
+    assert!(!labels[0].provider_attributed);
+    assert!(storage
+        .set_speaker_alias(&row.id, "Unknown speaker", "Alice")
+        .is_err());
+    assert!(storage
+        .set_speaker_alias(&row.id, "Overlapping speech", "Alice")
+        .is_err());
+    storage
+        .set_speaker_alias(&row.id, "Speaker 2", "Åsa Lind")
+        .unwrap();
+    drop(storage);
+    let storage = Storage::open(dir.path()).unwrap();
+    assert_eq!(
+        storage.get_segments(&row.id).unwrap()[0].speaker.as_deref(),
+        Some("Åsa Lind")
+    );
+    assert_eq!(
+        storage.speaker_labels(&row.id).unwrap()[0].original,
+        "Speaker 2"
+    );
+    for search in ["Speaker 2", "åsa lind"] {
+        let found = storage
+            .list(&parakatt_core::storage::TranscriptionQuery {
+                search_text: Some(search.into()),
+                source_filter: Some("meeting".into()),
+                limit: 10,
+                offset: 0,
+            })
+            .unwrap();
+        assert_eq!(
+            found
+                .iter()
+                .map(|item| item.id.as_str())
+                .collect::<Vec<_>>(),
+            ["local-meeting"]
+        );
+    }
+    storage.set_speaker_alias(&row.id, "Speaker 2", "").unwrap();
+    assert_eq!(
+        storage.get_segments(&row.id).unwrap()[0].speaker.as_deref(),
+        Some("Speaker 2")
+    );
+}

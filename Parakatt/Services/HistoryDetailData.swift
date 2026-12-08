@@ -8,8 +8,10 @@ struct HistoryDetailData {
     let processingStatus: String?
     let hasSpeakerLabels: Bool
     let speakerHues: [String: Double]
-    init(segments: [TimestampedSegment] = [], processing: ProcessingSummary? = nil, sections: [HistorySection] = [], item: StoredTranscription? = nil) {
+    let speakerLabels: [SpeakerLabel]
+    init(segments: [TimestampedSegment] = [], processing: ProcessingSummary? = nil, sections: [HistorySection] = [], item: StoredTranscription? = nil, speakerLabels: [SpeakerLabel] = []) {
         self.item = item
+        self.speakerLabels = speakerLabels
         self.sections = sections
         self.segments = segments
         self.recognizedText = processing?.recognizedText
