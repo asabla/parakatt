@@ -1,9 +1,11 @@
 use crate::decoder::{TimedToken, TranscriptionResult};
 use crate::error::{Error, Result};
 use crate::execution::ModelConfig as ExecutionConfig;
+use crate::hotwords::Hotwords;
 use crate::model_nemotron::{NemotronEncoderCache, NemotronModel};
 use crate::timestamps::{process_timestamps, rebuild_text, TimestampMode};
 use ndarray::{s, Array2, Array3};
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -47,16 +49,6 @@ pub struct TokenInfo {
     /// `transcribe_audio_with_timestamps` report absolute positions. The
     /// streaming `process_chunk` path leaves it chunk-local.
     pub local_frame: usize,
-}
-
-/// Numerically stable log-softmax value at `idx` over the full logits vector.
-///
-/// `max_logit` is the maximum logit, which the greedy decode loop already
-/// computes while taking the argmax — passing it in lets us walk the logits
-/// just once more (the exp-sum) instead of a second max pass.
-fn log_softmax_at(logits: &[f32], idx: usize, max_logit: f32) -> f32 {
-    let lse = max_logit + logits.iter().map(|x| (x - max_logit).exp()).sum::<f32>().ln();
-    logits[idx] - lse
 }
 
 /// Language → prompt embedding index for the multilingual model. Mirrors
@@ -142,6 +134,9 @@ pub enum NemotronMode {
 /// Note that, our vocab.rs cannot parse protobuf format. I haven't test it with digit spacing yet, at least for this initial impl.
 pub struct SentencePieceVocab {
     pieces: Vec<String>,
+    /// Piece scores from the model; for a BPE model, the merge priority.
+    scores: Vec<f32>,
+    ids: HashMap<String, usize>,
 }
 
 impl SentencePieceVocab {
@@ -152,11 +147,23 @@ impl SentencePieceVocab {
         file.read_to_end(&mut data)
             .map_err(|e| Error::Tokenizer(format!("Failed to read tokenizer.model: {e}")))?;
 
-        let pieces = Self::parse_sentencepiece_model(&data)?;
-        Ok(Self { pieces })
+        let (pieces, scores) = Self::parse_sentencepiece_model(&data)?.into_iter().unzip();
+        Ok(Self::from_pieces(pieces, scores))
     }
 
-    fn parse_sentencepiece_model(data: &[u8]) -> Result<Vec<String>> {
+    /// Builds a BPE vocabulary from the pieces only, in id order like vocab.txt. In
+    /// SentencePiece BPE a lower id means an earlier merge, so the order is enough.
+    pub(crate) fn from_bpe_pieces(pieces: Vec<String>) -> Self {
+        let scores = (0..pieces.len()).map(|id| -(id as f32)).collect();
+        Self::from_pieces(pieces, scores)
+    }
+
+    fn from_pieces(pieces: Vec<String>, scores: Vec<f32>) -> Self {
+        let ids = pieces.iter().enumerate().map(|(i, p)| (p.clone(), i)).collect();
+        Self { pieces, scores, ids }
+    }
+
+    fn parse_sentencepiece_model(data: &[u8]) -> Result<Vec<(String, f32)>> {
         let mut pieces = Vec::new();
         let mut pos = 0;
 
@@ -204,9 +211,10 @@ impl SentencePieceVocab {
         Ok(pieces)
     }
 
-    fn parse_piece_message(data: &[u8]) -> Result<String> {
+    fn parse_piece_message(data: &[u8]) -> Result<(String, f32)> {
         let mut pos = 0;
         let mut piece = String::new();
+        let mut score = 0.0f32;
 
         while pos < data.len() {
             let (field_header, bytes_read) = Self::read_varint(&data[pos..])?;
@@ -225,6 +233,11 @@ impl SentencePieceVocab {
                     }
                     pos += len as usize;
                 }
+                (2, 5) if pos + 4 <= data.len() => {
+                    let bytes = [data[pos], data[pos + 1], data[pos + 2], data[pos + 3]];
+                    score = f32::from_le_bytes(bytes);
+                    pos += 4;
+                }
                 (_, 0) => {
                     let (_, bytes_read) = Self::read_varint(&data[pos..])?;
                     pos += bytes_read;
@@ -239,7 +252,7 @@ impl SentencePieceVocab {
             }
         }
 
-        Ok(piece)
+        Ok((piece, score))
     }
 
     fn read_varint(data: &[u8]) -> Result<(u64, usize)> {
@@ -283,6 +296,50 @@ impl SentencePieceVocab {
 
     pub fn size(&self) -> usize {
         self.pieces.len()
+    }
+
+    /// The piece for `id` as stored in the model, with `\u{2581}` marking a word start.
+    pub fn piece(&self, id: usize) -> Option<&str> {
+        self.pieces.get(id).map(String::as_str)
+    }
+
+    /// Token ids for `text`, the way SentencePiece's BPE encodes it: each
+    /// whitespace-separated word starts with `\u{2581}` and as single characters,
+    /// then the adjacent pair whose merge is the highest-scoring piece is merged
+    /// until no pair is a piece. A run of chrs with no piece becomes one id 0
+    /// (`<unk>`). note that, no NFKC norm is applied, unlike SentencePiece.
+    pub fn encode(&self, text: &str) -> Vec<usize> {
+        let mut ids = Vec::new();
+        for word in text.split_whitespace() {
+            let mut parts: Vec<String> = std::iter::once('\u{2581}')
+                .chain(word.chars())
+                .map(String::from)
+                .collect();
+            loop {
+                let mut best: Option<(usize, f32)> = None;
+                for i in 0..parts.len().saturating_sub(1) {
+                    let merged = format!("{}{}", parts[i], parts[i + 1]);
+                    if let Some(&id) = self.ids.get(&merged) {
+                        let score = self.scores[id];
+                        if best.is_none_or(|(_, s)| score > s) {
+                            best = Some((i, score));
+                        }
+                    }
+                }
+                let Some((i, _)) = best else { break };
+                let right = parts.remove(i + 1);
+                parts[i].push_str(&right);
+            }
+            let mut last = None;
+            for part in &parts {
+                let id = self.ids.get(part).copied().unwrap_or(0);
+                if !(id == 0 && last == Some(0)) {
+                    ids.push(id);
+                }
+                last = Some(id);
+            }
+        }
+        ids
     }
 
     /// Token IDs whose SentencePiece pieces look like language tags
@@ -362,6 +419,9 @@ pub struct Nemotron {
     audio_processed: usize,
     chunk_idx: usize,
     accumulated_tokens: Vec<usize>,
+    /// The hotwords and their alpha, see [`Nemotron::set_hotwords`].
+    hotwords: Option<(Arc<Hotwords>, f32)>,
+    hotword_state: usize,
 }
 
 impl NemotronHandle {
@@ -512,6 +572,8 @@ impl Nemotron {
             audio_processed: 0,
             chunk_idx: 0,
             accumulated_tokens: Vec::new(),
+            hotwords: None,
+            hotword_state: 0,
         }
     }
 
@@ -574,6 +636,21 @@ impl Nemotron {
         self.audio_processed = 0;
         self.chunk_idx = 0;
         self.accumulated_tokens.clear();
+        self.hotword_state = 0;
+    }
+
+    /// Words or phrases the model should prefer, like names. Casing doesn't matter. `alpha`
+    /// sets how strong the boost is, and an empty list turns it off. Applies from the next
+    /// chunk.
+    ///
+    /// A good start is `alpha` 1.5 for up to about 100 phrases and 1.0 for about 1000.
+    /// Above 2, normal words start to get replaced by phrases.
+    ///
+    /// The boost only changes which token is written. It doesn't change when the model
+    /// writes one.
+    pub fn set_hotwords(&mut self, phrases: &[&str], alpha: f32) {
+        self.hotwords = Hotwords::from_phrases(phrases, &self.vocab).map(|h| (Arc::new(h), alpha));
+        self.hotword_state = 0;
     }
 
     /// Get the full accumulated transcript. Language tag tokens (e.g. `<en-US>`)
@@ -910,17 +987,22 @@ impl Nemotron {
                     &self.state_2,
                 )?;
 
-                let (max_idx, max_val) =
+                let (mut max_idx, max_val) =
                     crate::tensor_utils::argmax_f32(logits.iter().copied());
 
                 if max_idx == self.blank_id {
                     break;
                 }
+                if let Some((hotwords, alpha)) = &self.hotwords {
+                    let non_blank: Vec<f32> = logits.iter().take(self.blank_id).copied().collect();
+                    (max_idx, self.hotword_state) =
+                        hotwords.pick(self.hotword_state, *alpha, &non_blank);
+                }
 
                 let logits_slice = logits
                     .as_slice()
                     .ok_or_else(|| Error::Model("non-contiguous logits".into()))?;
-                let logprob = log_softmax_at(logits_slice, max_idx, max_val);
+                let logprob = crate::tensor_utils::log_softmax_at(logits_slice, max_idx, max_val);
                 tokens.push(TokenInfo {
                     id: max_idx,
                     text: self.vocab.decode_single(max_idx),
@@ -956,11 +1038,6 @@ impl Nemotron {
 mod tests {
     use super::*;
 
-    /// Max logit, as the decode loop computes it before calling `log_softmax_at`.
-    fn max_logit(logits: &[f32]) -> f32 {
-        logits.iter().cloned().fold(f32::NEG_INFINITY, f32::max)
-    }
-
     #[test]
     fn frame_to_seconds_is_eighty_ms() {
         // Guards against accidental drift in the subsampling/hop/sample-rate
@@ -970,40 +1047,39 @@ mod tests {
         assert!((7.0 * frame_seconds - 0.56).abs() < 1e-6);
     }
 
-    #[test]
-    fn log_softmax_is_finite_and_non_positive() {
-        let logits = [2.0f32, -1.0, 0.5, 3.5, -4.0];
-        let m = max_logit(&logits);
-        for idx in 0..logits.len() {
-            let lp = log_softmax_at(&logits, idx, m);
-            assert!(lp.is_finite(), "logprob at {idx} must be finite");
-            assert!(lp <= 0.0, "log-probability must be <= 0, got {lp}");
-        }
+    fn vocab(pieces: &[(&str, f32)]) -> SentencePieceVocab {
+        let (pieces, scores) = pieces.iter().map(|&(p, s)| (p.to_string(), s)).unzip();
+        SentencePieceVocab::from_pieces(pieces, scores)
     }
 
     #[test]
-    fn log_softmax_peaks_at_argmax() {
-        let logits = [2.0f32, -1.0, 0.5, 3.5, -4.0];
-        let m = max_logit(&logits);
-        let argmax = 3; // 3.5 is the largest
-        let best = log_softmax_at(&logits, argmax, m);
-        for idx in 0..logits.len() {
-            if idx != argmax {
-                assert!(
-                    log_softmax_at(&logits, idx, m) <= best,
-                    "no token may exceed the argmax log-probability"
-                );
-            }
-        }
+    fn encode_merges_the_best_scoring_pair_first() {
+        let vocab = vocab(&[
+            ("<unk>", 0.0),
+            ("\u{2581}", -1.0),
+            ("a", -2.0),
+            ("b", -2.0),
+            ("c", -2.0),
+            ("\u{2581}a", -5.0),
+            ("bc", -3.0),
+            ("\u{2581}abc", -4.0),
+            ("ab", -6.0),
+        ]);
+        // "bc" outscores "\u{2581}a" and "ab", so the word ends as one piece.
+        assert_eq!(vocab.encode("abc"), vec![7]);
+        assert_eq!(vocab.encode("ab ba"), vec![5, 3, 1, 3, 2]);
+        assert_eq!(vocab.encode("a?"), vec![5, 0]);
+        assert_eq!(vocab.encode("a??b"), vec![5, 0, 3]);
+        assert_eq!(vocab.decode(&vocab.encode("abc ab")), "abc ab");
     }
 
     #[test]
-    fn log_softmax_sums_to_one() {
-        let logits = [2.0f32, -1.0, 0.5, 3.5, -4.0];
-        let m = max_logit(&logits);
-        let total: f32 = (0..logits.len())
-            .map(|idx| log_softmax_at(&logits, idx, m).exp())
-            .sum();
-        assert!((total - 1.0).abs() < 1e-5, "probabilities must sum to 1, got {total}");
+    fn piece_messages_keep_their_score() {
+        let mut message = vec![0x0a, 2, b'a', b'b', 0x15];
+        message.extend_from_slice(&(-3.5f32).to_le_bytes());
+        message.extend_from_slice(&[0x18, 1]);
+        let (piece, score) = SentencePieceVocab::parse_piece_message(&message).unwrap();
+        assert_eq!(piece, "ab");
+        assert_eq!(score, -3.5);
     }
 }

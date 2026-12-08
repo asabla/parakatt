@@ -12,7 +12,7 @@
 [package]
 edition = "2024"
 name = "parakeet-rs"
-version = "0.3.8"
+version = "0.5.0"
 authors = ["altunenes"]
 build = false
 autolib = false
@@ -37,35 +37,136 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/altunenes/parakeet-rs"
 
 [features]
-api-24 = ["ort/api-24"]
-api-25 = ["ort/api-25"]
-api-26 = ["ort/api-26"]
-api-27 = ["ort/api-27"]
-api-28 = ["ort/api-28"]
+api-24 = [
+    "ort",
+    "ort/api-24",
+]
+api-25 = [
+    "ort",
+    "ort/api-25",
+]
+api-26 = [
+    "ort",
+    "ort/api-26",
+]
+api-27 = [
+    "ort",
+    "ort/api-27",
+]
+api-28 = [
+    "ort",
+    "ort/api-28",
+]
+api-29 = [
+    "ort",
+    "ort/api-29",
+]
+api-30 = [
+    "ort",
+    "ort/api-30",
+]
+api-31 = [
+    "ort",
+    "ort/api-31",
+]
+apple-amx = [
+    "burn",
+    "burn/apple-amx",
+]
+burn = [
+    "dep:burn",
+    "dep:burn-store",
+]
+burn-cuda = [
+    "burn",
+    "burn/cuda",
+]
+burn-rocm = [
+    "burn",
+    "burn/rocm",
+]
 cohere = []
-coreml = ["ort/coreml"]
-cpu = []
-cuda = ["ort/cuda"]
+coreml = [
+    "ort",
+    "ort/coreml",
+]
+cpu = ["ort"]
+cuda = [
+    "ort",
+    "ort/cuda",
+]
 default = [
     "cpu",
     "ort-defaults",
     "api-28",
 ]
-directml = ["ort/directml"]
-load-dynamic = ["ort/load-dynamic"]
-migraphx = ["ort/migraphx"]
+directml = [
+    "ort",
+    "ort/directml",
+]
+load-dynamic = [
+    "ort",
+    "ort/load-dynamic",
+]
+metal = [
+    "wgpu",
+    "burn/metal",
+]
+migraphx = [
+    "ort",
+    "ort/migraphx",
+]
 multitalker = ["sortformer"]
-nnapi = ["ort/nnapi"]
-openvino = ["ort/openvino"]
-ort-defaults = ["ort/default"]
-preload-dylibs = ["ort/preload-dylibs"]
+nnapi = [
+    "ort",
+    "ort/nnapi",
+]
+openvino = [
+    "ort",
+    "ort/openvino",
+]
+ort = [
+    "dep:ort",
+    "ort/api-22",
+]
+ort-defaults = [
+    "ort",
+    "ort/default",
+]
+preload-dylibs = [
+    "ort",
+    "ort/preload-dylibs",
+]
 sortformer = []
-tensorrt = ["ort/tensorrt"]
-webgpu = ["ort/webgpu"]
+tensorrt = [
+    "ort",
+    "ort/tensorrt",
+]
+vulkan = [
+    "wgpu",
+    "burn/vulkan",
+]
+webgpu = [
+    "ort",
+    "ort/webgpu",
+]
+wgpu = [
+    "burn",
+    "burn/wgpu",
+]
+x86-v4 = [
+    "burn",
+    "burn/x86-v4",
+]
 
 [lib]
 name = "parakeet_rs"
 path = "src/lib.rs"
+
+[[example]]
+name = "burn"
+path = "examples/burn.rs"
+required-features = ["burn"]
 
 [[example]]
 name = "cohere"
@@ -81,20 +182,32 @@ name = "multitalker"
 path = "examples/multitalker.rs"
 
 [[example]]
+name = "multitalker_tdt"
+path = "examples/multitalker_tdt.rs"
+required-features = [
+    "ort",
+    "sortformer",
+]
+
+[[example]]
 name = "orukeet"
 path = "examples/orukeet.rs"
+required-features = ["ort"]
 
 [[example]]
 name = "raw"
 path = "examples/raw.rs"
+required-features = ["ort"]
 
 [[example]]
 name = "shared_model"
 path = "examples/shared_model.rs"
+required-features = ["ort"]
 
 [[example]]
 name = "streaming"
 path = "examples/streaming.rs"
+required-features = ["ort"]
 
 [[example]]
 name = "streaming-diarization"
@@ -103,10 +216,18 @@ path = "examples/streaming_diarization.rs"
 [[example]]
 name = "unified"
 path = "examples/unified.rs"
+required-features = ["ort"]
 
-[[test]]
-name = "auto_traits"
-path = "tests/auto_traits.rs"
+[dependencies.burn]
+version = "=0.22.0"
+features = ["flex"]
+optional = true
+
+[dependencies.burn-store]
+version = "=0.22.0"
+features = ["std"]
+optional = true
+default-features = false
 
 [dependencies.eyre]
 version = "0.6"
@@ -118,11 +239,12 @@ version = "3.5"
 version = "0.17"
 
 [dependencies.ort]
-version = "2.0.0-rc.13"
+version = "=2.0.0-rc.15"
 features = [
     "std",
     "ndarray",
 ]
+optional = true
 default-features = false
 
 [dependencies.realfft]
@@ -136,7 +258,7 @@ features = ["derive"]
 version = "1.0"
 
 [dependencies.tokenizers]
-version = "0.23.1"
+version = "0.23.2"
 features = ["onig"]
 default-features = false
 

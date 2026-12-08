@@ -1,6 +1,7 @@
 //! # parakeet-rs
 //!
-//! Rust bindings for NVIDIA's Parakeet speech recognition model using ONNX Runtime.
+//! Rust bindings for NVIDIA's Parakeet speech recognition models, on ONNX Runtime or the
+//! pure-Rust burn backend.
 //!
 //! Parakeet is a state-of-the-art automatic speech recognition (ASR) model developed by NVIDIA,
 //! based on the FastConformer-TDT architecture with 600 million parameters.
@@ -12,6 +13,8 @@
 //! - 16kHz mono audio input
 //! - Punctuation and capitalization included in output
 //! - Fast inference using ONNX Runtime
+//! - Pure-Rust backend (`burn`, `wgpu`, `metal` features): every model on the CPU or GPU
+//!   without ONNX Runtime, from the same `.onnx` files
 //!
 //! ## Quick Start
 //!
@@ -43,12 +46,18 @@
 //! - Channels: Mono (stereo will be converted automatically)
 //! - Bit Depth: 16-bit PCM or 32-bit float
 
+#[cfg(not(any(feature = "ort", feature = "burn")))]
+compile_error!("parakeet-rs needs a backend: enable the `ort` feature (default) or `burn`.");
+
 mod audio;
+#[cfg(feature = "burn")]
+mod burn_backend;
 mod config;
 mod decoder;
 mod decoder_tdt;
 mod error;
 mod execution;
+pub mod hotwords;
 mod model;
 mod model_eou;
 mod model_nemotron;
@@ -61,6 +70,8 @@ mod parakeet_tdt;
 mod parakeet_unified;
 #[cfg(feature = "sortformer")]
 pub mod sortformer;
+#[cfg(feature = "sortformer")]
+mod multitalker_tdt;
 #[cfg(feature = "multitalker")]
 mod model_multitalker;
 #[cfg(feature = "multitalker")]
@@ -69,18 +80,24 @@ pub mod multitalker;
 mod model_cohere;
 #[cfg(feature = "cohere")]
 pub mod cohere;
+#[cfg(feature = "cohere")]
+mod cohere_align;
 mod tensor_utils;
 mod timestamps;
-mod transcriber;
 mod timing;
+mod transcriber;
 mod vocab;
 
 pub use error::{Error, Result};
-pub use execution::{CoreMLComputeUnits, ExecutionProvider, ModelConfig as ExecutionConfig};
+#[cfg(feature = "ort")]
+pub use ort;
+#[cfg(feature = "ort")]
+pub use execution::CoreMLComputeUnits;
+pub use execution::{ExecutionProvider, ModelConfig as ExecutionConfig};
 pub use parakeet::Parakeet;
 pub use parakeet_tdt::ParakeetTDT;
-pub use timing::InferenceTimings;
 pub use timestamps::TimestampMode;
+pub use timing::InferenceTimings;
 pub use transcriber::*;
 
 pub use audio::FeatureCache;
@@ -93,10 +110,15 @@ pub use model_nemotron::{NemotronEncoderCache, NemotronModel, NemotronModelConfi
 pub use model_unified::{ParakeetUnifiedModel, UnifiedModelConfig};
 pub use nemotron::{Nemotron, NemotronHandle, NemotronMode, SentencePieceVocab, TokenInfo};
 pub use parakeet_eou::{ParakeetEOU, ParakeetEOUHandle};
-pub use parakeet_unified::{ParakeetUnified, ParakeetUnifiedHandle, UnifiedStreamingConfig};
+pub use parakeet_unified::{
+    OfflineDecode, ParakeetUnified, ParakeetUnifiedHandle, UnifiedStreamingConfig,
+};
+
+#[cfg(feature = "sortformer")]
+pub use multitalker_tdt::{MultitalkerTDT, MultitalkerTDTConfig, SpeakerUtterance};
 
 #[cfg(feature = "multitalker")]
 pub use multitalker::{LatencyMode, MultitalkerASR, MultitalkerConfig, SpeakerTranscript, WordTimestamp};
 
 #[cfg(feature = "cohere")]
-pub use cohere::CohereASR;
+pub use cohere::{CohereASR, TranscriptMode};

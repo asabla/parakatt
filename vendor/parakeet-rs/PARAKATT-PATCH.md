@@ -1,16 +1,11 @@
 # Parakatt compatibility patch
 
-Source: crates.io parakeet-rs 0.3.8 (archive SHA-256 `4f54545a861dca6b43c8d44e3dd932764ca196d84bcf0d1b48ea212b43b29666`). Local changes are limited to `src/audio.rs`, `src/parakeet_tdt.rs`, `src/model_tdt.rs`, `src/timing.rs`, the timing re-export in `src/lib.rs`, and `src/execution.rs`.
+Source: crates.io parakeet-rs 0.5.0 (archive SHA-256 `d7b670d1b7da5f4b0aa10d636f6d2b6e954da3c5e50071cdd3bbac1e4cbb0a69`). The source archive contains the library and its original license. Trailing whitespace in its contribution guide is normalized. Local changes are limited to `src/audio.rs`, `src/parakeet_tdt.rs`, `src/model_tdt.rs`, `src/timing.rs`, its re-export in `src/lib.rs`, and the explicit CPU-provider configuration in `src/execution.rs`.
 
-The upstream 0.3.8 frontend centers the Hann window in the FFT buffer and omits the last feature frame. The 0.3.4 frontend starts the window at offset zero and includes that frame. On the pinned English and Swedish FLEURS corpus, the unmodified update increased WER in both languages.
+Upstream centers the Hann window in the FFT buffer and omits the last feature frame. The earlier 0.3.4 frontend starts the window at offset zero and includes that frame. On the pinned English and Swedish FLEURS corpus, the unmodified 0.3.8 update increased WER in both languages. The `with_legacy_frontend` option retains the measured frontend for the existing final-transcription model. The default upstream frontend remains available. The FFT plan and mel filterbank remain cached, and Nemotron uses its upstream frontend.
 
-This patch adds an explicit `with_legacy_frontend` option for TDT. The default upstream behavior stays unchanged. Parakatt selects the compatibility option for its existing final-transcription model. The FFT plan and mel filterbank remain cached. Nemotron is unaffected.
+The optional `transcribe_samples_profiled` method measures feature extraction, encoder execution including output transfer, decoder execution, and timestamp processing. Both profiled and normal inference use the same decoder and timestamps. These measurements are local to the caller.
 
-The optional `transcribe_samples_profiled` method measures feature extraction,
-encoder execution (including output transfer), decoder execution, and timestamp
-processing. Normal transcription does not collect these measurements. Both paths
-use the same frontend, decoder, and timestamp conversion.
+The application now provides the shared ORT environment explicitly through upstream's `with_environment` API. The default CPU configuration avoids automatic device selection so the packaged CPU path and strict WebGPU registration behave as before. ORT remains pinned to rc.15 and native runtime 1.31.0.
 
-The acceptance comparison is recorded in the maintenance report. Do not remove this patch without passing both language accuracy gates. The original upstream license is retained.
-
-The execution compatibility patch shares a process-wide ONNX environment for ORT rc.15’s explicit session-builder API, retaining it across model reloads and concurrent sessions. The native runtime is pinned to 1.31.0.
+Retain the compatibility path until English and Swedish accuracy gates pass for a proposed replacement. Benchmark artifacts must record the model/runtime revision and actual backend.

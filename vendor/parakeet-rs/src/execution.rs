@@ -1,12 +1,17 @@
+use std::fmt;
+#[cfg(feature = "ort")]
 use std::path::{Path, PathBuf};
-use std::{
-    fmt,
-    sync::{Arc, OnceLock},
-};
+#[cfg(feature = "ort")]
+use std::sync::Arc;
 
+#[cfg(feature = "ort")]
 use crate::error::Result;
-use ort::session::builder::SessionBuilder;
+#[cfg(feature = "ort")]
+use ort::environment::Environment;
+#[cfg(feature = "ort")]
 use ort::session::Session;
+#[cfg(feature = "ort")]
+use ort::session::builder::SessionBuilder;
 
 // Hardware acceleration options. CPU is default and most reliable.
 // GPU providers (CUDA, TensorRT, MIGraphX) offer 5-10x speedup but require specific hardware.
@@ -16,9 +21,15 @@ use ort::session::Session;
 // the ONNX graphs have dynamic input shapes, preventing CoreML from building optimised
 // execution plans for ANE/GPU. CoreML claims nodes but runs them on CPU with overhead.
 //
-// WebGPU is experimental and may produce incorrect results.
+// WebGPU may produce incorrect results.
+//
+// The Burn* providers run on the pure-Rust burn backend instead of ONNX Runtime.
+// They read the same (fp32) .onnx files; every model runs on them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum ExecutionProvider {
+    /// ONNX Runtime on the CPU.
+    #[cfg(feature = "ort")]
     #[default]
     Cpu,
     #[cfg(feature = "cuda")]
@@ -37,9 +48,58 @@ pub enum ExecutionProvider {
     WebGPU,
     #[cfg(feature = "nnapi")]
     NNAPI,
+    /// burn on the CPU (no ONNX Runtime). Uses all cores
+    /// (`RAYON_NUM_THREADS` limits them); `intra_threads` applies to ONNX Runtime only.
+    #[cfg(feature = "burn")]
+    #[cfg_attr(not(feature = "ort"), default)]
+    BurnCpu,
+    /// burn on the GPU through wgpu (Metal, Vulkan, DX12).
+    /// Build with `metal` on Apple GPUs. The first run on a machine compiles and tunes kernels
+    /// (seconds); they are cached on disk.
+    #[cfg(feature = "wgpu")]
+    BurnWgpu,
+    /// burn's CUDA backend on NVIDIA GPU 0. Needs the NVIDIA driver and CUDA.
+    #[cfg(feature = "burn-cuda")]
+    BurnCuda,
+    /// burn's ROCm backend on AMD GPU 0. Needs ROCm.
+    #[cfg(feature = "burn-rocm")]
+    BurnRocm,
+}
+
+impl ExecutionProvider {
+    /// Whether this provider runs on the burn backend rather than ONNX Runtime.
+    pub fn is_burn(self) -> bool {
+        match self {
+            #[cfg(feature = "burn")]
+            ExecutionProvider::BurnCpu => true,
+            #[cfg(feature = "wgpu")]
+            ExecutionProvider::BurnWgpu => true,
+            #[cfg(feature = "burn-cuda")]
+            ExecutionProvider::BurnCuda => true,
+            #[cfg(feature = "burn-rocm")]
+            ExecutionProvider::BurnRocm => true,
+            #[allow(unreachable_patterns)]
+            _ => false,
+        }
+    }
+
+    /// Where a model's decoder/joint runs when its encoder runs on `self`. It runs once per token
+    /// on tiny tensors, so burn GPU providers hand it to burn's CPU backend.
+    pub(crate) fn per_token_provider(self) -> Self {
+        match self {
+            #[cfg(feature = "wgpu")]
+            ExecutionProvider::BurnWgpu => ExecutionProvider::BurnCpu,
+            #[cfg(feature = "burn-cuda")]
+            ExecutionProvider::BurnCuda => ExecutionProvider::BurnCpu,
+            #[cfg(feature = "burn-rocm")]
+            ExecutionProvider::BurnRocm => ExecutionProvider::BurnCpu,
+            other => other,
+        }
+    }
 }
 
 /// Which compute units the CoreML execution provider may use.
+#[cfg(feature = "ort")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CoreMLComputeUnits {
     All,
@@ -50,35 +110,45 @@ pub enum CoreMLComputeUnits {
 }
 
 #[derive(Clone)]
+#[non_exhaustive]
 pub struct ModelConfig {
     pub execution_provider: ExecutionProvider,
     pub intra_threads: usize,
     pub inter_threads: usize,
+    #[cfg(feature = "ort")]
     pub configure: Option<Arc<dyn Fn(SessionBuilder) -> ort::Result<SessionBuilder> + Send + Sync>>,
     /// Optional cache directory for compiled CoreML models. When set, avoids
     /// recompiling the ONNX-to-CoreML conversion on each session load (~5s).
     /// Only used when execution_provider is CoreML.
+    #[cfg(feature = "ort")]
     pub coreml_cache_dir: Option<PathBuf>,
+    #[cfg(feature = "ort")]
     pub coreml_compute_units: CoreMLComputeUnits,
+    /// The ONNX Runtime environment sessions are created in. Required for ONNX Runtime
+    /// providers; burn providers don't use it.
+    #[cfg(feature = "ort")]
+    pub environment: Option<Environment>,
 }
 
 impl fmt::Debug for ModelConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ModelConfig")
-            .field("execution_provider", &self.execution_provider)
+        let mut s = f.debug_struct("ModelConfig");
+        s.field("execution_provider", &self.execution_provider)
             .field("intra_threads", &self.intra_threads)
-            .field("inter_threads", &self.inter_threads)
-            .field(
-                "configure",
-                &if self.configure.is_some() {
-                    "<fn>"
-                } else {
-                    "None"
-                },
-            )
-            .field("coreml_cache_dir", &self.coreml_cache_dir)
-            .field("coreml_compute_units", &self.coreml_compute_units)
-            .finish()
+            .field("inter_threads", &self.inter_threads);
+        #[cfg(feature = "ort")]
+        s.field(
+            "configure",
+            &if self.configure.is_some() {
+                "<fn>"
+            } else {
+                "None"
+            },
+        )
+        .field("coreml_cache_dir", &self.coreml_cache_dir)
+        .field("coreml_compute_units", &self.coreml_compute_units)
+        .field("environment", &self.environment);
+        s.finish()
     }
 }
 
@@ -88,9 +158,14 @@ impl Default for ModelConfig {
             execution_provider: ExecutionProvider::default(),
             intra_threads: 4,
             inter_threads: 1,
+            #[cfg(feature = "ort")]
             configure: None,
+            #[cfg(feature = "ort")]
             coreml_cache_dir: None,
+            #[cfg(feature = "ort")]
             coreml_compute_units: CoreMLComputeUnits::default(),
+            #[cfg(feature = "ort")]
+            environment: None,
         }
     }
 }
@@ -115,6 +190,7 @@ impl ModelConfig {
         self
     }
 
+    #[cfg(feature = "ort")]
     pub fn with_custom_configure(
         mut self,
         configure: impl Fn(SessionBuilder) -> ort::Result<SessionBuilder> + Send + Sync + 'static,
@@ -125,6 +201,7 @@ impl ModelConfig {
 
     /// Set cache directory for compiled CoreML models.
     /// Avoids ~5s recompilation on each session load.
+    #[cfg(feature = "ort")]
     pub fn with_coreml_cache_dir(mut self, path: impl Into<PathBuf>) -> Self {
         self.coreml_cache_dir = Some(path.into());
         self
@@ -132,25 +209,35 @@ impl ModelConfig {
 
     /// Select which compute units the CoreML provider may use.
     /// Defaults to [`CoreMLComputeUnits::CpuAndGpu`];
+    #[cfg(feature = "ort")]
     pub fn with_coreml_compute_units(mut self, units: CoreMLComputeUnits) -> Self {
         self.coreml_compute_units = units;
         self
     }
+    /// Create ONNX Runtime sessions in `environment`, from `parakeet_rs::ort::init().build()`.
+    #[cfg(feature = "ort")]
+    pub fn with_environment(mut self, environment: Environment) -> Self {
+        self.environment = Some(environment);
+        self
+    }
+
     /// Build a session for `path` under this configuration.
+    #[cfg(feature = "ort")]
     pub fn build_session(&self, path: &Path) -> Result<Session> {
-        // ORT rc.15 requires an explicit, process-wide environment. Keep it
-        // alive across model unload/reload and share it between concurrent sessions.
-        static ENVIRONMENT: OnceLock<std::result::Result<ort::environment::Environment, String>> =
-            OnceLock::new();
-        let environment = ENVIRONMENT
-            .get_or_init(|| ort::init().build().map_err(|error| error.to_string()))
-            .as_ref()
-            .map_err(|error| ort::Error::new(error.clone()))?;
+        let Some(environment) = &self.environment else {
+            return Err(crate::error::Error::Config(
+                "ONNX Runtime needs an environment: create one with \
+                 `parakeet_rs::ort::init().build()?` and pass it with \
+                 `ExecutionConfig::new().with_environment(env)`"
+                    .into(),
+            ));
+        };
         let builder = Session::builder(environment)?;
         let mut builder = self.apply_to_session_builder(builder)?;
         Ok(builder.commit_from_file(path)?)
     }
 
+    #[cfg(feature = "ort")]
     pub(crate) fn apply_to_session_builder(
         &self,
         builder: SessionBuilder,
@@ -174,6 +261,8 @@ impl ModelConfig {
             .with_inter_threads(self.inter_threads)?;
 
         builder = match self.execution_provider {
+            // Preserve the explicit CPU default used by Parakatt's validated
+            // runtime. The custom configuration may register WebGPU strictly.
             ExecutionProvider::Cpu => builder,
 
             #[cfg(feature = "cuda")]
@@ -238,6 +327,13 @@ impl ModelConfig {
                 ort::ep::NNAPI::default().build(),
                 CPUExecutionProvider::default().build().error_on_failure(),
             ])?,
+
+            #[allow(unreachable_patterns)]
+            provider => {
+                return Err(crate::error::Error::Config(format!(
+                    "{provider:?} is a burn provider; an ONNX Runtime session needs an ONNX Runtime provider"
+                )));
+            }
         };
 
         if let Some(configure) = self.configure.as_ref() {
@@ -245,5 +341,17 @@ impl ModelConfig {
         }
 
         Ok(builder)
+    }
+}
+#[cfg(all(test, feature = "ort"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_session_without_an_environment_is_an_error() {
+        let err = ModelConfig::new()
+            .build_session(Path::new("missing.onnx"))
+            .unwrap_err();
+        assert!(err.to_string().contains("with_environment"), "{err}");
     }
 }

@@ -22,7 +22,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 # (mel filterbank size, encoder hidden width, etc.) were verified
 # against the pinned release during the STT overhaul. A silent minor/patch bump
 # could shift them and regress accuracy without any compile-time signal.
-parakeet-rs = { version = "=0.3.8", features = ["cpu"] }
+parakeet-rs = { version = "=0.5.0", features = ["cpu"] }
 ort = { version = "=2.0.0-rc.15", default-features = false }
 
 # HTTP client (for remote APIs, Ollama, LM Studio)

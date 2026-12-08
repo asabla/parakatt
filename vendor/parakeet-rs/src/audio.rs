@@ -46,6 +46,17 @@ pub fn load_audio<P: AsRef<Path>>(path: P) -> Result<(Vec<f32>, WavSpec)> {
     Ok((samples, spec))
 }
 
+/// Averages interleaved channels into mono.
+pub(crate) fn to_mono(audio: Vec<f32>, channels: u16) -> Vec<f32> {
+    if channels <= 1 {
+        return audio;
+    }
+    audio
+        .chunks(channels as usize)
+        .map(|chunk| chunk.iter().sum::<f32>() / channels as f32)
+        .collect()
+}
+
 pub fn apply_preemphasis(audio: &[f32], coef: f32) -> Vec<f32> {
     if audio.is_empty() {
         return Vec::new();
@@ -93,7 +104,15 @@ pub fn stft_with_plan(
 ) -> Result<Array2<f32>> {
     stft_with_layout(audio, plan, n_fft, hop_length, win_length, false)
 }
-fn stft_with_layout(audio: &[f32], plan: &Arc<dyn RealToComplex<f32>>, n_fft: usize, hop_length: usize, win_length: usize, legacy: bool) -> Result<Array2<f32>> {
+
+fn stft_with_layout(
+    audio: &[f32],
+    plan: &Arc<dyn RealToComplex<f32>>,
+    n_fft: usize,
+    hop_length: usize,
+    win_length: usize,
+    legacy: bool,
+) -> Result<Array2<f32>> {
     let pad_amount = n_fft / 2;
     let mut padded = vec![0.0f32; pad_amount];
     padded.extend_from_slice(audio);
@@ -220,7 +239,15 @@ pub fn extract_features_with_cache(
 ) -> Result<Array2<f32>> {
     extract_features_with_layout(audio, sample_rate, channels, config, cache, false)
 }
-pub(crate) fn extract_features_with_layout(mut audio: Vec<f32>, sample_rate: u32, channels: u16, config: &PreprocessorConfig, cache: &FeatureCache, legacy: bool) -> Result<Array2<f32>> {
+
+pub(crate) fn extract_features_with_layout(
+    mut audio: Vec<f32>,
+    sample_rate: u32,
+    channels: u16,
+    config: &PreprocessorConfig,
+    cache: &FeatureCache,
+    legacy: bool,
+) -> Result<Array2<f32>> {
     if sample_rate != config.sampling_rate as u32 {
         return Err(Error::Audio(format!(
             "Audio sample rate {} doesn't match expected {}. Please resample your audio first.",
@@ -228,14 +255,7 @@ pub(crate) fn extract_features_with_layout(mut audio: Vec<f32>, sample_rate: u32
         )));
     }
 
-    if channels > 1 {
-        let mono: Vec<f32> = audio
-            .chunks(channels as usize)
-            .map(|chunk| chunk.iter().sum::<f32>() / channels as f32)
-            .collect();
-        audio = mono;
-    }
-
+    audio = to_mono(audio, channels);
     audio = apply_preemphasis(&audio, config.preemphasis);
 
     let spectrogram = stft_with_layout(

@@ -4,8 +4,10 @@ use crate::decoder::TranscriptionResult;
 use crate::decoder_tdt::ParakeetTDTDecoder;
 use crate::error::{Error, Result};
 use crate::execution::ModelConfig as ExecutionConfig;
+use crate::hotwords::Hotwords;
 use crate::model_tdt::ParakeetTDTModel;
-use crate::timestamps::{process_timestamps, rebuild_text, TimestampMode};
+use crate::nemotron::SentencePieceVocab;
+use crate::timestamps::{TimestampMode, process_timestamps, rebuild_text};
 use crate::transcriber::Transcriber;
 use crate::vocab::Vocabulary;
 use std::path::{Path, PathBuf};
@@ -21,20 +23,24 @@ pub struct ParakeetTDT {
 }
 
 impl ParakeetTDT {
-    /// Preserve the frontend layout used by parakeet-rs 0.3.4.
-    /// Parakatt uses this only for its existing, measured TDT model.
-    pub fn with_legacy_frontend(mut self) -> Self { self.legacy_frontend = true; self }
-
     /// Load Parakeet TDT model from path with optional configuration.
     ///
     /// # Arguments
     /// * `path` - Directory containing encoder-model.onnx, decoder_joint-model.onnx, and vocab.txt
     /// * `config` - Optional execution configuration (defaults to CPU if None)
+    ///
+    /// With a burn GPU provider (e.g. [`ExecutionProvider::BurnWgpu`](crate::ExecutionProvider))
+    /// the encoder runs on the GPU and the decoder/joint, which runs once per token, on burn's CPU
+    /// backend: a GPU round trip per token costs more than the step itself. Use
+    /// [`from_pretrained_with_joint_config`](Self::from_pretrained_with_joint_config) to choose.
     pub fn from_pretrained<P: AsRef<Path>>(
         path: P,
         config: Option<ExecutionConfig>,
     ) -> Result<Self> {
-        let joint_config = config.clone();
+        let mut joint_config = config.clone();
+        if let Some(c) = joint_config.as_mut() {
+            c.execution_provider = c.execution_provider.per_token_provider();
+        }
         Self::from_pretrained_with_joint_config(path, config, joint_config)
     }
 
@@ -88,7 +94,15 @@ impl ParakeetTDT {
         };
 
         let exec_config = config.unwrap_or_default();
-        let joint_exec_config = joint_config.unwrap_or_default();
+        let joint_exec_config = joint_config.unwrap_or_else(|| {
+            #[allow(unused_mut)]
+            let mut joint = ExecutionConfig::default();
+            #[cfg(feature = "ort")]
+            {
+                joint.environment = exec_config.environment.clone();
+            }
+            joint
+        });
 
         // Load vocab first to get the actual vocabulary size
         let vocab = Vocabulary::from_file(&vocab_path)?;
@@ -121,8 +135,41 @@ impl ParakeetTDT {
         &self.preprocessor_config
     }
 
-    /// Run the same transcription with optional stage measurements. Audio and
-    /// transcripts remain with the caller; no profiling files are written.
+    /// Opt into the legacy frontend validated by Parakatt for its existing TDT model.
+    pub fn with_legacy_frontend(mut self) -> Self {
+        self.legacy_frontend = true;
+        self
+    }
+
+    /// Words or phrases the model should prefer, like names. Casing doesn't matter. `alpha`
+    /// sets how strong the boost is, and an empty list turns it off.
+    ///
+    /// A good start is `alpha` 1.5 for up to about 100 phrases and 1.0 for about 1000.
+    /// Above 2, normal words start to get replaced by phrases.
+    ///
+    /// The boost only changes which token is written. It doesn't change when the model
+    /// writes one.
+    pub fn set_hotwords(&mut self, phrases: &[&str], alpha: f32) {
+        let vocab = self.decoder.vocab();
+        let blank = vocab._blank_id.min(vocab.size());
+        let vocab = SentencePieceVocab::from_bpe_pieces(vocab.id_to_token[..blank].to_vec());
+        let hotwords = Hotwords::from_phrases(phrases, &vocab);
+        self.model.set_hotwords(hotwords.map(|h| (h, alpha)));
+    }
+
+    /// Multitalker TDT only: (speaker, everyone else) activity per 80 ms for the next
+    /// transcription. `None` hears everyone; exports with a `speaker_gate` input then run
+    /// exactly as the base model.
+    pub fn set_speaker_targets(&mut self, targets: Option<(Vec<f32>, Vec<f32>)>) {
+        self.model.set_speaker_targets(targets);
+    }
+
+    /// Multitalker TDT: whether `set_speaker_targets(None)` runs exactly the base model.
+    pub fn has_speaker_gate(&self) -> bool {
+        self.model.has_speaker_gate()
+    }
+
+    /// Run the same inference with optional stage measurements.
     pub fn transcribe_samples_profiled(
         &mut self,
         audio: Vec<f32>,
@@ -131,7 +178,8 @@ impl ParakeetTDT {
         mode: Option<TimestampMode>,
     ) -> Result<(TranscriptionResult, crate::InferenceTimings)> {
         let mut timings = crate::InferenceTimings::default();
-        let result = self.transcribe_impl(audio, sample_rate, channels, mode, Some(&mut timings))?;
+        let result =
+            self.transcribe_impl(audio, sample_rate, channels, mode, Some(&mut timings))?;
         Ok((result, timings))
     }
 
@@ -145,8 +193,12 @@ impl ParakeetTDT {
     ) -> Result<TranscriptionResult> {
         let started = timings.as_ref().map(|_| std::time::Instant::now());
         let features = audio::extract_features_with_layout(
-            audio, sample_rate, channels, &self.preprocessor_config,
-            &self.feature_cache, self.legacy_frontend,
+            audio,
+            sample_rate,
+            channels,
+            &self.preprocessor_config,
+            &self.feature_cache,
+            self.legacy_frontend,
         )?;
         if let (Some(timings), Some(started)) = (timings.as_mut(), started) {
             timings.frontend_secs = started.elapsed().as_secs_f64();
@@ -156,17 +208,26 @@ impl ParakeetTDT {
         } else {
             self.model.forward(features)?
         };
+
         let started = timings.as_ref().map(|_| std::time::Instant::now());
         let mut result = self.decoder.decode_with_timestamps(
-            &tokens, &frame_indices, &durations,
-            self.preprocessor_config.hop_length, self.preprocessor_config.sampling_rate,
+            &tokens,
+            &frame_indices,
+            &durations,
+            self.preprocessor_config.hop_length,
+            self.preprocessor_config.sampling_rate,
         )?;
+
+        // Apply timestamp mode conversion
         let mode = mode.unwrap_or(TimestampMode::Tokens);
         result.tokens = process_timestamps(&result.tokens, mode);
+
+        // Rebuild full text from processed tokens
         result.text = rebuild_text(&result.tokens, mode);
         if let (Some(timings), Some(started)) = (timings, started) {
             timings.timestamps_secs = started.elapsed().as_secs_f64();
         }
+
         Ok(result)
     }
 }
@@ -180,5 +241,17 @@ impl Transcriber for ParakeetTDT {
         mode: Option<TimestampMode>,
     ) -> Result<TranscriptionResult> {
         self.transcribe_impl(audio, sample_rate, channels, mode, None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Apps share models across threads, on every backend.
+    #[test]
+    fn parakeet_tdt_is_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<ParakeetTDT>();
     }
 }
