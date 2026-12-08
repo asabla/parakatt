@@ -1,5 +1,8 @@
 //! JSON-lines benchmark worker. Audio remains local; no history is written.
-use parakatt_core::stt::{parakeet::ParakeetProvider, SttProvider};
+use parakatt_core::stt::{
+    parakeet::{ParakeetProvider, TdtFrontend},
+    SttProvider,
+};
 use std::{io::BufRead, path::Path, time::Instant};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,18 +23,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transpose()?
         .unwrap_or(threads);
     let profile = std::env::args().nth(5).as_deref() == Some("profile");
+    let frontend_name = std::env::args().nth(6).unwrap_or_else(|| "legacy".into());
+    let frontend = match frontend_name.as_str() {
+        "legacy" => TdtFrontend::Legacy,
+        "upstream" => TdtFrontend::Upstream,
+        _ => return Err("invalid frontend".into()),
+    };
+    let model_id = std::env::args()
+        .nth(7)
+        .unwrap_or_else(|| "parakeet-tdt-0.6b-v3".into());
     let started = Instant::now();
-    let provider = ParakeetProvider::load_with_thread_counts(
+    let provider = ParakeetProvider::load_with_frontend(
         Path::new(&directory),
-        "parakeet-tdt-0.6b-v3",
+        &model_id,
         backend,
         threads,
         decoder_threads,
         false,
+        frontend,
     )?;
     println!(
         "{}",
-        serde_json::json!({"load_secs": started.elapsed().as_secs_f64(), "backend": format!("{:?}", provider.actual_backend()), "cpu_threads": threads, "decoder_threads": decoder_threads, "profile": profile})
+        serde_json::json!({"load_secs": started.elapsed().as_secs_f64(), "backend": format!("{:?}", provider.actual_backend()), "cpu_threads": threads, "decoder_threads": decoder_threads, "profile": profile, "frontend": frontend_name})
     );
     for line in std::io::stdin().lock().lines() {
         let path = line?;

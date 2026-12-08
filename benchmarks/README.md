@@ -38,6 +38,31 @@ after a 30-second repeated-audio preview request, ten trials per fixture. Its
 whether contention occurred. It does not run the app's capture, scheduler, UI,
 or LLM pipeline and must not be reported as live capture latency.
 
+## Alternative TDT exports (screening only)
+
+The application-worker candidate pins live in
+[`crates/parakatt-core/model-candidates.json`](../crates/parakatt-core/model-candidates.json).
+The candidate downloader verifies sizes and SHA-256 hashes just as for production
+models, but candidates are not included in the installed-model picker.
+
+Parakeet Ultra is the [Moondream checkpoint](https://huggingface.co/moondream/parakeet-ultra),
+under CC BY 4.0; the pinned ONNX files are the third-party
+[altunenes conversion](https://huggingface.co/altunenes/parakeet-rs/tree/6dc29320cd91b7f89552bd27cf2042faebc65f70/parakeet-ultra).
+The INT8 export is from [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
+Neither candidate changes the production default.
+
+Use the explicit frontend option for reproducible comparisons:
+
+```sh
+python3 scripts/benchmark.py --model /path/to/ultra --model-id parakeet-ultra \
+  --backend cpu --threads 4 --frontend upstream --subset \
+  --cold-runs 0 --warm-runs 1 --output target/performance/ultra-screen
+```
+
+The worker must confirm the selected frontend at readiness. The legacy
+frontend remains the application default; changing it requires its own
+accuracy validation. Native/streaming workers cannot use this flag.
+
 ## Burn/Metal worker
 
 ```sh

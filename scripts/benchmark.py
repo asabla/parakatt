@@ -71,6 +71,11 @@ def main():
     )
     parser.add_argument("--streaming", action="store_true")
     parser.add_argument(
+        "--frontend",
+        choices=["legacy", "upstream"],
+        help="Require the application offline worker to use this exact audio frontend",
+    )
+    parser.add_argument(
         "--subset",
         action="store_true",
         help="Allow a screening or edge-case fixture subset; never a release acceptance run",
@@ -106,6 +111,8 @@ def main():
         parser.error(
             "Native workers use their runtime thread policy; use --threads 0 without --decoder-threads"
         )
+    if args.frontend and (args.streaming or args.backend not in ("cpu", "webgpu")):
+        parser.error("Frontend selection requires the application offline worker")
     if args.profile and (args.streaming or args.backend not in ("cpu", "webgpu")):
         parser.error("Stage profiling requires the application offline worker")
     if args.binary is None:
@@ -171,11 +178,13 @@ def main():
     journal_path = args.output.with_suffix(".observations.jsonl")
     journal_path.write_text("")
     worker_args = [str(args.binary), str(args.model), args.backend, str(args.threads)]
-    if args.decoder_threads is not None or args.profile:
+    if args.decoder_threads is not None or args.profile or args.frontend:
         worker_args += [
             str(args.decoder_threads if args.decoder_threads is not None else args.threads)
         ]
-    if args.profile:
+    if args.frontend:
+        worker_args += ["profile" if args.profile else "no-profile", args.frontend, args.model_id]
+    elif args.profile:
         worker_args += ["profile"]
     for run in range(args.cold_runs + 1):
         process = subprocess.Popen(
@@ -192,6 +201,8 @@ def main():
             actual = loads[-1]["backend"].replace("_", "").lower()
             if actual != args.backend:
                 raise RuntimeError(f"Requested {args.backend}, worker loaded {actual}")
+            if args.frontend and loads[-1].get("frontend") != args.frontend:
+                raise RuntimeError("Benchmark worker did not confirm the requested audio frontend")
             iterations = 1 if run < args.cold_runs else args.warm_runs
             for iteration in range(iterations):
                 batch = samples[:1] if run < args.cold_runs else samples
@@ -266,6 +277,7 @@ def main():
         cpu_threads=args.threads,
         decoder_threads=args.decoder_threads,
         profiled=args.profile,
+        frontend=args.frontend or loads[-1].get("frontend"),
         os_build=os_build,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)

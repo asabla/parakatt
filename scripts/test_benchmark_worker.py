@@ -128,6 +128,31 @@ class WorkerTests(unittest.TestCase):
             self.assertTrue(report["os_build"])
             self.assertTrue(report["hardware"])
 
+            # An old/custom worker must not silently ignore a frontend request.
+            result = subprocess.run(
+                arguments + ["--frontend", "upstream"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("did not confirm", result.stderr)
+            worker.write_text(
+                worker.read_text().replace("load_secs=0", "load_secs=0, frontend=sys.argv[6]")
+            )
+            result = subprocess.run(
+                arguments + ["--frontend", "upstream"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads((folder / "result.json").read_text())
+            self.assertEqual(report["frontend"], "upstream")
+            self.assertEqual(report["loads"][0]["frontend"], "upstream")
+
 
 if __name__ == "__main__":
     unittest.main()
