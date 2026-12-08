@@ -2,7 +2,7 @@ name: Test
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "codex/release-macos-identity", "codex/release-upgrade-*"]
   push:
     branches: [main]
 
@@ -58,7 +58,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: "1.99.1"
+          toolchain: "1.100.1"
           components: clippy, rustfmt
 
       - name: Cache Rust
@@ -120,7 +120,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: "1.99.1"
+          toolchain: "1.100.1"
           targets: aarch64-apple-darwin
       - name: Identify native build environment
         id: environment
@@ -160,7 +160,7 @@ jobs:
       - name: Select and verify pinned tools
         run: |
           echo "$PWD/target/ci-tools/bin" >> "$GITHUB_PATH"
-          test "$(target/ci-tools/bin/xcodegen --version)" = 'Version: 2.46.0'
+          test "$(target/ci-tools/bin/xcodegen --version)" = 'Version: 2.49.0'
           test "$(target/ci-tools/bin/swiftlint version)" = '0.65.1'
           test -f target/ci-tools/share/xcodegen/SettingPresets/base.yml
           test -f target/ci-tools/share/xcodegen/SettingPresets/Configs/debug.yml
