@@ -741,10 +741,22 @@ struct GeneralSettingsView: View {
                             icon: "person.2.wave.2",
                             color: .purple,
                             label: "Microphone and system audio labels",
-                            description: "Label microphone speech as 'Me' and all system audio as 'Speaker 1'. Individual system speakers are not identified.",
+                            description: "Label microphone speech as 'Me' and use a single system-audio speaker label unless local separation is enabled.",
                             isOn: Binding(
                                 get: { appState.speakerLabelsEnabled },
                                 set: { appState.setSpeakerLabelsEnabled($0) }
+                            )
+                        )
+                        Divider().padding(.leading, 52)
+
+                        BehaviorToggleRow(
+                            icon: "waveform",
+                            color: .purple,
+                            label: "Local speaker separation (experimental)",
+                            description: "Install Nemotron 3 Diarization in Models to separate up to eight system-audio speakers. Does not identify people; ambiguous and overlapping speech remains unlabeled. If the model is unavailable, system audio is retained.",
+                            isOn: Binding(
+                                get: { appState.settings.diarizationEnabled },
+                                set: { appState.setDiarizationEnabled($0) }
                             )
                         )
                     }

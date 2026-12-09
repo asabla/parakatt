@@ -13,6 +13,7 @@ struct TranscriptionDetailView: View {
     let processingStatus: String?
     let hasSpeakerLabels: Bool
     let speakerHues: [String: Double]
+    let speakerLabels: [SpeakerLabel]
     let onTitleChanged: (String) -> Void
     let onDelete: () -> Void
 
@@ -39,6 +40,9 @@ struct TranscriptionDetailView: View {
         activeMatch = (activeMatch + direction + matches.count) % matches.count
     }
 
+    @State private var editingSpeaker = false
+    @State private var originalSpeaker = ""
+    @State private var speakerName = ""
     @State private var editingText = false
     @State private var correctedText = ""
     @State private var operationBusy = false
@@ -50,8 +54,9 @@ struct TranscriptionDetailView: View {
     @State private var copied = false
     @FocusState private var titleFieldFocused: Bool
 
-    init(item: StoredTranscription, segments: [TimestampedSegment], recognizedText: String?, processingStatus: String?, hasSpeakerLabels: Bool, onTitleChanged: @escaping (String) -> Void, onDelete: @escaping () -> Void, initiallyShowRecognized: Bool = false, speakerHues: [String: Double]? = nil, sections: [HistorySection] = []) {
+    init(item: StoredTranscription, segments: [TimestampedSegment], recognizedText: String?, processingStatus: String?, hasSpeakerLabels: Bool, onTitleChanged: @escaping (String) -> Void, onDelete: @escaping () -> Void, initiallyShowRecognized: Bool = false, speakerHues: [String: Double]? = nil, sections: [HistorySection] = [], speakerLabels: [SpeakerLabel] = []) {
         self.sections = sections
+        self.speakerLabels = speakerLabels
         self.item = item
         self.segments = segments
         self.recognizedText = recognizedText
@@ -109,6 +114,31 @@ struct TranscriptionDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: item.id) { playback.stop() }
         .onDisappear { playback.stop(); if operationBusy { appState.cancelHistoryProcessing(id: item.id) } }
+        .sheet(isPresented: $editingSpeaker) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Correct speaker name").font(.title2)
+                Text("Confirm a name yourself. The original label is preserved; local speaker separation does not identify people.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Picker("Original label", selection: $originalSpeaker) {
+                    ForEach(speakerLabels, id: \.original) { label in
+                        Text(label.original + (label.providerAttributed ? " (provider)" : " (local)")).tag(label.original)
+                    }
+                }
+                .onChange(of: originalSpeaker) { _, value in
+                    speakerName = speakerLabels.first(where: { $0.original == value })?.displayName ?? ""
+                }
+                TextField("Display name (blank restores original)", text: $speakerName)
+                HStack {
+                    Spacer()
+                    Button("Cancel") { editingSpeaker = false }
+                    Button("Save") {
+                        let id = item.id, original = originalSpeaker, display = speakerName
+                        editingSpeaker = false
+                        performHistoryChange { try $0.setTranscriptSpeakerAlias(id: id, original: original, display: display) }
+                    }.keyboardShortcut(.defaultAction).disabled(originalSpeaker.isEmpty)
+                }
+            }.padding(22).frame(width: 420)
+        }
         .sheet(isPresented: $editingText) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Edit processed text").font(.title2)
@@ -212,6 +242,13 @@ struct TranscriptionDetailView: View {
 
                 Menu {
                     Button("Edit processed text…") { correctedText = item.text; editingText = true }.disabled(operationBusy)
+                    Button("Correct speaker name…") {
+                        if let first = speakerLabels.first {
+                            originalSpeaker = first.original
+                            speakerName = first.displayName ?? ""
+                            editingSpeaker = true
+                        }
+                    }.disabled(operationBusy || speakerLabels.isEmpty)
                     Button("Undo last text change") {
                         performHistoryChange { try $0.undoTranscriptionEdit(id: item.id) }
                     }.disabled(operationBusy)

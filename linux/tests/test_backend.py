@@ -49,6 +49,13 @@ class PlatformTests(unittest.TestCase):
         self.assertTrue(text.startswith("WEBVTT\n\n"))
         self.assertIn("00:01:00.000", text)
 
+    def test_subtitle_speaker_names_escape_markup_and_retain_overlap(self):
+        first = SimpleNamespace(start_secs=0.2, end_secs=2.0, text="Hello", speaker="Åsa & Bob")
+        second = SimpleNamespace(start_secs=1.0, end_secs=1.5, text="<Thanks>", speaker="Speaker 2")
+        exported = subtitle_text([first, second], True)
+        self.assertIn("00:00:00.200 --> 00:00:02.000\nÅsa &amp; Bob: Hello", exported)
+        self.assertIn("00:00:01.000 --> 00:00:01.500\nSpeaker 2: &lt;Thanks&gt;", exported)
+
     def test_monitor_discovery_requires_existing_source(self):
         with patch("parakatt_linux.backend.run_tool", return_value=b"speaker\n"):
             with patch(

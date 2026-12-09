@@ -18,6 +18,7 @@ final class SettingsCoordinator: ObservableObject {
     @Published var debugMode = false
     @Published var recoveryAudio = false
     @Published var speakerLabelsEnabled = false
+    @Published var diarizationEnabled = false
     @Published var activeMode = "dictation"
 
     // MARK: - LLM connection

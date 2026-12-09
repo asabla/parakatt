@@ -12,14 +12,18 @@ enum TranscriptExport {
             String(format: "%02d:%02d:%02d%@%03d", milliseconds / 3_600_000, milliseconds / 60_000 % 60, milliseconds / 1000 % 60, vtt ? "." : ",", milliseconds % 1000)
         }
         for segment in segments.filter({ $0.startSecs.isFinite && $0.endSecs.isFinite }).sorted(by: { $0.startSecs < $1.startSecs }) {
-            let text = segment.text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            let attributed = segment.speaker.map { "\($0): \(segment.text)" } ?? segment.text
+            let text = attributed.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
                 .replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-            let start = max(previousEnd, Int((min(duration, max(0, segment.startSecs)) * 1000).rounded()))
+            let rawStart = Int((min(duration, max(0, segment.startSecs)) * 1000).rounded())
+            // Keep actual timing for speaker-attributed overlapping speech.
+            // Unattributed note subtitles retain the existing non-overlap policy.
+            let start = segment.speaker == nil ? max(previousEnd, rawStart) : rawStart
             let end = Int((min(duration, max(0, segment.endSecs)) * 1000).rounded())
             guard !text.isEmpty, end > start else { continue }
             index += 1
             output += "\(index)\n\(timestamp(start)) --> \(timestamp(end))\n\(text)\n\n"
-            previousEnd = end
+            previousEnd = max(previousEnd, end)
         }
         return output
     }

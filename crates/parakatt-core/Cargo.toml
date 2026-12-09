@@ -22,7 +22,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"
 # (mel filterbank size, encoder hidden width, etc.) were verified
 # against the pinned release during the STT overhaul. A silent minor/patch bump
 # could shift them and regress accuracy without any compile-time signal.
-parakeet-rs = { version = "=0.5.0", features = ["cpu"] }
+parakeet-rs = { version = "=0.5.0", features = ["cpu", "sortformer"] }
 ort = { version = "=2.0.0-rc.15", default-features = false }
 
 # HTTP client (for remote APIs, Ollama, LM Studio)
@@ -45,7 +45,7 @@ jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_
 regex = "1"
 
 # Storage
-rusqlite = { version = "0.43.0", features = ["bundled", "backup"] }
+rusqlite = { version = "0.43.0", features = ["bundled", "backup", "functions"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 
@@ -93,12 +93,22 @@ name = "cohere_bench"
 path = "examples/cohere_bench.rs"
 required-features = ["benchmark-cohere"]
 
+[[example]]
+name = "diarization_bench"
+path = "examples/diarization_bench.rs"
+
+[[example]]
+name = "multitalker_bench"
+path = "examples/multitalker_bench.rs"
+required-features = ["benchmark-multitalker"]
+
 [features]
 # Offline input-contract harnesses; not enabled in shipped builds.
 fuzzing = []
 webgpu = ["parakeet-rs/webgpu"]
 # Benchmark-only optional model, excluded from production builds.
 benchmark-cohere = ["parakeet-rs/cohere"]
+benchmark-multitalker = ["parakeet-rs/multitalker"]
 
 [lints]
 workspace = true

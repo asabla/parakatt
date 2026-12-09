@@ -404,11 +404,8 @@ impl SessionManager {
             );
         }
 
-        // Tag segments with their speaker based on source. Mic is always
-        // "Me". System is tagged as a single "Speaker 1" placeholder
-        // until real multi-speaker diarization (pyannote-seg + embedding
-        // clustering) lands — at which point this call site is where
-        // individual Speaker 2/3/… labels get attached.
+        // Preserve recording-local attribution from the optional diarizer.
+        // Without it, tag the mic as "Me" and system audio as one placeholder.
         let placeholder_label = match source {
             ChunkSource::Mic => Some("Me"),
             ChunkSource::System => Some("Speaker 1"),

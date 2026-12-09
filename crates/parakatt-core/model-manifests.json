@@ -166,5 +166,22 @@
       "nn-NO"
     ],
     "language_source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+  },
+  {
+    "id": "nemotron-3-diarization",
+    "display_name": "Nemotron 3 Diarization",
+    "provider_type": "diarization",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+    "subdirectory": "nemotron-3-diarization/",
+    "precision": "fp32",
+    "languages": [],
+    "files": [
+      {
+        "name": "nemotron3_diar_v3.onnx",
+        "size": 402167515,
+        "sha256": "c32d6056f1ca52bdd50a74e1e7c66d91e5147bc29f19ffa4c39cbe5452397d15"
+      }
+    ]
   }
 ]

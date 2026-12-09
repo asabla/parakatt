@@ -238,8 +238,24 @@ class Settings(QDialog):
         behavior_row(
             items,
             "Microphone and system audio labels",
-            "Label microphone speech as Me and system audio as Speaker 1. Individual system speakers are not identified.",
+            "Label microphone speech as Me and use one system-audio speaker label unless separation is enabled.",
             self.labels,
+            "people",
+            "#dc45f5",
+        )
+        self.diarization = Switch("Local speaker separation")
+        self.diarization.setChecked(self.core.get_diarization_enabled())
+        self.diarization.toggled.connect(
+            lambda enabled: self.labels.setChecked(True) if enabled else None
+        )
+        self.labels.toggled.connect(
+            lambda enabled: self.diarization.setChecked(False) if not enabled else None
+        )
+        behavior_row(
+            items,
+            "Local speaker separation (experimental)",
+            "Install Nemotron 3 Diarization in Models. Separate system speakers without guessing names; overlapping and uncertain speech remains unattributed. If unavailable, system audio is retained.",
+            self.diarization,
             "people",
             "#dc45f5",
         )
@@ -899,6 +915,7 @@ class Settings(QDialog):
         self.core.set_chunk_duration(self.chunk.value())
         self.core.set_recovery_audio(self.recovery.isChecked())
         self.core.set_speaker_labels_enabled(self.labels.isChecked())
+        self.core.set_diarization_enabled(self.diarization.isChecked())
         self.core.set_retention_days(self.retention.value())
         self.core.set_auto_paste(self.paste.isChecked())
         self.core.set_show_overlay(self.overlay.isChecked())

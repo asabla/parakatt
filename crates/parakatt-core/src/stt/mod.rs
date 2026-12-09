@@ -81,7 +81,8 @@ pub(crate) fn group_timed_words(
     let mut grouped: Vec<crate::TimestampedSegment> = Vec::new();
     for word in words {
         let append = grouped.last().is_some_and(|previous| {
-            !previous.text.ends_with(['.', '?', '!'])
+            previous.speaker == word.speaker
+                && !previous.text.ends_with(['.', '?', '!'])
                 && word.start_secs - previous.end_secs < 1.0
                 && previous.text.chars().count() + word.text.chars().count() < 160
         });

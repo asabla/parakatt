@@ -60,6 +60,58 @@ class NativeTests(unittest.TestCase):
         core.undo_transcription_edit(job.id)
         self.assertEqual(core.get_transcription(job.id).text, row.text)
 
+    @unittest.skipUnless(
+        MODELS and AUDIO and os.environ.get("PARAKATT_TEST_DIARIZATION"),
+        "Opt in to real pinned diarization and recognition models",
+    )
+    def test_real_local_diarization_records_speaker_labels_and_reversible_correction(self):
+        core = self.backend.engine
+        self.backend.load_model()
+        core.set_diarization_enabled(True)
+        samples = decode_samples(
+            run_tool(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-i",
+                    AUDIO,
+                    "-ac",
+                    "1",
+                    "-ar",
+                    str(RATE),
+                    "-f",
+                    "f32le",
+                    "pipe:1",
+                ]
+            )
+        )
+        ident = "real-diarization"
+        core.start_recording(ident, "meeting", "dictation")
+        self.addCleanup(core.cancel_session, ident)
+        recognized = core.process_source_chunk(
+            ident, self.backend.api.ChunkSource.SYSTEM, 0, samples, RATE, 0.0, "dictation", None
+        )
+        self.assertTrue(recognized.text.strip())
+        self.assertTrue(
+            any(
+                segment.speaker and segment.speaker.startswith("Speaker ")
+                for segment in recognized.segments
+            )
+        )
+        core.finish_session(ident, "dictation", None, "meeting")
+        labels = core.get_transcript_speaker_labels(ident)
+        self.assertTrue(labels)
+        original = labels[0].original
+        self.assertFalse(labels[0].provider_attributed)
+        core.set_transcript_speaker_alias(ident, original, "Confirmed example")
+        self.assertTrue(
+            any(s.speaker == "Confirmed example" for s in core.get_transcription_segments(ident))
+        )
+        core.set_transcript_speaker_alias(ident, original, "")
+        self.assertTrue(any(s.speaker == original for s in core.get_transcription_segments(ident)))
+
     @unittest.skipUnless(MODELS and AUDIO, "Set PARAKATT_TEST_MODELS and PARAKATT_TEST_AUDIO")
     def test_recording_lifecycle_saves_history_and_recovery_checkpoints(self):
         self.backend.engine.set_recovery_audio(True)

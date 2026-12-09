@@ -239,6 +239,11 @@ impl Engine {
     /// Both can be loaded simultaneously — the engine uses `stt` for
     /// the commit path and `streaming` for the live preview path.
     pub fn load_model(&self, model_id: &str) -> Result<(), CoreError> {
+        if model_id == crate::diarization::MODEL_ID {
+            return Err(CoreError::ModelLoadFailed(
+                "The speaker-separation model is not a transcription model".into(),
+            ));
+        }
         let model_path = models::model_path(&self.models_dir, model_id);
 
         if model_id.starts_with("nemotron-") {
@@ -1217,6 +1222,25 @@ impl Engine {
     pub fn set_speaker_labels_enabled(&self, enabled: bool) -> Result<(), CoreError> {
         self.update_config(|config| {
             config.general.speaker_labels_enabled = enabled;
+            if !enabled {
+                config.general.diarization_enabled = false;
+            }
+            Ok(())
+        })
+    }
+
+    /// Enable experimental local utterance attribution. Source capture must be enabled.
+    pub fn get_diarization_enabled(&self) -> Result<bool, CoreError> {
+        let config = crate::util::lock_named(&self.config, "Config", CoreError::ConfigError)?;
+        Ok(config.general.diarization_enabled && config.general.speaker_labels_enabled)
+    }
+
+    pub fn set_diarization_enabled(&self, enabled: bool) -> Result<(), CoreError> {
+        self.update_config(|config| {
+            config.general.diarization_enabled = enabled;
+            if enabled {
+                config.general.speaker_labels_enabled = true;
+            }
             Ok(())
         })
     }
@@ -1760,7 +1784,7 @@ impl Engine {
             "model_lifecycle",
             CoreError::ModelLoadFailed,
         )?;
-        if model_id.starts_with("nemotron-") {
+        if model_id.starts_with("nemotron-") && model_id != crate::diarization::MODEL_ID {
             self.model_generation.fetch_add(1, Ordering::SeqCst);
             crate::util::lock_named(
                 &self.streaming_sessions,
@@ -1815,7 +1839,14 @@ impl Engine {
         session_id: String,
         enabled: bool,
     ) -> Result<(), CoreError> {
-        let hotwords = self.hotword_snapshot()?;
+        let (hotwords, diarization_enabled, diarization_threads) = {
+            let config = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
+            (
+                config.hotwords.clone(),
+                config.general.diarization_enabled && config.general.speaker_labels_enabled,
+                config.stt.settings.cpu_threads,
+            )
+        };
         let mut processing = crate::util::lock_named(
             &self.processing,
             "processing",
@@ -1842,7 +1873,11 @@ impl Engine {
         processing.insert(
             session_id.clone(),
             crate::processing::ProcessingSession::with_recognition_settings(
-                session_id, enabled, hotwords,
+                session_id,
+                enabled,
+                hotwords,
+                diarization_enabled,
+                diarization_threads,
             ),
         );
         Ok(())
@@ -2147,8 +2182,8 @@ impl Engine {
     /// `slice_index` is shared across sources for the same wall-clock
     /// window — Swift dispatches mic and system with matching indices
     /// so the session manager can line up their segments. Mic segments
-    /// are tagged `"Me"`; system segments currently stay un-labelled
-    /// (diarization will fill those in once model support lands).
+    /// are tagged `"Me"`; system segments optionally receive recording-local
+    /// speaker labels from the verified diarization model.
     ///
     /// `ChunkSource::Mixed` delegates to `process_chunk_with_overlap`
     /// for backward compatibility with the legacy mixed-stream flow.
@@ -2240,6 +2275,18 @@ impl Engine {
             )?;
         }
         // Keep the original samples in the recovery journal until the recording is saved.
+        let separate_speakers = source == ChunkSource::System
+            && crate::util::lock_named(
+                &processing.diarization,
+                "diarization",
+                CoreError::TranscriptionFailed,
+            )?
+            .enabled();
+        let overlap = if slice_index == 0 {
+            0.0
+        } else {
+            chunk_overlap_secs
+        };
         let stt_result = {
             let stt_guard = crate::util::lock_named(&self.stt, "stt", CoreError::ModelLoadFailed)?;
             stt_guard
@@ -2247,18 +2294,14 @@ impl Engine {
                 .ok_or_else(|| CoreError::TranscriptionFailed("No STT model loaded".into()))
                 .and_then(|stt| {
                     stt.configure_hotwords(&processing.hotwords)?;
-                    stt.transcribe_chunk(
-                        &audio_samples,
-                        sample_rate,
-                        if slice_index == 0 {
-                            0.0
-                        } else {
-                            chunk_overlap_secs
-                        },
-                    )
+                    if separate_speakers {
+                        stt.transcribe_import(&audio_samples, sample_rate)
+                    } else {
+                        stt.transcribe_chunk(&audio_samples, sample_rate, overlap)
+                    }
                 })
         };
-        let stt_result = match stt_result {
+        let mut stt_result = match stt_result {
             Ok(result) => result,
             Err(error) => {
                 crate::util::lock_named(
@@ -2285,6 +2328,31 @@ impl Engine {
                 return Err(error);
             }
         };
+
+        if separate_speakers {
+            let had_words = !stt_result.segments.is_empty();
+            let words = crate::util::lock_named(
+                &processing.diarization,
+                "diarization",
+                CoreError::TranscriptionFailed,
+            )?
+            .attribute(
+                &self.models_dir,
+                processing.diarization_threads,
+                &audio_samples,
+                overlap,
+                stt_result.segments,
+            );
+            stt_result.segments = crate::stt::group_timed_words(words);
+            if had_words {
+                stt_result.text = stt_result
+                    .segments
+                    .iter()
+                    .map(|segment| segment.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+            }
+        }
 
         let ctx = context.unwrap_or_default();
         let chunk_text = stt_result.text;
@@ -3031,6 +3099,63 @@ mod processing_integration_tests {
         *engine.stt.lock().unwrap() = Some(Box::new(Speech(calls.clone())));
         *engine.llm.lock().unwrap() = Some(Arc::new(Polish));
         (engine, directory, calls)
+    }
+
+    #[test]
+    fn diarization_is_opt_in_and_missing_model_does_not_discard_recognition() {
+        let (engine, directory, _) = setup();
+        assert!(!engine.get_diarization_enabled().unwrap());
+        engine.set_diarization_enabled(true).unwrap();
+        assert!(engine.get_speaker_labels_enabled().unwrap());
+        assert!(
+            Config::load(directory.path())
+                .unwrap()
+                .general
+                .diarization_enabled
+        );
+        assert!(engine.load_model(crate::diarization::MODEL_ID).is_err());
+        engine.start_session("separate".into()).unwrap();
+        engine.set_speaker_labels_enabled(false).unwrap();
+        assert!(!engine.get_diarization_enabled().unwrap());
+        for (source, expected) in [
+            (ChunkSource::Mic, "Me"),
+            (ChunkSource::System, "System audio"),
+        ] {
+            let result = engine
+                .process_source_chunk(
+                    "separate".into(),
+                    source,
+                    0,
+                    vec![0.1; 32000],
+                    16000,
+                    0.0,
+                    "dictation".into(),
+                    None,
+                )
+                .unwrap();
+            assert!(!result.text.is_empty());
+            assert_eq!(
+                result.segments.first().and_then(|s| s.speaker.as_deref()),
+                Some(expected)
+            );
+        }
+        let result = engine
+            .finish_session(
+                "separate".into(),
+                "dictation".into(),
+                None,
+                Some("meeting".into()),
+            )
+            .unwrap();
+        assert!(!result.text.is_empty());
+        let speakers = result
+            .segments
+            .iter()
+            .filter_map(|s| s.speaker.as_deref())
+            .collect::<Vec<_>>();
+        assert!(speakers.contains(&"System audio"));
+        assert!(speakers.contains(&"Me"));
+        engine.cancel_session("separate".into());
     }
 
     #[test]

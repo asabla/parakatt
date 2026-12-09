@@ -62,6 +62,13 @@ impl Engine {
         crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
             .imported_utterances(&id)
     }
+    pub fn get_transcript_speaker_labels(
+        &self,
+        id: String,
+    ) -> Result<Vec<crate::transcript_import::SpeakerLabel>, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.speaker_labels(&id)
+    }
+
     pub fn set_transcript_speaker_alias(
         &self,
         id: String,

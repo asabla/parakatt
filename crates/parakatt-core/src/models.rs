@@ -135,7 +135,10 @@ pub fn available_models() -> Vec<ModelInfo> {
             id: m.id.clone(),
             provider_type: m.provider_type.clone(),
             display_name: m.display_name.clone(),
-            description: Some(format!(
+            description: Some(if m.provider_type == "diarization" {
+                format!("Optional local speaker separation (up to 8 speakers); names are not identified. Verified revision {}.", &m.revision[..8])
+            } else {
+              format!(
                 "{}; {}. Verified revision {}.",
                 if m.languages.len() == 1 {
                     "English".to_string()
@@ -147,7 +150,7 @@ pub fn available_models() -> Vec<ModelInfo> {
                 },
                 m.precision,
                 &m.revision[..8]
-            )),
+            )}),
             size_bytes: m.files.iter().map(|f| f.size).sum(),
             downloaded: false,
             installation: ModelInstallationState::Missing,
@@ -225,7 +228,13 @@ mod tests {
     fn manifests_are_complete_and_pinned() {
         for m in manifests() {
             assert_eq!(m.revision.len(), 40);
-            assert_eq!(m.files.len(), 4);
+            if m.provider_type == "diarization" {
+                assert_eq!(m.id, crate::diarization::MODEL_ID);
+                assert_eq!(m.files.len(), 1);
+                assert!(m.languages.is_empty());
+            } else {
+                assert_eq!(m.files.len(), 4);
+            }
             for file in &m.files {
                 assert_eq!(file.sha256.len(), 64);
                 assert!(file.size > 0);

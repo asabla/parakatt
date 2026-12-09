@@ -366,6 +366,7 @@ class AppState: ObservableObject, HotkeyRecording {
             if let so = try? bridge?.getShowOverlay() { showRecordingOverlay = so }
             if let dm = try? bridge?.getDebugMode() { debugMode = dm }
             if let sl = try? bridge?.getSpeakerLabelsEnabled() { speakerLabelsEnabled = sl }
+            if let enabled = try? bridge?.getDiarizationEnabled() { settings.diarizationEnabled = enabled }
 
             // Load API key from Keychain (not config file)
             loadLlmApiKeyFromKeychain()
@@ -1068,6 +1069,7 @@ class AppState: ObservableObject, HotkeyRecording {
             if let so = try? bridge.getShowOverlay() { showRecordingOverlay = so }
             if let dm = try? bridge.getDebugMode() { debugMode = dm }
             if let sl = try? bridge.getSpeakerLabelsEnabled() { speakerLabelsEnabled = sl }
+            if let enabled = try? bridge.getDiarizationEnabled() { settings.diarizationEnabled = enabled }
             settings.activeMode = bridge.getActiveMode()
             let hotkey = loadHotkeyConfig()
             hotkeyService?.reconfigure(key: hotkey.key, modifiers: hotkey.modifiers, mode: hotkey.mode)
@@ -1235,8 +1237,20 @@ class AppState: ObservableObject, HotkeyRecording {
             guard let bridge else { return }
             try bridge.setSpeakerLabelsEnabled(enabled)
             speakerLabelsEnabled = enabled
+            if !enabled { settings.diarizationEnabled = false }
         } catch {
             errorMessage = "Could not change speaker labels: \(error.localizedDescription)"
+        }
+    }
+
+    func setDiarizationEnabled(_ enabled: Bool) {
+        do {
+            guard let bridge else { return }
+            try bridge.setDiarizationEnabled(enabled)
+            settings.diarizationEnabled = enabled
+            speakerLabelsEnabled = try bridge.getSpeakerLabelsEnabled()
+        } catch {
+            errorMessage = "Could not change local speaker separation: \(error.localizedDescription)"
         }
     }
 
@@ -1541,7 +1555,7 @@ class AppState: ObservableObject, HotkeyRecording {
                 let rows = try bridge.getTranscriptionSegments(id: id)
                 let processing = try bridge.getTranscriptionProcessing(id: id)
                 let sections = try bridge.historySections(id: id)
-                return HistoryDetailData(segments: rows, processing: processing, sections: sections, item: try bridge.getTranscription(id: id))
+                return HistoryDetailData(segments: rows, processing: processing, sections: sections, item: try bridge.getTranscription(id: id), speakerLabels: try bridge.getTranscriptSpeakerLabels(id: id))
             }
             DispatchQueue.main.async { completion(result) }
         }

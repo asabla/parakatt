@@ -1101,13 +1101,28 @@ class Window(QMainWindow):
     def correct_speaker(self):
         if not self.selected:
             return
-        original, ok = QInputDialog.getText(
-            self, "Speaker correction", "Original speaker label or Slack user ID"
+        try:
+            labels = self.core.get_transcript_speaker_labels(self.selected)
+        except Exception as error:
+            QMessageBox.warning(self, "Speaker correction", str(error))
+            return
+        if not labels:
+            QMessageBox.information(
+                self, "Speaker correction", "No attributable speaker labels in this transcript."
+            )
+            return
+        choices = [label.original for label in labels]
+        original, ok = QInputDialog.getItem(
+            self, "Speaker correction", "Original speaker label", choices, 0, False
         )
         if not ok or not original:
             return
+        label = next(label for label in labels if label.original == original)
         display, ok = QInputDialog.getText(
-            self, "Speaker correction", "Display name (empty restores the original)"
+            self,
+            "Speaker correction",
+            "Confirm a display name (empty restores the original). Local voices are not identified automatically.",
+            text=label.display_name or "",
         )
         if ok:
             ident = self.selected

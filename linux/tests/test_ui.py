@@ -38,9 +38,9 @@ class DesktopTests(unittest.TestCase):
                 self.app.processEvents()
             window.history.setCurrentRow(0)
             self.assertIsNotNone(window.selected)
-            with patch(
-                "parakatt_linux.app.QInputDialog.getText",
-                side_effect=[("Sam", True), ("Samantha", True)],
+            with (
+                patch("parakatt_linux.app.QInputDialog.getItem", return_value=("Sam", True)),
+                patch("parakatt_linux.app.QInputDialog.getText", return_value=("Samantha", True)),
             ):
                 window.correct_speaker()
             self.assertIn("Samantha:", window.transcript.toPlainText())
@@ -97,10 +97,14 @@ class DesktopTests(unittest.TestCase):
                     dictionary_enabled=True,
                 )
             )
+            dialog.diarization.setChecked(True)
+            self.assertTrue(dialog.labels.isChecked())
             dialog.hotwords_enabled.setChecked(True)
             dialog.hotword_phrases.setPlainText("Åsa Lind\nKubernetes")
             dialog.hotword_strength.setValue(1.4)
             dialog.save()
+            self.assertTrue(backend.engine.get_diarization_enabled())
+            self.assertTrue(backend.engine.get_speaker_labels_enabled())
             hotwords = backend.engine.get_hotword_settings()
             self.assertTrue(hotwords.enabled)
             self.assertEqual(hotwords.phrases, ["Åsa Lind", "Kubernetes"])
