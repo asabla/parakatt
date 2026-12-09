@@ -99,6 +99,14 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
         engine.getDictionaryRules()
     }
 
+    func getHotwordSettings() -> HotwordSettings {
+        engine.getHotwordSettings()
+    }
+
+    func setHotwordSettings(_ settings: HotwordSettings) throws {
+        try engine.setHotwordSettings(settings: settings)
+    }
+
     // MARK: - Behavior settings
 
     /// Get whether debug logging is enabled.

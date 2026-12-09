@@ -17,6 +17,7 @@ mod credentials;
 pub mod dictionary;
 pub mod download;
 pub mod engine;
+pub mod hotwords;
 pub mod llm;
 pub mod local_agreement;
 mod logging;

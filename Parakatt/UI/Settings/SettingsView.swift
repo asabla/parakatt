@@ -1214,16 +1214,24 @@ struct DictionarySettingsView: View {
     @State private var newDomainWord = ""
     @State private var newPattern = ""
     @State private var newReplacement = ""
+    @State private var hotwordsEnabled = false
+    @State private var hotwordPhrases = ""
+    @State private var hotwordStrength = 1.5
+    @State private var hotwordMessage: String?
+    @State private var hotwordSaveFailed = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                hotwordSection
+
+                Divider()
 
                 // MARK: Domain words
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Domain Words")
                         .font(.headline)
-                    Text("Words the transcriber should know about. Helps distinguish similar-sounding words (e.g. \"eval\" not \"evil\", \"kubectl\" not \"cube control\").")
+                    Text("Post-transcription spelling rules. Use recognition hotwords above to influence decoding.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -1315,6 +1323,37 @@ struct DictionarySettingsView: View {
         .onAppear { load() }
     }
 
+    private var hotwordSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Recognition hotwords")
+                .font(.headline)
+            Toggle("Prefer these words and phrases", isOn: $hotwordsEnabled)
+            Text("Optional local bias for Parakeet and Nemotron. Add names or technical terms, one per line (up to 64). Strong bias can cause incorrect recognition. Changes apply to the next recording; hotwords are not sent to remote processing providers as a list.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextEditor(text: $hotwordPhrases)
+                .font(.body.monospaced())
+                .frame(minHeight: 90)
+                .accessibilityLabel("Recognition hotwords, one per line")
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.4)))
+            HStack {
+                Text("Strength")
+                Slider(value: $hotwordStrength, in: 0.5...2.0, step: 0.1)
+                    .accessibilityLabel("Hotword strength")
+                Text(hotwordStrength, format: .number.precision(.fractionLength(1)))
+                    .monospacedDigit()
+            }
+            HStack {
+                Button("Save hotwords", action: saveHotwords)
+                if let hotwordMessage {
+                    Text(hotwordMessage)
+                        .font(.caption)
+                        .foregroundStyle(hotwordSaveFailed ? Color.red : Color.secondary)
+                }
+            }
+        }
+    }
+
     // MARK: - Actions
 
     private func addDomainWord() {
@@ -1339,6 +1378,31 @@ struct DictionarySettingsView: View {
 
     private func load() {
         draft = DictionaryDraft(rules: appState.getDictionaryRules())
+        loadHotwords()
+    }
+
+    private func loadHotwords() {
+        let settings = appState.getHotwordSettings()
+        hotwordsEnabled = settings.enabled
+        hotwordPhrases = settings.phrases.joined(separator: "\n")
+        hotwordStrength = Double(settings.strength)
+    }
+
+    private func saveHotwords() {
+        do {
+            let phrases = hotwordPhrases.components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+            try appState.setHotwordSettings(ParakattCore.HotwordSettings(
+                enabled: hotwordsEnabled, phrases: phrases, strength: Float(hotwordStrength)
+            ))
+            hotwordSaveFailed = false
+            hotwordMessage = "Saved for the next recording."
+            loadHotwords()
+        } catch {
+            hotwordSaveFailed = true
+            hotwordMessage = error.localizedDescription
+        }
     }
 
     private func save() {

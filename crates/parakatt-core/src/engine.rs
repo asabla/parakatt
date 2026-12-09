@@ -43,6 +43,7 @@ struct StreamingPreviewSession {
 struct BufferedPreviewSession {
     la2: LocalAgreement2,
     cancellation: tokio_util::sync::CancellationToken,
+    hotwords: crate::hotwords::HotwordSettings,
 }
 
 /// The main engine exposed to Swift via UniFFI.
@@ -527,6 +528,7 @@ impl Engine {
     /// Caller should pair this with [`finish_streaming_session`] or
     /// [`cancel_streaming_session`] to release model state.
     pub fn start_streaming_session(&self, session_id: String) -> Result<(), CoreError> {
+        let hotwords = self.preview_hotwords(&session_id)?;
         let _lifecycle = crate::util::lock_named(
             &self.model_lifecycle,
             "model_lifecycle",
@@ -537,7 +539,7 @@ impl Engine {
         let provider = streaming_guard
             .as_ref()
             .ok_or_else(|| CoreError::TranscriptionFailed("No streaming model loaded".into()))?;
-        let session = provider.start_session()?;
+        let session = provider.start_session_with_hotwords(&hotwords)?;
         drop(streaming_guard);
 
         let mut sessions_guard = crate::util::lock_named(
@@ -670,6 +672,7 @@ impl Engine {
     /// Open a buffered preview session for the given id. Pair with
     /// [`buffered_preview_finish`] or [`buffered_preview_cancel`].
     pub fn buffered_preview_start(&self, session_id: String) -> Result<(), CoreError> {
+        let hotwords = self.preview_hotwords(&session_id)?;
         let mut g = crate::util::lock_named(
             &self.buffered_preview_la2,
             "Buffered preview",
@@ -685,6 +688,7 @@ impl Engine {
             BufferedPreviewSession {
                 la2: LocalAgreement2::new(),
                 cancellation: tokio_util::sync::CancellationToken::new(),
+                hotwords,
             },
         );
         Ok(())
@@ -701,7 +705,7 @@ impl Engine {
         audio_samples: Vec<f32>,
         sample_rate: u32,
     ) -> Result<StreamingChunkResult, CoreError> {
-        let cancellation = {
+        let (cancellation, hotwords) = {
             let sessions = crate::util::lock_named(
                 &self.buffered_preview_la2,
                 "Buffered preview",
@@ -709,7 +713,7 @@ impl Engine {
             )?;
             sessions
                 .get(&session_id)
-                .map(|session| session.cancellation.clone())
+                .map(|session| (session.cancellation.clone(), session.hotwords.clone()))
                 .ok_or_else(|| {
                     CoreError::TranscriptionFailed("Buffered preview session ended".into())
                 })?
@@ -735,6 +739,7 @@ impl Engine {
         let stt = stt_guard
             .as_ref()
             .ok_or_else(|| CoreError::TranscriptionFailed("No STT model loaded".into()))?;
+        stt.configure_hotwords(&hotwords)?;
         let mut result = stt.transcribe(&processed.samples, sample_rate)?;
         drop(stt_guard);
         result.duration_secs = audio_samples.len() as f64 / sample_rate as f64;
@@ -1025,6 +1030,34 @@ impl Engine {
             .lock()
             .map(|d| d.rules())
             .unwrap_or_default()
+    }
+
+    /// Hotwords are applied only during local recognition, never added to remote prompts.
+    pub fn get_hotword_settings(&self) -> crate::hotwords::HotwordSettings {
+        self.config
+            .lock()
+            .map(|c| c.hotwords.clone())
+            .unwrap_or_default()
+    }
+
+    pub fn validate_hotword_settings(
+        &self,
+        settings: crate::hotwords::HotwordSettings,
+    ) -> Result<(), CoreError> {
+        settings.validated().map(|_| ())
+    }
+
+    pub fn set_hotword_settings(
+        &self,
+        settings: crate::hotwords::HotwordSettings,
+    ) -> Result<(), CoreError> {
+        let settings = settings.validated()?;
+        let mut config = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
+        let mut updated = config.clone();
+        updated.hotwords = settings;
+        updated.save(&self.config_dir)?;
+        *config = updated;
+        Ok(())
     }
 
     // --- Profile management ---
@@ -1782,6 +1815,7 @@ impl Engine {
         session_id: String,
         enabled: bool,
     ) -> Result<(), CoreError> {
+        let hotwords = self.hotword_snapshot()?;
         let mut processing = crate::util::lock_named(
             &self.processing,
             "processing",
@@ -1807,7 +1841,9 @@ impl Engine {
         .retain(|(id, _)| id != &session_id);
         processing.insert(
             session_id.clone(),
-            crate::processing::ProcessingSession::with_dictation_punctuation(session_id, enabled),
+            crate::processing::ProcessingSession::with_recognition_settings(
+                session_id, enabled, hotwords,
+            ),
         );
         Ok(())
     }
@@ -1997,6 +2033,7 @@ impl Engine {
                 .as_ref()
                 .ok_or_else(|| CoreError::TranscriptionFailed("No STT model loaded".into()))
                 .and_then(|stt| {
+                    stt.configure_hotwords(&processing.hotwords)?;
                     stt.transcribe_chunk(
                         &audio_samples,
                         sample_rate,
@@ -2209,6 +2246,7 @@ impl Engine {
                 .as_ref()
                 .ok_or_else(|| CoreError::TranscriptionFailed("No STT model loaded".into()))
                 .and_then(|stt| {
+                    stt.configure_hotwords(&processing.hotwords)?;
                     stt.transcribe_chunk(
                         &audio_samples,
                         sample_rate,
@@ -2709,6 +2747,29 @@ impl Engine {
             },
         )))
     }
+    fn hotword_snapshot(&self) -> Result<crate::hotwords::HotwordSettings, CoreError> {
+        Ok(
+            crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?
+                .hotwords
+                .clone(),
+        )
+    }
+
+    fn preview_hotwords(&self, id: &str) -> Result<crate::hotwords::HotwordSettings, CoreError> {
+        let snapshot = {
+            let sessions = crate::util::lock_named(
+                &self.processing,
+                "processing",
+                CoreError::TranscriptionFailed,
+            )?;
+            sessions.get(id).map(|session| session.hotwords.clone())
+        };
+        match snapshot {
+            Some(settings) => Ok(settings),
+            None => self.hotword_snapshot(),
+        }
+    }
+
     fn processing_session(
         &self,
         id: &str,
@@ -2970,6 +3031,50 @@ mod processing_integration_tests {
         *engine.stt.lock().unwrap() = Some(Box::new(Speech(calls.clone())));
         *engine.llm.lock().unwrap() = Some(Arc::new(Polish));
         (engine, directory, calls)
+    }
+
+    #[test]
+    fn hotwords_are_persisted_and_snapshotted_per_recording() {
+        use crate::hotwords::HotwordSettings;
+        let (engine, directory, _) = setup();
+        assert_eq!(engine.get_hotword_settings(), HotwordSettings::default());
+        engine.start_session("before".into()).unwrap();
+        let enabled = HotwordSettings {
+            enabled: true,
+            phrases: vec!["Åsa Lind".into(), "Kubernetes".into()],
+            strength: 1.5,
+        };
+        engine.set_hotword_settings(enabled.clone()).unwrap();
+        engine.start_session("after".into()).unwrap();
+        assert_eq!(
+            engine.preview_hotwords("before").unwrap(),
+            HotwordSettings::default()
+        );
+        assert_eq!(engine.preview_hotwords("after").unwrap(), enabled);
+        assert_eq!(Config::load(directory.path()).unwrap().hotwords, enabled);
+        engine.save_profile("hotwords".into()).unwrap();
+        assert!(engine
+            .set_hotword_settings(HotwordSettings {
+                strength: 9.0,
+                ..enabled.clone()
+            })
+            .is_err());
+        assert_eq!(engine.get_hotword_settings(), enabled);
+        // A provider without bias support must not silently claim it applied hotwords.
+        let stt = engine.stt.lock().unwrap();
+        let provider = stt.as_ref().unwrap();
+        assert!(provider.configure_hotwords(&enabled).is_err());
+        assert!(provider
+            .configure_hotwords(&HotwordSettings::default())
+            .is_ok());
+        drop(stt);
+        engine.cancel_session("before".into());
+        engine.cancel_session("after".into());
+        engine
+            .set_hotword_settings(HotwordSettings::default())
+            .unwrap();
+        engine.load_profile("hotwords".into()).unwrap();
+        assert_eq!(engine.get_hotword_settings(), enabled);
     }
 
     #[test]

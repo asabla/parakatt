@@ -20,6 +20,8 @@ pub struct Config {
     #[serde(default)]
     pub dictionary: Vec<ReplacementRule>,
     #[serde(default)]
+    pub hotwords: crate::hotwords::HotwordSettings,
+    #[serde(default)]
     pub modes: Vec<ModeConfig>,
 }
 
@@ -251,9 +253,15 @@ impl Config {
             toml::from_str::<Self>(&content)
                 .map(Self::migrate_processing)
                 .map_err(|e| CoreError::ConfigError(format!("Failed to parse config: {e}")))
+                .and_then(Self::validate_hotwords)
         } else {
             Ok(Self::default())
         }
+    }
+
+    fn validate_hotwords(mut self) -> Result<Self, CoreError> {
+        self.hotwords = self.hotwords.validated()?;
+        Ok(self)
     }
 
     /// Save config to a TOML file.
@@ -324,6 +332,7 @@ impl Config {
         toml::from_str::<Self>(&content)
             .map(Self::migrate_processing)
             .map_err(|e| CoreError::ConfigError(format!("Failed to parse profile: {e}")))
+            .and_then(Self::validate_hotwords)
     }
 
     /// Collapse the old Dictation + punctuation switch into a real mode.
@@ -426,6 +435,7 @@ impl Default for Config {
             stt: SttConfig::default(),
             llm: LlmConfig::default(),
             dictionary: Vec::new(),
+            hotwords: Default::default(),
             modes: crate::modes::default_modes(),
         }
     }

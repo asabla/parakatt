@@ -80,6 +80,16 @@ python3 scripts/benchmark.py --model /path/to/cohere-nano \
   --output target/performance/cohere-nano
 ```
 
+## Recognition hotwords
+
+Use `--hotwords PATH` with an explicit `--frontend legacy` and `--subset`
+to screen local recognition bias. For the streaming worker use `--streaming`
+instead of a frontend selection. The JSON file has fields `enabled`,
+`phrases` and `strength`; the worker confirms it loaded the requested
+configuration and the report records its SHA-256 hash. Only use public
+or synthetic vocabulary for checked-in benchmark artifacts. Do not use
+confidential office terms or personal data.
+
 ## Burn/Metal worker
 
 ```sh

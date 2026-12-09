@@ -72,12 +72,20 @@ pub struct ProcessingSession {
     wake: Condvar,
     cancellation: CancellationToken,
     pub dictation_punctuation_enabled: bool,
+    pub hotwords: crate::hotwords::HotwordSettings,
 }
 impl ProcessingSession {
     pub fn new(id: String) -> Arc<Self> {
         Self::with_dictation_punctuation(id, false)
     }
     pub fn with_dictation_punctuation(id: String, enabled: bool) -> Arc<Self> {
+        Self::with_recognition_settings(id, enabled, Default::default())
+    }
+    pub fn with_recognition_settings(
+        id: String,
+        enabled: bool,
+        hotwords: crate::hotwords::HotwordSettings,
+    ) -> Arc<Self> {
         let session = Arc::new(Self {
             id,
             operation: Mutex::new(()),
@@ -86,6 +94,7 @@ impl ProcessingSession {
             wake: Condvar::new(),
             cancellation: CancellationToken::new(),
             dictation_punctuation_enabled: enabled,
+            hotwords,
         });
         let worker = session.clone();
         std::thread::spawn(move || worker.run());

@@ -24,13 +24,18 @@ pub enum TdtFrontend {
 }
 
 pub struct ParakeetProvider {
-    model: Mutex<ParakeetTDT>,
+    model: Mutex<ModelState>,
     model_id: String,
     directory: PathBuf,
     accelerated: AtomicBool,
     threads: u32,
     decoder_threads: u32,
     frontend: TdtFrontend,
+}
+
+struct ModelState {
+    model: ParakeetTDT,
+    hotwords: crate::hotwords::HotwordSettings,
 }
 
 /// Local benchmark measurements. Encoder time includes host/device transfers.
@@ -115,7 +120,10 @@ impl ParakeetProvider {
         log::info!("Loaded Parakeet TDT model: {}", model_id);
 
         Ok(Self {
-            model: Mutex::new(model),
+            model: Mutex::new(ModelState {
+                model,
+                hotwords: Default::default(),
+            }),
             model_id: model_id.to_string(),
             directory: model_dir.into(),
             accelerated: AtomicBool::new(accelerated),
@@ -174,6 +182,24 @@ impl ParakeetProvider {
 impl SttProvider for ParakeetProvider {
     fn backend(&self) -> SpeechBackend {
         self.actual_backend()
+    }
+    fn configure_hotwords(
+        &self,
+        settings: &crate::hotwords::HotwordSettings,
+    ) -> Result<(), CoreError> {
+        let mut state = crate::util::lock_named(
+            &self.model,
+            "Parakeet model",
+            CoreError::TranscriptionFailed,
+        )?;
+        if &state.hotwords != settings {
+            let settings = settings.clone().validated()?;
+            state
+                .model
+                .set_hotwords(&settings.effective_phrases(), settings.strength);
+            state.hotwords = settings;
+        }
+        Ok(())
     }
     fn transcribe(
         &self,
@@ -257,8 +283,9 @@ impl ParakeetProvider {
             timings.lock_wait_secs = start.elapsed().as_secs_f64();
         }
 
+        let ModelState { model, hotwords } = &mut *model;
         let result = infer_with_fallback(
-            &mut *model,
+            model,
             &self.accelerated,
             |model| {
                 if profile {
@@ -287,6 +314,10 @@ impl ParakeetProvider {
                     self.decoder_threads,
                     self.frontend,
                 )
+                .map(|mut model| {
+                    model.set_hotwords(&hotwords.effective_phrases(), hotwords.strength);
+                    model
+                })
             },
         )
         .map_err(|e| CoreError::TranscriptionFailed(e.to_string()))?;

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QFrame,
     QGridLayout,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPlainTextEdit,
     QScrollArea,
     QSpinBox,
     QStackedWidget,
@@ -462,6 +464,35 @@ class Settings(QDialog):
         form.setContentsMargins(18, 22, 18, 18)
         form.setSpacing(12)
         form.addWidget(ui_label("Dictionary", "heading"))
+        hotwords = self.core.get_hotword_settings()
+        form.addWidget(ui_label("Recognition hotwords", "section"))
+        self.hotwords_enabled = Switch("Recognition hotwords")
+        self.hotwords_enabled.setChecked(hotwords.enabled)
+        behavior_row(
+            form,
+            "Prefer these words and phrases",
+            "Optional local bias in Parakeet and Nemotron. Changes apply to the next recording.",
+            self.hotwords_enabled,
+        )
+        self.hotword_phrases = QPlainTextEdit("\n".join(hotwords.phrases))
+        self.hotword_phrases.setPlaceholderText("One name or technical phrase per line (max 64)")
+        self.hotword_phrases.setAccessibleName("Recognition hotwords, one per line")
+        self.hotword_phrases.setMaximumHeight(95)
+        form.addWidget(self.hotword_phrases)
+        self.hotword_strength = QDoubleSpinBox()
+        self.hotword_strength.setRange(0.5, 2.0)
+        self.hotword_strength.setSingleStep(0.1)
+        self.hotword_strength.setDecimals(1)
+        self.hotword_strength.setValue(hotwords.strength)
+        hotword_form = QFormLayout()
+        hotword_form.addRow("Strength", self.hotword_strength)
+        form.addLayout(hotword_form)
+        notice = ui_label(
+            "Strong bias can cause incorrect recognition. The list stays local; recognized text follows existing text-processing settings."
+        )
+        notice.setWordWrap(True)
+        form.addWidget(notice)
+        form.addWidget(ui_label("Replacement rules", "section"))
         notice = ui_label(
             "Correct names and phrases consistently. Double-click a rule to edit its pattern, replacement and scope."
         )
@@ -517,7 +548,7 @@ class Settings(QDialog):
         form.addLayout(row)
         self.filter_rules()
         self.rule_selection_changed()
-        tabs.addTab(dictionary, "Dictionary")
+        tabs.addTab(scroll_page(dictionary), "Dictionary")
 
         statistics = QWidget()
         content = QVBoxLayout(statistics)
@@ -841,6 +872,16 @@ class Settings(QDialog):
             message = self.core.validate_dictionary_pattern(rule.pattern)
             if message:
                 raise ValueError(message)
+        hotwords = self.backend.api.HotwordSettings(
+            enabled=self.hotwords_enabled.isChecked(),
+            phrases=[
+                line.strip()
+                for line in self.hotword_phrases.toPlainText().splitlines()
+                if line.strip()
+            ],
+            strength=self.hotword_strength.value(),
+        )
+        self.core.validate_hotword_settings(hotwords)
         provider = self.provider.currentData()
         model = self.chatgpt.require_model() if provider == "chatgpt" else self.model.text()
         if self.chatgpt.busy:
@@ -849,6 +890,7 @@ class Settings(QDialog):
             self.core.set_chatgpt_account(self.chatgpt.selected)
         self.backend.configure_llm(provider, self.url.text(), model, self.key.text())
         self.core.set_dictionary_rules(rules)
+        self.core.set_hotword_settings(hotwords)
         for mode in modes:
             self.core.save_mode(mode)
         for name in self.original_modes:

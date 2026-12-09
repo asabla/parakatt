@@ -1152,6 +1152,21 @@ class AppState: ObservableObject, HotkeyRecording {
         }
     }
 
+    func getHotwordSettings() -> ParakattCore.HotwordSettings {
+        bridge?.getHotwordSettings() ?? ParakattCore.HotwordSettings(enabled: false, phrases: [], strength: 1.5)
+    }
+
+    func setHotwordSettings(_ settings: ParakattCore.HotwordSettings) throws {
+        // Push-to-talk can create its final processing session after capture starts.
+        guard !isRecording, !isCaptureDraining, !isProcessing, !isMeetingActive else {
+            throw NSError(domain: "Parakatt", code: 1, userInfo: [NSLocalizedDescriptionKey: "Finish the current recording before changing hotwords."])
+        }
+        guard let bridge else {
+            throw NSError(domain: "Parakatt", code: 1, userInfo: [NSLocalizedDescriptionKey: "The engine is unavailable."])
+        }
+        try bridge.setHotwordSettings(settings)
+    }
+
     // MARK: - Input device
 
     func setInputDevice(uid: String?) {

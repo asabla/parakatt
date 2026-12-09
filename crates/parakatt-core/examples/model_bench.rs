@@ -32,6 +32,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let model_id = std::env::args()
         .nth(7)
         .unwrap_or_else(|| "parakeet-tdt-0.6b-v3".into());
+    let hotwords = std::env::args()
+        .nth(8)
+        .map(|path| -> Result<_, Box<dyn std::error::Error>> {
+            let settings: parakatt_core::hotwords::HotwordSettings =
+                serde_json::from_slice(&std::fs::read(path)?)?;
+            Ok(settings.validated()?)
+        })
+        .transpose()?
+        .unwrap_or_default();
     let started = Instant::now();
     let provider = ParakeetProvider::load_with_frontend(
         Path::new(&directory),
@@ -42,9 +51,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         false,
         frontend,
     )?;
+    provider.configure_hotwords(&hotwords)?;
     println!(
         "{}",
-        serde_json::json!({"load_secs": started.elapsed().as_secs_f64(), "backend": format!("{:?}", provider.actual_backend()), "cpu_threads": threads, "decoder_threads": decoder_threads, "profile": profile, "frontend": frontend_name})
+        serde_json::json!({"load_secs": started.elapsed().as_secs_f64(), "backend": format!("{:?}", provider.actual_backend()), "cpu_threads": threads, "decoder_threads": decoder_threads, "profile": profile, "frontend": frontend_name, "hotwords_enabled": hotwords.enabled, "hotword_count": hotwords.phrases.len(), "hotword_strength": hotwords.strength})
     );
     for line in std::io::stdin().lock().lines() {
         let path = line?;

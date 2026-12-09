@@ -71,6 +71,9 @@ def main():
     )
     parser.add_argument("--streaming", action="store_true")
     parser.add_argument(
+        "--hotwords", type=Path, help="Local benchmark hotword settings JSON (screening only)"
+    )
+    parser.add_argument(
         "--frontend",
         choices=["legacy", "upstream"],
         help="Require the application offline worker to use this exact audio frontend",
@@ -110,6 +113,15 @@ def main():
     ):
         parser.error(
             "Native workers use their runtime thread policy; use --threads 0 without --decoder-threads"
+        )
+    if args.hotwords and (
+        not args.subset
+        or (not args.frontend and not args.streaming)
+        or args.backend not in ("cpu", "webgpu")
+        or (args.streaming and (args.decoder_threads is not None or args.profile))
+    ):
+        parser.error(
+            "Hotword experiments require an application worker, --subset, and an explicit frontend for offline recognition"
         )
     if args.frontend and (args.streaming or args.backend not in ("cpu", "webgpu")):
         parser.error("Frontend selection requires the application offline worker")
@@ -151,6 +163,13 @@ def main():
     }
     model_manifests = json.loads((ROOT / "crates/parakatt-core/model-manifests.json").read_text())
     model_manifests += json.loads((ROOT / "crates/parakatt-core/model-candidates.json").read_text())
+    if args.hotwords:
+        provenance["hotword_settings_sha256"] = hashlib.sha256(
+            args.hotwords.read_bytes()
+        ).hexdigest()
+        hotword_settings = json.loads(args.hotwords.read_text())
+    else:
+        hotword_settings = None
     provenance["binary_sha256"] = hashlib.sha256(args.binary.read_bytes()).hexdigest()
     provenance["requested_backend"] = args.backend
     provenance["model_manifest"] = (
@@ -193,6 +212,8 @@ def main():
         worker_args += ["profile" if args.profile else "no-profile", args.frontend, args.model_id]
     elif args.profile:
         worker_args += ["profile"]
+    if args.hotwords:
+        worker_args += [str(args.hotwords.resolve())]
     for run in range(args.cold_runs + 1):
         process = subprocess.Popen(
             worker_args,
@@ -210,6 +231,18 @@ def main():
                 raise RuntimeError(f"Requested {args.backend}, worker loaded {actual}")
             if args.frontend and loads[-1].get("frontend") != args.frontend:
                 raise RuntimeError("Benchmark worker did not confirm the requested audio frontend")
+            if hotword_settings is not None and (
+                loads[-1].get("hotwords_enabled") != hotword_settings["enabled"]
+                or loads[-1].get("hotword_count") != len(hotword_settings["phrases"])
+                or not math.isclose(
+                    loads[-1].get("hotword_strength", -1),
+                    hotword_settings["strength"],
+                    rel_tol=1e-6,
+                )
+            ):
+                raise RuntimeError(
+                    "Benchmark worker did not confirm the requested hotword settings"
+                )
             iterations = 1 if run < args.cold_runs else args.warm_runs
             for iteration in range(iterations):
                 batch = samples[:1] if run < args.cold_runs else samples
