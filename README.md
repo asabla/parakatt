@@ -44,7 +44,7 @@ Use the Rust version in `rust-toolchain.toml`. You also need [XcodeGen](https://
 
 ```bash
 # Install build tools
-./scripts/install-xcodegen.sh  # XcodeGen 2.46.0
+./scripts/install-xcodegen.sh  # XcodeGen 2.49.0
 export PATH="/tmp/parakatt-xcodegen/.build/release:$PATH"
 
 # Build everything

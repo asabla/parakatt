@@ -90,7 +90,7 @@ media-tools:
 	python3 scripts/prepare-playback-engine.py
 
 xcode: media-tools
-	@test "$$(xcodegen --version)" = "Version: 2.46.0" || (echo "Install XcodeGen 2.46.0 with scripts/install-xcodegen.sh"; exit 1)
+	@test "$$(xcodegen --version)" = "Version: 2.49.0" || (echo "Install XcodeGen 2.49.0 with scripts/install-xcodegen.sh"; exit 1)
 	xcodegen generate
 
 # Build the macOS app via xcodebuild (Debug)
