@@ -1,0 +1,704 @@
+{
+  "commit": "4f0586dfabc14cbc99b08ac457c987be86ff6dce",
+  "dirty": false,
+  "binary_sha256": "d8f4f9acbf4b7ab2455ea5d51841a9622556eedd8552c429ed5696b1e6bdc618",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "hardware": "AMD EPYC 9V74 80-Core Processor (x86_64, 5 available CPUs)",
+  "runtime_lock_sha256": "e3e0c18f9bc9fb093f18e9ce3a602c7a3a5205db4413fd8eb3796f7599c66784",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "model_directory": "/workspace/parakatt-toolchain/benchmark-models/nemotron-labs-unified-asr-0.6b",
+  "loads": [
+    {
+      "algorithmic_lookahead_secs": 1.1200000047683716,
+      "backend": "Cpu",
+      "chunk_secs": 0.5600000023841858,
+      "cpu_threads": 4,
+      "decode_mode": "offline",
+      "language_prompt": "auto",
+      "left_context_secs": 5.599999904632568,
+      "load_secs": 3.828078115,
+      "right_context_secs": 0.5600000023841858,
+      "peak_memory_bytes": 3034898432
+    }
+  ],
+  "summary": {
+    "en_us": {
+      "wer": 0.057291666666666664,
+      "median_secs": 0.865491813,
+      "p95_secs": 1.158569276,
+      "real_time_factor": 0.0942735740361313
+    },
+    "sv_se": {
+      "wer": 0.0972972972972973,
+      "median_secs": 0.8445291975,
+      "p95_secs": 1.168513752,
+      "real_time_factor": 0.08620239240356083
+    }
+  },
+  "observations": [
+    {
+      "audio_secs": 10.68,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 1.100420267,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12742373433258665797.wav",
+      "segments": [
+        {
+          "end_secs": 8.880000114440918,
+          "speaker": null,
+          "start_secs": 1.6799999475479126,
+          "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fisch and Schlegel."
+        }
+      ],
+      "session_create_secs": 3.045e-06,
+      "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fisch and Schlegel.",
+      "id": "en_us:1660:12742373433258665797.wav",
+      "errors": 2,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.52,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 1.158569276,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/9327483361259434782.wav",
+      "segments": [
+        {
+          "end_secs": 9.520000457763672,
+          "speaker": null,
+          "start_secs": 1.9199999570846558,
+          "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fittcht, and Schlegel."
+        }
+      ],
+      "session_create_secs": 4.096e-06,
+      "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fittcht, and Schlegel.",
+      "id": "en_us:1660:9327483361259434782.wav",
+      "errors": 2,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 6.36,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.804763721,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/6917907748364342404.wav",
+      "segments": [
+        {
+          "end_secs": 5.440000057220459,
+          "speaker": null,
+          "start_secs": 1.2799999713897705,
+          "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output."
+        }
+      ],
+      "session_create_secs": 2.904e-06,
+      "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output.",
+      "id": "en_us:1661:6917907748364342404.wav",
+      "errors": 0,
+      "words": 19,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 6.9,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.557644161,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/8546403500877190903.wav",
+      "segments": [
+        {
+          "end_secs": 5.760000228881836,
+          "speaker": null,
+          "start_secs": 1.2000000476837158,
+          "text": "He did not set a figure for the cuts saying they will be made based on China's economic output."
+        }
+      ],
+      "session_create_secs": 5.618e-06,
+      "text": "He did not set a figure for the cuts saying they will be made based on China's economic output.",
+      "id": "en_us:1661:8546403500877190903.wav",
+      "errors": 0,
+      "words": 19,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.38,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.717643483,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/10614481583312370701.wav",
+      "segments": [
+        {
+          "end_secs": 4.0,
+          "speaker": null,
+          "start_secs": 1.2799999713897705,
+          "text": "Alloys are basically a mixture of two or more metals."
+        },
+        {
+          "end_secs": 7.519999980926514,
+          "speaker": null,
+          "start_secs": 4.159999847412109,
+          "text": "Don't forget there are many elements on the PRI table."
+        }
+      ],
+      "session_create_secs": 3.264e-06,
+      "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the PRI table.",
+      "id": "en_us:1662:10614481583312370701.wav",
+      "errors": 2,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.16,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.953723593,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/7378917572989533960.wav",
+      "segments": [
+        {
+          "end_secs": 5.760000228881836,
+          "speaker": null,
+          "start_secs": 1.3600000143051147,
+          "text": "Alloys are basically a mixture of two or more metals."
+        },
+        {
+          "end_secs": 10.15999984741211,
+          "speaker": null,
+          "start_secs": 5.840000152587891,
+          "text": "Don't forget there are many elements on the periodic table."
+        }
+      ],
+      "session_create_secs": 3.605e-06,
+      "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the periodic table.",
+      "id": "en_us:1662:7378917572989533960.wav",
+      "errors": 1,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 12.12,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 1.010887857,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/3156459702070203007.wav",
+      "segments": [
+        {
+          "end_secs": 10.239999771118164,
+          "speaker": null,
+          "start_secs": 1.5199999809265137,
+          "text": "Chocamo Valley, Chile's premier climbing destination, known as the Yosemite of South America, with a variety of granite big walls and crags."
+        }
+      ],
+      "session_create_secs": 4.446e-06,
+      "text": "Chocamo Valley, Chile's premier climbing destination, known as the Yosemite of South America, with a variety of granite big walls and crags.",
+      "id": "en_us:1663:3156459702070203007.wav",
+      "errors": 1,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 9.9,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.900181264,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/6603783905885843777.wav",
+      "segments": [
+        {
+          "end_secs": 8.720000267028809,
+          "speaker": null,
+          "start_secs": 0.8799999952316284,
+          "text": "Cachemo Valley, Chile's premier climbing destination, known as the Yeosmaite of South America, with a variety of granite big walls and crags."
+        }
+      ],
+      "session_create_secs": 3.135e-06,
+      "text": "Cachemo Valley, Chile's premier climbing destination, known as the Yeosmaite of South America, with a variety of granite big walls and crags.",
+      "id": "en_us:1663:6603783905885843777.wav",
+      "errors": 2,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.36,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.830802362,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/13031516147694203229.wav",
+      "segments": [
+        {
+          "end_secs": 7.039999961853027,
+          "speaker": null,
+          "start_secs": 1.2799999713897705,
+          "text": "Swirl the two dry powers together and then with clean wet hands squeeze them into a ball."
+        }
+      ],
+      "session_create_secs": 3.455e-06,
+      "text": "Swirl the two dry powers together and then with clean wet hands squeeze them into a ball.",
+      "id": "en_us:1664:13031516147694203229.wav",
+      "errors": 1,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 5.4,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.523519067,
+      "language": "en_us",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/1944915261206096046.wav",
+      "segments": [
+        {
+          "end_secs": 5.039999961853027,
+          "speaker": null,
+          "start_secs": 0.8799999952316284,
+          "text": "Swirl the two dry powders together and then, with clean, wet hands squeeze them into a ball."
+        }
+      ],
+      "session_create_secs": 2.484e-06,
+      "text": "Swirl the two dry powders together and then, with clean, wet hands squeeze them into a ball.",
+      "id": "en_us:1664:1944915261206096046.wav",
+      "errors": 0,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.46,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.836637742,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/11017371815100260878.wav",
+      "segments": [
+        {
+          "end_secs": 7.840000152587891,
+          "speaker": null,
+          "start_secs": 0.800000011920929,
+          "text": "Romantiken inneh\u00e5ller et stort element av determinism med ursprung hos f\u00f6rfattare som g\u00f6ter, fiste och schlegel."
+        }
+      ],
+      "session_create_secs": 2.925e-06,
+      "text": "Romantiken inneh\u00e5ller et stort element av determinism med ursprung hos f\u00f6rfattare som g\u00f6ter, fiste och schlegel.",
+      "id": "sv_se:1660:11017371815100260878.wav",
+      "errors": 4,
+      "words": 16,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 9.36,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.732908318,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/1010284889812064135.wav",
+      "segments": [
+        {
+          "end_secs": 7.599999904632568,
+          "speaker": null,
+          "start_secs": 1.5199999809265137,
+          "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem."
+        }
+      ],
+      "session_create_secs": 3.505e-06,
+      "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem.",
+      "id": "sv_se:1661:1010284889812064135.wav",
+      "errors": 0,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.16,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.716727773,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/10882455023026937910.wav",
+      "segments": [
+        {
+          "end_secs": 6.880000114440918,
+          "speaker": null,
+          "start_secs": 1.5199999809265137,
+          "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem."
+        }
+      ],
+      "session_create_secs": 2.774e-06,
+      "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem.",
+      "id": "sv_se:1661:10882455023026937910.wav",
+      "errors": 0,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 10.5,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.939877609,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/485880107959944598.wav",
+      "segments": [
+        {
+          "end_secs": 9.600000381469727,
+          "speaker": null,
+          "start_secs": 1.6799999475479126,
+          "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kina ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem."
+        }
+      ],
+      "session_create_secs": 3.295e-06,
+      "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kina ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem.",
+      "id": "sv_se:1661:485880107959944598.wav",
+      "errors": 1,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.52,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 1.097469025,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/121725361684087135.wav",
+      "segments": [
+        {
+          "end_secs": 5.519999980926514,
+          "speaker": null,
+          "start_secs": 1.5199999809265137,
+          "text": "L\u00e4geringar \u00e4r en blandning av tv\u00e5 eller flera metaller."
+        },
+        {
+          "end_secs": 10.720000267028809,
+          "speaker": null,
+          "start_secs": 5.920000076293945,
+          "text": "Kom ih\u00e5g att det finns m\u00e5nga olika grund\u00e4mnen i det periodiska systemet."
+        }
+      ],
+      "session_create_secs": 4.196e-06,
+      "text": "L\u00e4geringar \u00e4r en blandning av tv\u00e5 eller flera metaller. Kom ih\u00e5g att det finns m\u00e5nga olika grund\u00e4mnen i det periodiska systemet.",
+      "id": "sv_se:1662:121725361684087135.wav",
+      "errors": 1,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.34,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.852420653,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/2278899330194391527.wav",
+      "segments": [
+        {
+          "end_secs": 5.28000020980835,
+          "speaker": null,
+          "start_secs": 2.0799999237060547,
+          "text": "Legeringar \u00e4r en blandning av tv\u00e5 eller flera metaller."
+        },
+        {
+          "end_secs": 9.4399995803833,
+          "speaker": null,
+          "start_secs": 5.599999904632568,
+          "text": "Kom ih\u00e5g att det finns m\u00e5nga olika grund\u00e4mnen i det periodiska systemet."
+        }
+      ],
+      "session_create_secs": 4.977e-06,
+      "text": "Legeringar \u00e4r en blandning av tv\u00e5 eller flera metaller. Kom ih\u00e5g att det finns m\u00e5nga olika grund\u00e4mnen i det periodiska systemet.",
+      "id": "sv_se:1662:2278899330194391527.wav",
+      "errors": 0,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 15.0,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 1.168513752,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/12688026512340699992.wav",
+      "segments": [
+        {
+          "end_secs": 12.239999771118164,
+          "speaker": null,
+          "start_secs": 2.1600000858306885,
+          "text": "Kockamodalen, Kiles fr\u00e4msta destination f\u00f6r kl\u00e4ttring, \u00e4r k\u00e4nd som Sydamerikas yosemite och har ett antal stora klippor och v\u00e4ggar i granit."
+        }
+      ],
+      "session_create_secs": 3.956e-06,
+      "text": "Kockamodalen, Kiles fr\u00e4msta destination f\u00f6r kl\u00e4ttring, \u00e4r k\u00e4nd som Sydamerikas yosemite och har ett antal stora klippor och v\u00e4ggar i granit.",
+      "id": "sv_se:1663:12688026512340699992.wav",
+      "errors": 3,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 12.96,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.980565811,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/16339275641865603551.wav",
+      "segments": [
+        {
+          "end_secs": 11.039999961853027,
+          "speaker": null,
+          "start_secs": 1.6799999475479126,
+          "text": "Kokamodalen, Kilets fr\u00e4msta destination f\u00f6r kl\u00e4ttring, \u00e4r k\u00e4nd som Sydamerikas Yosemite och har ett antal stora klippor och v\u00e4ggar i granit."
+        }
+      ],
+      "session_create_secs": 2.904e-06,
+      "text": "Kokamodalen, Kilets fr\u00e4msta destination f\u00f6r kl\u00e4ttring, \u00e4r k\u00e4nd som Sydamerikas Yosemite och har ett antal stora klippor och v\u00e4ggar i granit.",
+      "id": "sv_se:1663:16339275641865603551.wav",
+      "errors": 3,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.64,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.809179573,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/11569046426682372641.wav",
+      "segments": [
+        {
+          "end_secs": 8.0,
+          "speaker": null,
+          "start_secs": 2.0,
+          "text": "R\u00f6r ihop de tv\u00e5 t\u00e5ra pulbren forma dem sedan till en boll med rena bl\u00f6ta h\u00e4nder."
+        }
+      ],
+      "session_create_secs": 3.114e-06,
+      "text": "R\u00f6r ihop de tv\u00e5 t\u00e5ra pulbren forma dem sedan till en boll med rena bl\u00f6ta h\u00e4nder.",
+      "id": "sv_se:1664:11569046426682372641.wav",
+      "errors": 2,
+      "words": 16,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 5.16,
+      "backend": "Cpu",
+      "chunk_inference_secs": [],
+      "decode_mode": "offline",
+      "first_preview_audio_secs": null,
+      "first_preview_compute_secs": null,
+      "flush_secs": null,
+      "inference_secs": 0.580761616,
+      "language": "sv_se",
+      "language_prompt": "auto",
+      "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/18430281348165445219.wav",
+      "segments": [
+        {
+          "end_secs": 4.800000190734863,
+          "speaker": null,
+          "start_secs": 0.7200000286102295,
+          "text": "R\u00f6r ihop det tv\u00e5 tarra pulvren, formar en sedan till en boll med rena bl\u00f6ta h\u00e4nder."
+        }
+      ],
+      "session_create_secs": 3.034e-06,
+      "text": "R\u00f6r ihop det tv\u00e5 tarra pulvren, formar en sedan till en boll med rena bl\u00f6ta h\u00e4nder.",
+      "id": "sv_se:1664:18430281348165445219.wav",
+      "errors": 4,
+      "words": 16,
+      "phase": "warm",
+      "run": 0
+    }
+  ],
+  "schema_version": 2,
+  "fixture_manifest_sha256": "5dd933b441fe456a3dc8f1381155742539524f6011a87de497e8847a211697f5",
+  "runtime_files": {
+    "/workspace/parakatt/target/linux-runtime/onnxruntime-linux-x64-1.31.0/lib/libonnxruntime.so.1.31.0": "21901b1b02233484b80888c16f4f5473742f796bf5528d5d0c4073dbe9802001"
+  },
+  "requested_backend": "cpu",
+  "model_manifest": {
+    "id": "nemotron-labs-unified-asr-0.6b",
+    "display_name": "Nemotron Labs Unified ASR",
+    "provider_type": "unified",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+    "subdirectory": "nemotron-labs-unified-asr-0.6b/",
+    "precision": "fp32",
+    "languages": [
+      "en",
+      "es",
+      "fr",
+      "de",
+      "bg",
+      "hr",
+      "cs",
+      "da",
+      "nl",
+      "et",
+      "fi",
+      "el",
+      "hu",
+      "it",
+      "lv",
+      "lt",
+      "mt",
+      "pl",
+      "pt",
+      "ro",
+      "sk",
+      "sl",
+      "sv",
+      "ru",
+      "uk"
+    ],
+    "files": [
+      {
+        "name": "decoder_joint.onnx",
+        "size": 51578226,
+        "sha256": "da1e234ca1908dcce10e01f3cd5a4bab28583fe558d39a980a2f606240fd614c"
+      },
+      {
+        "name": "encoder.onnx",
+        "size": 4176628,
+        "sha256": "3e985eef88699f66f34ff67decaa0136e3915f58d79dcc209240a6a8f9e23cf9"
+      },
+      {
+        "name": "encoder.onnx.data",
+        "size": 2495885312,
+        "sha256": "ba6d0f46f2a4572c86503cfff437d935a3e0d9d759add4681f2f41984ae35510"
+      },
+      {
+        "name": "tokenizer.model",
+        "size": 296524,
+        "sha256": "f910aa78502daf04410654c3211180e6f83aafd6ef23a38739f25b6568421ba7"
+      },
+      {
+        "name": "vocab.txt",
+        "size": 22162,
+        "sha256": "332f1de681e281f857ee125392d536a1b8a1bfcada93d7e3f68e2a006ca84dc1"
+      }
+    ]
+  },
+  "model_files_verified": true,
+  "model_manifest_sha256": "3ac3d2bcf56191b8d1d27432e83d65c3f75a684f5b6006095242e6332d4f893f",
+  "cold_runs": 0,
+  "warm_runs": 1,
+  "screening": true,
+  "streaming": false,
+  "cpu_threads": 4,
+  "decoder_threads": null,
+  "profiled": false,
+  "frontend": null,
+  "os_build": "6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026"
+}
