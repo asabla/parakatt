@@ -1,0 +1,2999 @@
+{
+  "commit": "dbbae9b01dc84bc1af77912b693dfeac0046810b",
+  "dirty": false,
+  "binary_sha256": "0c221ef75ddd058cec8a0fdec2055e0495fcb9773572d3a74da4f6add8ac7245",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "hardware": "AMD EPYC 9V74 80-Core Processor (x86_64, 5 available CPUs)",
+  "runtime_lock_sha256": "e3e0c18f9bc9fb093f18e9ce3a602c7a3a5205db4413fd8eb3796f7599c66784",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "model_directory": "/workspace/parakatt-toolchain/benchmark-models/cohere-transcribe-2.0-nano-int8",
+  "loads": [
+    {
+      "backend": "Cpu",
+      "cpu_threads": 4,
+      "language": "en",
+      "load_secs": 2.5639667409999998,
+      "peak_memory_bytes": 1105567744
+    }
+  ],
+  "summary": {
+    "en_us": {
+      "wer": 0.046296296296296294,
+      "median_secs": 0.678761759,
+      "p95_secs": 0.773071675,
+      "real_time_factor": 0.06670446235821818
+    }
+  },
+  "observations": [
+    {
+      "audio_secs": 10.68,
+      "backend": "Cpu",
+      "inference_secs": 0.652897393,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12742373433258665797.wav",
+      "segments": [
+        {
+          "end_secs": 2.049999952316284,
+          "speaker": null,
+          "start_secs": 1.1299999952316284,
+          "text": "Romanticism"
+        },
+        {
+          "end_secs": 2.25,
+          "speaker": null,
+          "start_secs": 2.049999952316284,
+          "text": "had"
+        },
+        {
+          "end_secs": 2.319999933242798,
+          "speaker": null,
+          "start_secs": 2.25,
+          "text": "a"
+        },
+        {
+          "end_secs": 2.7300000190734863,
+          "speaker": null,
+          "start_secs": 2.319999933242798,
+          "text": "large"
+        },
+        {
+          "end_secs": 3.200000047683716,
+          "speaker": null,
+          "start_secs": 2.809999942779541,
+          "text": "element"
+        },
+        {
+          "end_secs": 3.3499999046325684,
+          "speaker": null,
+          "start_secs": 3.200000047683716,
+          "text": "of"
+        },
+        {
+          "end_secs": 3.7899999618530273,
+          "speaker": null,
+          "start_secs": 3.3499999046325684,
+          "text": "cultural"
+        },
+        {
+          "end_secs": 4.630000114440918,
+          "speaker": null,
+          "start_secs": 3.7899999618530273,
+          "text": "determinism,"
+        },
+        {
+          "end_secs": 5.329999923706055,
+          "speaker": null,
+          "start_secs": 5.010000228881836,
+          "text": "drawn"
+        },
+        {
+          "end_secs": 5.519999980926514,
+          "speaker": null,
+          "start_secs": 5.329999923706055,
+          "text": "from"
+        },
+        {
+          "end_secs": 5.929999828338623,
+          "speaker": null,
+          "start_secs": 5.519999980926514,
+          "text": "writers"
+        },
+        {
+          "end_secs": 6.159999847412109,
+          "speaker": null,
+          "start_secs": 5.929999828338623,
+          "text": "such"
+        },
+        {
+          "end_secs": 6.309999942779541,
+          "speaker": null,
+          "start_secs": 6.159999847412109,
+          "text": "as"
+        },
+        {
+          "end_secs": 6.840000152587891,
+          "speaker": null,
+          "start_secs": 6.309999942779541,
+          "text": "Goethe,"
+        },
+        {
+          "end_secs": 7.679999828338623,
+          "speaker": null,
+          "start_secs": 7.179999828338623,
+          "text": "Ficht,"
+        },
+        {
+          "end_secs": 8.09000015258789,
+          "speaker": null,
+          "start_secs": 7.96999979019165,
+          "text": "and"
+        },
+        {
+          "end_secs": 8.619999885559082,
+          "speaker": null,
+          "start_secs": 8.09000015258789,
+          "text": "Schlegel."
+        }
+      ],
+      "text": "Romanticism had a large element of cultural determinism, drawn from writers such as Goethe, Ficht, and Schlegel.",
+      "id": "en_us:1660:12742373433258665797.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.52,
+      "backend": "Cpu",
+      "inference_secs": 0.747154473,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/9327483361259434782.wav",
+      "segments": [
+        {
+          "end_secs": 2.2799999713897705,
+          "speaker": null,
+          "start_secs": 1.409999966621399,
+          "text": "Romanticism"
+        },
+        {
+          "end_secs": 2.4700000286102295,
+          "speaker": null,
+          "start_secs": 2.2799999713897705,
+          "text": "had"
+        },
+        {
+          "end_secs": 2.5299999713897705,
+          "speaker": null,
+          "start_secs": 2.4700000286102295,
+          "text": "a"
+        },
+        {
+          "end_secs": 2.9000000953674316,
+          "speaker": null,
+          "start_secs": 2.5299999713897705,
+          "text": "large"
+        },
+        {
+          "end_secs": 3.3299999237060547,
+          "speaker": null,
+          "start_secs": 2.950000047683716,
+          "text": "element"
+        },
+        {
+          "end_secs": 3.440000057220459,
+          "speaker": null,
+          "start_secs": 3.3299999237060547,
+          "text": "of"
+        },
+        {
+          "end_secs": 3.869999885559082,
+          "speaker": null,
+          "start_secs": 3.440000057220459,
+          "text": "cultural"
+        },
+        {
+          "end_secs": 4.739999771118164,
+          "speaker": null,
+          "start_secs": 3.869999885559082,
+          "text": "determinism,"
+        },
+        {
+          "end_secs": 5.400000095367432,
+          "speaker": null,
+          "start_secs": 5.110000133514404,
+          "text": "drawn"
+        },
+        {
+          "end_secs": 5.590000152587891,
+          "speaker": null,
+          "start_secs": 5.400000095367432,
+          "text": "from"
+        },
+        {
+          "end_secs": 6.0,
+          "speaker": null,
+          "start_secs": 5.590000152587891,
+          "text": "writers"
+        },
+        {
+          "end_secs": 6.210000038146973,
+          "speaker": null,
+          "start_secs": 6.0,
+          "text": "such"
+        },
+        {
+          "end_secs": 6.349999904632568,
+          "speaker": null,
+          "start_secs": 6.210000038146973,
+          "text": "as"
+        },
+        {
+          "end_secs": 6.800000190734863,
+          "speaker": null,
+          "start_secs": 6.349999904632568,
+          "text": "Goethe,"
+        },
+        {
+          "end_secs": 7.710000038146973,
+          "speaker": null,
+          "start_secs": 7.199999809265137,
+          "text": "Ficht,"
+        },
+        {
+          "end_secs": 8.40999984741211,
+          "speaker": null,
+          "start_secs": 8.239999771118164,
+          "text": "and"
+        },
+        {
+          "end_secs": 9.220000267028809,
+          "speaker": null,
+          "start_secs": 8.40999984741211,
+          "text": "Schlegel."
+        }
+      ],
+      "text": "Romanticism had a large element of cultural determinism, drawn from writers such as Goethe, Ficht, and Schlegel.",
+      "id": "en_us:1660:9327483361259434782.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 6.36,
+      "backend": "Cpu",
+      "inference_secs": 0.480820177,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/6917907748364342404.wav",
+      "segments": [
+        {
+          "end_secs": 0.8999999761581421,
+          "speaker": null,
+          "start_secs": 0.7699999809265137,
+          "text": "He"
+        },
+        {
+          "end_secs": 1.0399999618530273,
+          "speaker": null,
+          "start_secs": 0.8999999761581421,
+          "text": "did"
+        },
+        {
+          "end_secs": 1.2400000095367432,
+          "speaker": null,
+          "start_secs": 1.0399999618530273,
+          "text": "not"
+        },
+        {
+          "end_secs": 1.409999966621399,
+          "speaker": null,
+          "start_secs": 1.2400000095367432,
+          "text": "set"
+        },
+        {
+          "end_secs": 1.4700000286102295,
+          "speaker": null,
+          "start_secs": 1.409999966621399,
+          "text": "a"
+        },
+        {
+          "end_secs": 1.809999942779541,
+          "speaker": null,
+          "start_secs": 1.4700000286102295,
+          "text": "figure"
+        },
+        {
+          "end_secs": 1.9600000381469727,
+          "speaker": null,
+          "start_secs": 1.809999942779541,
+          "text": "for"
+        },
+        {
+          "end_secs": 2.049999952316284,
+          "speaker": null,
+          "start_secs": 1.9600000381469727,
+          "text": "the"
+        },
+        {
+          "end_secs": 2.3399999141693115,
+          "speaker": null,
+          "start_secs": 2.049999952316284,
+          "text": "cuts,"
+        },
+        {
+          "end_secs": 2.6700000762939453,
+          "speaker": null,
+          "start_secs": 2.3399999141693115,
+          "text": "saying"
+        },
+        {
+          "end_secs": 2.7799999713897705,
+          "speaker": null,
+          "start_secs": 2.6700000762939453,
+          "text": "they"
+        },
+        {
+          "end_secs": 2.9000000953674316,
+          "speaker": null,
+          "start_secs": 2.7799999713897705,
+          "text": "will"
+        },
+        {
+          "end_secs": 3.0299999713897705,
+          "speaker": null,
+          "start_secs": 2.9000000953674316,
+          "text": "be"
+        },
+        {
+          "end_secs": 3.309999942779541,
+          "speaker": null,
+          "start_secs": 3.0299999713897705,
+          "text": "made"
+        },
+        {
+          "end_secs": 3.569999933242798,
+          "speaker": null,
+          "start_secs": 3.309999942779541,
+          "text": "based"
+        },
+        {
+          "end_secs": 3.700000047683716,
+          "speaker": null,
+          "start_secs": 3.569999933242798,
+          "text": "on"
+        },
+        {
+          "end_secs": 4.119999885559082,
+          "speaker": null,
+          "start_secs": 3.700000047683716,
+          "text": "China's"
+        },
+        {
+          "end_secs": 4.800000190734863,
+          "speaker": null,
+          "start_secs": 4.309999942779541,
+          "text": "economic"
+        },
+        {
+          "end_secs": 5.269999980926514,
+          "speaker": null,
+          "start_secs": 4.829999923706055,
+          "text": "output."
+        }
+      ],
+      "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output.",
+      "id": "en_us:1661:6917907748364342404.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 19,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 6.9,
+      "backend": "Cpu",
+      "inference_secs": 0.504404869,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/8546403500877190903.wav",
+      "segments": [
+        {
+          "end_secs": 0.8399999737739563,
+          "speaker": null,
+          "start_secs": 0.6800000071525574,
+          "text": "He"
+        },
+        {
+          "end_secs": 0.9900000095367432,
+          "speaker": null,
+          "start_secs": 0.8399999737739563,
+          "text": "did"
+        },
+        {
+          "end_secs": 1.2799999713897705,
+          "speaker": null,
+          "start_secs": 0.9900000095367432,
+          "text": "not"
+        },
+        {
+          "end_secs": 1.6200000047683716,
+          "speaker": null,
+          "start_secs": 1.2799999713897705,
+          "text": "set"
+        },
+        {
+          "end_secs": 1.7000000476837158,
+          "speaker": null,
+          "start_secs": 1.6200000047683716,
+          "text": "a"
+        },
+        {
+          "end_secs": 2.049999952316284,
+          "speaker": null,
+          "start_secs": 1.7000000476837158,
+          "text": "figure"
+        },
+        {
+          "end_secs": 2.200000047683716,
+          "speaker": null,
+          "start_secs": 2.059999942779541,
+          "text": "for"
+        },
+        {
+          "end_secs": 2.309999942779541,
+          "speaker": null,
+          "start_secs": 2.200000047683716,
+          "text": "the"
+        },
+        {
+          "end_secs": 2.7100000381469727,
+          "speaker": null,
+          "start_secs": 2.309999942779541,
+          "text": "cuts,"
+        },
+        {
+          "end_secs": 3.0999999046325684,
+          "speaker": null,
+          "start_secs": 2.7100000381469727,
+          "text": "saying"
+        },
+        {
+          "end_secs": 3.2100000381469727,
+          "speaker": null,
+          "start_secs": 3.0999999046325684,
+          "text": "they"
+        },
+        {
+          "end_secs": 3.3499999046325684,
+          "speaker": null,
+          "start_secs": 3.2100000381469727,
+          "text": "will"
+        },
+        {
+          "end_secs": 3.5,
+          "speaker": null,
+          "start_secs": 3.3499999046325684,
+          "text": "be"
+        },
+        {
+          "end_secs": 3.799999952316284,
+          "speaker": null,
+          "start_secs": 3.5,
+          "text": "made"
+        },
+        {
+          "end_secs": 4.070000171661377,
+          "speaker": null,
+          "start_secs": 3.799999952316284,
+          "text": "based"
+        },
+        {
+          "end_secs": 4.210000038146973,
+          "speaker": null,
+          "start_secs": 4.070000171661377,
+          "text": "on"
+        },
+        {
+          "end_secs": 4.599999904632568,
+          "speaker": null,
+          "start_secs": 4.210000038146973,
+          "text": "China's"
+        },
+        {
+          "end_secs": 5.130000114440918,
+          "speaker": null,
+          "start_secs": 4.639999866485596,
+          "text": "economic"
+        },
+        {
+          "end_secs": 5.590000152587891,
+          "speaker": null,
+          "start_secs": 5.159999847412109,
+          "text": "output."
+        }
+      ],
+      "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output.",
+      "id": "en_us:1661:8546403500877190903.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 19,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.38,
+      "backend": "Cpu",
+      "inference_secs": 0.627667158,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/10614481583312370701.wav",
+      "segments": [
+        {
+          "end_secs": 1.25,
+          "speaker": null,
+          "start_secs": 0.8100000023841858,
+          "text": "Alloys"
+        },
+        {
+          "end_secs": 1.340000033378601,
+          "speaker": null,
+          "start_secs": 1.25,
+          "text": "are"
+        },
+        {
+          "end_secs": 1.7999999523162842,
+          "speaker": null,
+          "start_secs": 1.340000033378601,
+          "text": "basically"
+        },
+        {
+          "end_secs": 1.8600000143051147,
+          "speaker": null,
+          "start_secs": 1.7999999523162842,
+          "text": "a"
+        },
+        {
+          "end_secs": 2.2200000286102295,
+          "speaker": null,
+          "start_secs": 1.8600000143051147,
+          "text": "mixture"
+        },
+        {
+          "end_secs": 2.3299999237060547,
+          "speaker": null,
+          "start_secs": 2.2200000286102295,
+          "text": "of"
+        },
+        {
+          "end_secs": 2.5999999046325684,
+          "speaker": null,
+          "start_secs": 2.3299999237060547,
+          "text": "two"
+        },
+        {
+          "end_secs": 2.7100000381469727,
+          "speaker": null,
+          "start_secs": 2.5999999046325684,
+          "text": "or"
+        },
+        {
+          "end_secs": 2.9200000762939453,
+          "speaker": null,
+          "start_secs": 2.7100000381469727,
+          "text": "more"
+        },
+        {
+          "end_secs": 3.450000047683716,
+          "speaker": null,
+          "start_secs": 2.9200000762939453,
+          "text": "metals."
+        },
+        {
+          "end_secs": 4.019999980926514,
+          "speaker": null,
+          "start_secs": 3.8399999141693115,
+          "text": "Don't"
+        },
+        {
+          "end_secs": 4.409999847412109,
+          "speaker": null,
+          "start_secs": 4.03000020980835,
+          "text": "forget"
+        },
+        {
+          "end_secs": 4.550000190734863,
+          "speaker": null,
+          "start_secs": 4.409999847412109,
+          "text": "there"
+        },
+        {
+          "end_secs": 4.679999828338623,
+          "speaker": null,
+          "start_secs": 4.550000190734863,
+          "text": "are"
+        },
+        {
+          "end_secs": 4.949999809265137,
+          "speaker": null,
+          "start_secs": 4.679999828338623,
+          "text": "many"
+        },
+        {
+          "end_secs": 5.53000020980835,
+          "speaker": null,
+          "start_secs": 5.0,
+          "text": "elements"
+        },
+        {
+          "end_secs": 5.789999961853027,
+          "speaker": null,
+          "start_secs": 5.650000095367432,
+          "text": "on"
+        },
+        {
+          "end_secs": 5.860000133514404,
+          "speaker": null,
+          "start_secs": 5.789999961853027,
+          "text": "the"
+        },
+        {
+          "end_secs": 6.539999961853027,
+          "speaker": null,
+          "start_secs": 5.860000133514404,
+          "text": "periodic"
+        },
+        {
+          "end_secs": 7.199999809265137,
+          "speaker": null,
+          "start_secs": 6.809999942779541,
+          "text": "table."
+        }
+      ],
+      "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the periodic table.",
+      "id": "en_us:1662:10614481583312370701.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 11.16,
+      "backend": "Cpu",
+      "inference_secs": 0.705669564,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/7378917572989533960.wav",
+      "segments": [
+        {
+          "end_secs": 1.4199999570846558,
+          "speaker": null,
+          "start_secs": 0.8299999833106995,
+          "text": "Alloys"
+        },
+        {
+          "end_secs": 1.6399999856948853,
+          "speaker": null,
+          "start_secs": 1.5,
+          "text": "are"
+        },
+        {
+          "end_secs": 2.2899999618530273,
+          "speaker": null,
+          "start_secs": 1.6399999856948853,
+          "text": "basically"
+        },
+        {
+          "end_secs": 2.440000057220459,
+          "speaker": null,
+          "start_secs": 2.309999942779541,
+          "text": "a"
+        },
+        {
+          "end_secs": 2.990000009536743,
+          "speaker": null,
+          "start_secs": 2.440000057220459,
+          "text": "mixture"
+        },
+        {
+          "end_secs": 3.200000047683716,
+          "speaker": null,
+          "start_secs": 2.990000009536743,
+          "text": "of"
+        },
+        {
+          "end_secs": 3.619999885559082,
+          "speaker": null,
+          "start_secs": 3.2100000381469727,
+          "text": "two"
+        },
+        {
+          "end_secs": 3.859999895095825,
+          "speaker": null,
+          "start_secs": 3.6600000858306885,
+          "text": "or"
+        },
+        {
+          "end_secs": 4.210000038146973,
+          "speaker": null,
+          "start_secs": 3.859999895095825,
+          "text": "more"
+        },
+        {
+          "end_secs": 4.900000095367432,
+          "speaker": null,
+          "start_secs": 4.21999979019165,
+          "text": "metals."
+        },
+        {
+          "end_secs": 5.699999809265137,
+          "speaker": null,
+          "start_secs": 5.489999771118164,
+          "text": "Don't"
+        },
+        {
+          "end_secs": 6.230000019073486,
+          "speaker": null,
+          "start_secs": 5.699999809265137,
+          "text": "forget"
+        },
+        {
+          "end_secs": 6.46999979019165,
+          "speaker": null,
+          "start_secs": 6.300000190734863,
+          "text": "there"
+        },
+        {
+          "end_secs": 6.630000114440918,
+          "speaker": null,
+          "start_secs": 6.46999979019165,
+          "text": "are"
+        },
+        {
+          "end_secs": 7.010000228881836,
+          "speaker": null,
+          "start_secs": 6.630000114440918,
+          "text": "many"
+        },
+        {
+          "end_secs": 7.650000095367432,
+          "speaker": null,
+          "start_secs": 7.050000190734863,
+          "text": "elements"
+        },
+        {
+          "end_secs": 8.1899995803833,
+          "speaker": null,
+          "start_secs": 8.0,
+          "text": "on"
+        },
+        {
+          "end_secs": 8.270000457763672,
+          "speaker": null,
+          "start_secs": 8.1899995803833,
+          "text": "the"
+        },
+        {
+          "end_secs": 9.0,
+          "speaker": null,
+          "start_secs": 8.270000457763672,
+          "text": "periodic"
+        },
+        {
+          "end_secs": 10.029999732971191,
+          "speaker": null,
+          "start_secs": 9.510000228881836,
+          "text": "table."
+        }
+      ],
+      "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the periodic table.",
+      "id": "en_us:1662:7378917572989533960.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 21,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 12.12,
+      "backend": "Cpu",
+      "inference_secs": 0.802516752,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/3156459702070203007.wav",
+      "segments": [
+        {
+          "end_secs": 1.6299999952316284,
+          "speaker": null,
+          "start_secs": 1.0,
+          "text": "Chocamo"
+        },
+        {
+          "end_secs": 2.119999885559082,
+          "speaker": null,
+          "start_secs": 1.6399999856948853,
+          "text": "Valley,"
+        },
+        {
+          "end_secs": 3.0,
+          "speaker": null,
+          "start_secs": 2.559999942779541,
+          "text": "Chile's"
+        },
+        {
+          "end_secs": 3.4800000190734863,
+          "speaker": null,
+          "start_secs": 3.0,
+          "text": "premier"
+        },
+        {
+          "end_secs": 3.869999885559082,
+          "speaker": null,
+          "start_secs": 3.4800000190734863,
+          "text": "climbing"
+        },
+        {
+          "end_secs": 4.619999885559082,
+          "speaker": null,
+          "start_secs": 3.869999885559082,
+          "text": "destination,"
+        },
+        {
+          "end_secs": 5.210000038146973,
+          "speaker": null,
+          "start_secs": 4.960000038146973,
+          "text": "known"
+        },
+        {
+          "end_secs": 5.329999923706055,
+          "speaker": null,
+          "start_secs": 5.210000038146973,
+          "text": "as"
+        },
+        {
+          "end_secs": 5.409999847412109,
+          "speaker": null,
+          "start_secs": 5.329999923706055,
+          "text": "the"
+        },
+        {
+          "end_secs": 6.019999980926514,
+          "speaker": null,
+          "start_secs": 5.409999847412109,
+          "text": "Yosemite"
+        },
+        {
+          "end_secs": 6.130000114440918,
+          "speaker": null,
+          "start_secs": 6.019999980926514,
+          "text": "of"
+        },
+        {
+          "end_secs": 6.429999828338623,
+          "speaker": null,
+          "start_secs": 6.130000114440918,
+          "text": "South"
+        },
+        {
+          "end_secs": 6.960000038146973,
+          "speaker": null,
+          "start_secs": 6.429999828338623,
+          "text": "America,"
+        },
+        {
+          "end_secs": 7.289999961853027,
+          "speaker": null,
+          "start_secs": 7.110000133514404,
+          "text": "with"
+        },
+        {
+          "end_secs": 7.349999904632568,
+          "speaker": null,
+          "start_secs": 7.289999961853027,
+          "text": "a"
+        },
+        {
+          "end_secs": 8.020000457763672,
+          "speaker": null,
+          "start_secs": 7.349999904632568,
+          "text": "variety"
+        },
+        {
+          "end_secs": 8.1899995803833,
+          "speaker": null,
+          "start_secs": 8.029999732971191,
+          "text": "of"
+        },
+        {
+          "end_secs": 8.579999923706055,
+          "speaker": null,
+          "start_secs": 8.199999809265137,
+          "text": "granite"
+        },
+        {
+          "end_secs": 8.899999618530273,
+          "speaker": null,
+          "start_secs": 8.680000305175781,
+          "text": "big"
+        },
+        {
+          "end_secs": 9.380000114440918,
+          "speaker": null,
+          "start_secs": 8.90999984741211,
+          "text": "walls"
+        },
+        {
+          "end_secs": 9.600000381469727,
+          "speaker": null,
+          "start_secs": 9.4399995803833,
+          "text": "and"
+        },
+        {
+          "end_secs": 10.25,
+          "speaker": null,
+          "start_secs": 9.600000381469727,
+          "text": "crags."
+        }
+      ],
+      "text": "Chocamo Valley, Chile's premier climbing destination, known as the Yosemite of South America, with a variety of granite big walls and crags.",
+      "id": "en_us:1663:3156459702070203007.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 9.9,
+      "backend": "Cpu",
+      "inference_secs": 0.721235253,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/6603783905885843777.wav",
+      "segments": [
+        {
+          "end_secs": 0.9100000262260437,
+          "speaker": null,
+          "start_secs": 0.41999998688697815,
+          "text": "Cochimo"
+        },
+        {
+          "end_secs": 1.3200000524520874,
+          "speaker": null,
+          "start_secs": 0.9100000262260437,
+          "text": "Valley,"
+        },
+        {
+          "end_secs": 1.7599999904632568,
+          "speaker": null,
+          "start_secs": 1.3600000143051147,
+          "text": "Chile's"
+        },
+        {
+          "end_secs": 2.130000114440918,
+          "speaker": null,
+          "start_secs": 1.7599999904632568,
+          "text": "premier"
+        },
+        {
+          "end_secs": 2.5199999809265137,
+          "speaker": null,
+          "start_secs": 2.130000114440918,
+          "text": "climbing"
+        },
+        {
+          "end_secs": 3.2300000190734863,
+          "speaker": null,
+          "start_secs": 2.5199999809265137,
+          "text": "destination,"
+        },
+        {
+          "end_secs": 3.569999933242798,
+          "speaker": null,
+          "start_secs": 3.2899999618530273,
+          "text": "known"
+        },
+        {
+          "end_secs": 3.7300000190734863,
+          "speaker": null,
+          "start_secs": 3.569999933242798,
+          "text": "as"
+        },
+        {
+          "end_secs": 3.8299999237060547,
+          "speaker": null,
+          "start_secs": 3.740000009536743,
+          "text": "the"
+        },
+        {
+          "end_secs": 4.429999828338623,
+          "speaker": null,
+          "start_secs": 3.8299999237060547,
+          "text": "Yosemite"
+        },
+        {
+          "end_secs": 4.639999866485596,
+          "speaker": null,
+          "start_secs": 4.46999979019165,
+          "text": "of"
+        },
+        {
+          "end_secs": 4.940000057220459,
+          "speaker": null,
+          "start_secs": 4.639999866485596,
+          "text": "South"
+        },
+        {
+          "end_secs": 5.480000019073486,
+          "speaker": null,
+          "start_secs": 4.940000057220459,
+          "text": "America,"
+        },
+        {
+          "end_secs": 5.889999866485596,
+          "speaker": null,
+          "start_secs": 5.769999980926514,
+          "text": "with"
+        },
+        {
+          "end_secs": 5.980000019073486,
+          "speaker": null,
+          "start_secs": 5.889999866485596,
+          "text": "a"
+        },
+        {
+          "end_secs": 6.559999942779541,
+          "speaker": null,
+          "start_secs": 5.980000019073486,
+          "text": "variety"
+        },
+        {
+          "end_secs": 6.710000038146973,
+          "speaker": null,
+          "start_secs": 6.559999942779541,
+          "text": "of"
+        },
+        {
+          "end_secs": 7.059999942779541,
+          "speaker": null,
+          "start_secs": 6.710000038146973,
+          "text": "granite"
+        },
+        {
+          "end_secs": 7.400000095367432,
+          "speaker": null,
+          "start_secs": 7.150000095367432,
+          "text": "brick,"
+        },
+        {
+          "end_secs": 7.679999828338623,
+          "speaker": null,
+          "start_secs": 7.489999771118164,
+          "text": "big"
+        },
+        {
+          "end_secs": 8.020000457763672,
+          "speaker": null,
+          "start_secs": 7.679999828338623,
+          "text": "walls,"
+        },
+        {
+          "end_secs": 8.140000343322754,
+          "speaker": null,
+          "start_secs": 8.020000457763672,
+          "text": "and"
+        },
+        {
+          "end_secs": 8.670000076293945,
+          "speaker": null,
+          "start_secs": 8.140000343322754,
+          "text": "crags."
+        }
+      ],
+      "text": "Cochimo Valley, Chile's premier climbing destination, known as the Yosemite of South America, with a variety of granite brick, big walls, and crags.",
+      "id": "en_us:1663:6603783905885843777.wav",
+      "language": "en_us",
+      "errors": 2,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.36,
+      "backend": "Cpu",
+      "inference_secs": 0.616676124,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/13031516147694203229.wav",
+      "segments": [
+        {
+          "end_secs": 1.25,
+          "speaker": null,
+          "start_secs": 0.7300000190734863,
+          "text": "Swirl"
+        },
+        {
+          "end_secs": 1.3300000429153442,
+          "speaker": null,
+          "start_secs": 1.25,
+          "text": "the"
+        },
+        {
+          "end_secs": 1.600000023841858,
+          "speaker": null,
+          "start_secs": 1.3300000429153442,
+          "text": "two"
+        },
+        {
+          "end_secs": 1.8799999952316284,
+          "speaker": null,
+          "start_secs": 1.600000023841858,
+          "text": "dry"
+        },
+        {
+          "end_secs": 2.3499999046325684,
+          "speaker": null,
+          "start_secs": 1.8799999952316284,
+          "text": "powers"
+        },
+        {
+          "end_secs": 2.859999895095825,
+          "speaker": null,
+          "start_secs": 2.3499999046325684,
+          "text": "together"
+        },
+        {
+          "end_secs": 3.009999990463257,
+          "speaker": null,
+          "start_secs": 2.859999895095825,
+          "text": "and"
+        },
+        {
+          "end_secs": 3.2100000381469727,
+          "speaker": null,
+          "start_secs": 3.009999990463257,
+          "text": "then,"
+        },
+        {
+          "end_secs": 3.359999895095825,
+          "speaker": null,
+          "start_secs": 3.2100000381469727,
+          "text": "with"
+        },
+        {
+          "end_secs": 3.890000104904175,
+          "speaker": null,
+          "start_secs": 3.559999942779541,
+          "text": "clean,"
+        },
+        {
+          "end_secs": 4.239999771118164,
+          "speaker": null,
+          "start_secs": 4.0,
+          "text": "wet"
+        },
+        {
+          "end_secs": 4.920000076293945,
+          "speaker": null,
+          "start_secs": 4.389999866485596,
+          "text": "hands,"
+        },
+        {
+          "end_secs": 5.789999961853027,
+          "speaker": null,
+          "start_secs": 5.239999771118164,
+          "text": "squeeze"
+        },
+        {
+          "end_secs": 5.980000019073486,
+          "speaker": null,
+          "start_secs": 5.789999961853027,
+          "text": "them"
+        },
+        {
+          "end_secs": 6.300000190734863,
+          "speaker": null,
+          "start_secs": 6.010000228881836,
+          "text": "into"
+        },
+        {
+          "end_secs": 6.369999885559082,
+          "speaker": null,
+          "start_secs": 6.300000190734863,
+          "text": "a"
+        },
+        {
+          "end_secs": 6.760000228881836,
+          "speaker": null,
+          "start_secs": 6.369999885559082,
+          "text": "ball."
+        }
+      ],
+      "text": "Swirl the two dry powers together and then, with clean, wet hands, squeeze them into a ball.",
+      "id": "en_us:1664:13031516147694203229.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 5.4,
+      "backend": "Cpu",
+      "inference_secs": 0.476553152,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/1944915261206096046.wav",
+      "segments": [
+        {
+          "end_secs": 0.6499999761581421,
+          "speaker": null,
+          "start_secs": 0.3700000047683716,
+          "text": "Swirl"
+        },
+        {
+          "end_secs": 0.75,
+          "speaker": null,
+          "start_secs": 0.6499999761581421,
+          "text": "the"
+        },
+        {
+          "end_secs": 1.1699999570846558,
+          "speaker": null,
+          "start_secs": 0.75,
+          "text": "two"
+        },
+        {
+          "end_secs": 1.5,
+          "speaker": null,
+          "start_secs": 1.2400000095367432,
+          "text": "dry"
+        },
+        {
+          "end_secs": 1.9500000476837158,
+          "speaker": null,
+          "start_secs": 1.5,
+          "text": "powders"
+        },
+        {
+          "end_secs": 2.299999952316284,
+          "speaker": null,
+          "start_secs": 1.9500000476837158,
+          "text": "together"
+        },
+        {
+          "end_secs": 2.5,
+          "speaker": null,
+          "start_secs": 2.3399999141693115,
+          "text": "and"
+        },
+        {
+          "end_secs": 2.690000057220459,
+          "speaker": null,
+          "start_secs": 2.5,
+          "text": "then,"
+        },
+        {
+          "end_secs": 2.869999885559082,
+          "speaker": null,
+          "start_secs": 2.690000057220459,
+          "text": "with"
+        },
+        {
+          "end_secs": 3.25,
+          "speaker": null,
+          "start_secs": 2.9600000381469727,
+          "text": "clean"
+        },
+        {
+          "end_secs": 3.430000066757202,
+          "speaker": null,
+          "start_secs": 3.25,
+          "text": "wet"
+        },
+        {
+          "end_secs": 3.7699999809265137,
+          "speaker": null,
+          "start_secs": 3.430000066757202,
+          "text": "hands,"
+        },
+        {
+          "end_secs": 4.150000095367432,
+          "speaker": null,
+          "start_secs": 3.7699999809265137,
+          "text": "squeeze"
+        },
+        {
+          "end_secs": 4.260000228881836,
+          "speaker": null,
+          "start_secs": 4.150000095367432,
+          "text": "them"
+        },
+        {
+          "end_secs": 4.480000019073486,
+          "speaker": null,
+          "start_secs": 4.260000228881836,
+          "text": "into"
+        },
+        {
+          "end_secs": 4.539999961853027,
+          "speaker": null,
+          "start_secs": 4.480000019073486,
+          "text": "a"
+        },
+        {
+          "end_secs": 4.849999904632568,
+          "speaker": null,
+          "start_secs": 4.539999961853027,
+          "text": "ball."
+        }
+      ],
+      "text": "Swirl the two dry powders together and then, with clean wet hands, squeeze them into a ball.",
+      "id": "en_us:1664:1944915261206096046.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 17,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.28,
+      "backend": "Cpu",
+      "inference_secs": 0.713475019,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/3364947814969998944.wav",
+      "segments": [
+        {
+          "end_secs": 0.3700000047683716,
+          "speaker": null,
+          "start_secs": 0.2800000011920929,
+          "text": "The"
+        },
+        {
+          "end_secs": 0.8999999761581421,
+          "speaker": null,
+          "start_secs": 0.3700000047683716,
+          "text": "document,"
+        },
+        {
+          "end_secs": 1.2799999713897705,
+          "speaker": null,
+          "start_secs": 0.9399999976158142,
+          "text": "according"
+        },
+        {
+          "end_secs": 1.3700000047683716,
+          "speaker": null,
+          "start_secs": 1.2799999713897705,
+          "text": "to"
+        },
+        {
+          "end_secs": 1.5,
+          "speaker": null,
+          "start_secs": 1.3700000047683716,
+          "text": "the"
+        },
+        {
+          "end_secs": 1.7699999809265137,
+          "speaker": null,
+          "start_secs": 1.5099999904632568,
+          "text": "leak,"
+        },
+        {
+          "end_secs": 1.909999966621399,
+          "speaker": null,
+          "start_secs": 1.7699999809265137,
+          "text": "will"
+        },
+        {
+          "end_secs": 2.190000057220459,
+          "speaker": null,
+          "start_secs": 1.909999966621399,
+          "text": "refer"
+        },
+        {
+          "end_secs": 2.2899999618530273,
+          "speaker": null,
+          "start_secs": 2.190000057220459,
+          "text": "to"
+        },
+        {
+          "end_secs": 2.380000114440918,
+          "speaker": null,
+          "start_secs": 2.2899999618530273,
+          "text": "the"
+        },
+        {
+          "end_secs": 2.740000009536743,
+          "speaker": null,
+          "start_secs": 2.380000114440918,
+          "text": "borders"
+        },
+        {
+          "end_secs": 3.180000066757202,
+          "speaker": null,
+          "start_secs": 2.740000009536743,
+          "text": "dispute,"
+        },
+        {
+          "end_secs": 3.75,
+          "speaker": null,
+          "start_secs": 3.5799999237060547,
+          "text": "which"
+        },
+        {
+          "end_secs": 4.230000019073486,
+          "speaker": null,
+          "start_secs": 3.75,
+          "text": "Palestine"
+        },
+        {
+          "end_secs": 4.489999771118164,
+          "speaker": null,
+          "start_secs": 4.239999771118164,
+          "text": "wants"
+        },
+        {
+          "end_secs": 4.760000228881836,
+          "speaker": null,
+          "start_secs": 4.489999771118164,
+          "text": "based"
+        },
+        {
+          "end_secs": 4.849999904632568,
+          "speaker": null,
+          "start_secs": 4.760000228881836,
+          "text": "on"
+        },
+        {
+          "end_secs": 4.929999828338623,
+          "speaker": null,
+          "start_secs": 4.849999904632568,
+          "text": "the"
+        },
+        {
+          "end_secs": 5.349999904632568,
+          "speaker": null,
+          "start_secs": 4.929999828338623,
+          "text": "borders"
+        },
+        {
+          "end_secs": 5.699999809265137,
+          "speaker": null,
+          "start_secs": 5.349999904632568,
+          "text": "before"
+        },
+        {
+          "end_secs": 5.789999961853027,
+          "speaker": null,
+          "start_secs": 5.699999809265137,
+          "text": "the"
+        },
+        {
+          "end_secs": 6.880000114440918,
+          "speaker": null,
+          "start_secs": 5.789999961853027,
+          "text": "1967"
+        },
+        {
+          "end_secs": 7.400000095367432,
+          "speaker": null,
+          "start_secs": 6.880000114440918,
+          "text": "Mideast"
+        },
+        {
+          "end_secs": 7.670000076293945,
+          "speaker": null,
+          "start_secs": 7.400000095367432,
+          "text": "War."
+        }
+      ],
+      "text": "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the 1967 Mideast War.",
+      "id": "en_us:1665:3364947814969998944.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 24,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 10.8,
+      "backend": "Cpu",
+      "inference_secs": 0.716907967,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/6057938296244834632.wav",
+      "segments": [
+        {
+          "end_secs": 0.699999988079071,
+          "speaker": null,
+          "start_secs": 0.6200000047683716,
+          "text": "The"
+        },
+        {
+          "end_secs": 1.2799999713897705,
+          "speaker": null,
+          "start_secs": 0.699999988079071,
+          "text": "document,"
+        },
+        {
+          "end_secs": 1.7699999809265137,
+          "speaker": null,
+          "start_secs": 1.3200000524520874,
+          "text": "according"
+        },
+        {
+          "end_secs": 1.8899999856948853,
+          "speaker": null,
+          "start_secs": 1.7699999809265137,
+          "text": "to"
+        },
+        {
+          "end_secs": 1.9800000190734863,
+          "speaker": null,
+          "start_secs": 1.8899999856948853,
+          "text": "the"
+        },
+        {
+          "end_secs": 2.3499999046325684,
+          "speaker": null,
+          "start_secs": 1.9800000190734863,
+          "text": "leak,"
+        },
+        {
+          "end_secs": 2.7200000286102295,
+          "speaker": null,
+          "start_secs": 2.640000104904175,
+          "text": "will"
+        },
+        {
+          "end_secs": 3.140000104904175,
+          "speaker": null,
+          "start_secs": 2.7200000286102295,
+          "text": "refer"
+        },
+        {
+          "end_secs": 3.2899999618530273,
+          "speaker": null,
+          "start_secs": 3.140000104904175,
+          "text": "to"
+        },
+        {
+          "end_secs": 3.380000114440918,
+          "speaker": null,
+          "start_secs": 3.2899999618530273,
+          "text": "the"
+        },
+        {
+          "end_secs": 3.809999942779541,
+          "speaker": null,
+          "start_secs": 3.380000114440918,
+          "text": "borders"
+        },
+        {
+          "end_secs": 4.110000133514404,
+          "speaker": null,
+          "start_secs": 3.809999942779541,
+          "text": "dis-"
+        },
+        {
+          "end_secs": 5.110000133514404,
+          "speaker": null,
+          "start_secs": 4.590000152587891,
+          "text": "dispute,"
+        },
+        {
+          "end_secs": 5.579999923706055,
+          "speaker": null,
+          "start_secs": 5.400000095367432,
+          "text": "which"
+        },
+        {
+          "end_secs": 6.21999979019165,
+          "speaker": null,
+          "start_secs": 5.579999923706055,
+          "text": "Palestine"
+        },
+        {
+          "end_secs": 6.449999809265137,
+          "speaker": null,
+          "start_secs": 6.21999979019165,
+          "text": "once"
+        },
+        {
+          "end_secs": 6.75,
+          "speaker": null,
+          "start_secs": 6.449999809265137,
+          "text": "based"
+        },
+        {
+          "end_secs": 6.860000133514404,
+          "speaker": null,
+          "start_secs": 6.75,
+          "text": "on"
+        },
+        {
+          "end_secs": 6.929999828338623,
+          "speaker": null,
+          "start_secs": 6.860000133514404,
+          "text": "the"
+        },
+        {
+          "end_secs": 7.300000190734863,
+          "speaker": null,
+          "start_secs": 6.929999828338623,
+          "text": "borders"
+        },
+        {
+          "end_secs": 7.630000114440918,
+          "speaker": null,
+          "start_secs": 7.300000190734863,
+          "text": "before"
+        },
+        {
+          "end_secs": 7.710000038146973,
+          "speaker": null,
+          "start_secs": 7.630000114440918,
+          "text": "the"
+        },
+        {
+          "end_secs": 8.880000114440918,
+          "speaker": null,
+          "start_secs": 7.710000038146973,
+          "text": "1967"
+        },
+        {
+          "end_secs": 9.079999923706055,
+          "speaker": null,
+          "start_secs": 8.880000114440918,
+          "text": "Mid"
+        },
+        {
+          "end_secs": 9.390000343322754,
+          "speaker": null,
+          "start_secs": 9.100000381469727,
+          "text": "East"
+        },
+        {
+          "end_secs": 9.729999542236328,
+          "speaker": null,
+          "start_secs": 9.390000343322754,
+          "text": "War."
+        }
+      ],
+      "text": "The document, according to the leak, will refer to the borders dis- dispute, which Palestine once based on the borders before the 1967 Mid East War.",
+      "id": "en_us:1665:6057938296244834632.wav",
+      "language": "en_us",
+      "errors": 4,
+      "words": 24,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 8.34,
+      "backend": "Cpu",
+      "inference_secs": 0.524972684,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/13875708868701082683.wav",
+      "segments": [
+        {
+          "end_secs": 0.9100000262260437,
+          "speaker": null,
+          "start_secs": 0.8299999833106995,
+          "text": "You"
+        },
+        {
+          "end_secs": 1.059999942779541,
+          "speaker": null,
+          "start_secs": 0.9100000262260437,
+          "text": "may"
+        },
+        {
+          "end_secs": 1.409999966621399,
+          "speaker": null,
+          "start_secs": 1.059999942779541,
+          "text": "also"
+        },
+        {
+          "end_secs": 1.7000000476837158,
+          "speaker": null,
+          "start_secs": 1.409999966621399,
+          "text": "wish"
+        },
+        {
+          "end_secs": 1.809999942779541,
+          "speaker": null,
+          "start_secs": 1.7000000476837158,
+          "text": "to"
+        },
+        {
+          "end_secs": 2.200000047683716,
+          "speaker": null,
+          "start_secs": 1.809999942779541,
+          "text": "consult"
+        },
+        {
+          "end_secs": 2.2899999618530273,
+          "speaker": null,
+          "start_secs": 2.2100000381469727,
+          "text": "the"
+        },
+        {
+          "end_secs": 2.6500000953674316,
+          "speaker": null,
+          "start_secs": 2.2899999618530273,
+          "text": "advice"
+        },
+        {
+          "end_secs": 2.75,
+          "speaker": null,
+          "start_secs": 2.6500000953674316,
+          "text": "of"
+        },
+        {
+          "end_secs": 3.1600000858306885,
+          "speaker": null,
+          "start_secs": 2.75,
+          "text": "governments"
+        },
+        {
+          "end_secs": 3.390000104904175,
+          "speaker": null,
+          "start_secs": 3.2100000381469727,
+          "text": "other"
+        },
+        {
+          "end_secs": 3.5299999713897705,
+          "speaker": null,
+          "start_secs": 3.390000104904175,
+          "text": "than"
+        },
+        {
+          "end_secs": 3.640000104904175,
+          "speaker": null,
+          "start_secs": 3.5299999713897705,
+          "text": "your"
+        },
+        {
+          "end_secs": 4.019999980926514,
+          "speaker": null,
+          "start_secs": 3.690000057220459,
+          "text": "own,"
+        },
+        {
+          "end_secs": 4.260000228881836,
+          "speaker": null,
+          "start_secs": 4.150000095367432,
+          "text": "but"
+        },
+        {
+          "end_secs": 4.400000095367432,
+          "speaker": null,
+          "start_secs": 4.260000228881836,
+          "text": "their"
+        },
+        {
+          "end_secs": 4.820000171661377,
+          "speaker": null,
+          "start_secs": 4.400000095367432,
+          "text": "advice"
+        },
+        {
+          "end_secs": 4.920000076293945,
+          "speaker": null,
+          "start_secs": 4.820000171661377,
+          "text": "is"
+        },
+        {
+          "end_secs": 5.380000114440918,
+          "speaker": null,
+          "start_secs": 4.929999828338623,
+          "text": "designed"
+        },
+        {
+          "end_secs": 5.559999942779541,
+          "speaker": null,
+          "start_secs": 5.380000114440918,
+          "text": "for"
+        },
+        {
+          "end_secs": 5.690000057220459,
+          "speaker": null,
+          "start_secs": 5.559999942779541,
+          "text": "their"
+        },
+        {
+          "end_secs": 6.480000019073486,
+          "speaker": null,
+          "start_secs": 5.690000057220459,
+          "text": "citizens."
+        }
+      ],
+      "text": "You may also wish to consult the advice of governments other than your own, but their advice is designed for their citizens.",
+      "id": "en_us:1666:13875708868701082683.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 10.58,
+      "backend": "Cpu",
+      "inference_secs": 0.657060277,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/9100750275960890476.wav",
+      "segments": [
+        {
+          "end_secs": 1.0700000524520874,
+          "speaker": null,
+          "start_secs": 0.949999988079071,
+          "text": "You"
+        },
+        {
+          "end_secs": 1.3899999856948853,
+          "speaker": null,
+          "start_secs": 1.0700000524520874,
+          "text": "may"
+        },
+        {
+          "end_secs": 1.7799999713897705,
+          "speaker": null,
+          "start_secs": 1.3899999856948853,
+          "text": "also"
+        },
+        {
+          "end_secs": 2.059999942779541,
+          "speaker": null,
+          "start_secs": 1.7799999713897705,
+          "text": "wish"
+        },
+        {
+          "end_secs": 2.180000066757202,
+          "speaker": null,
+          "start_secs": 2.069999933242798,
+          "text": "to"
+        },
+        {
+          "end_secs": 2.680000066757202,
+          "speaker": null,
+          "start_secs": 2.180000066757202,
+          "text": "consult"
+        },
+        {
+          "end_secs": 2.890000104904175,
+          "speaker": null,
+          "start_secs": 2.680000066757202,
+          "text": "the"
+        },
+        {
+          "end_secs": 3.309999942779541,
+          "speaker": null,
+          "start_secs": 2.9000000953674316,
+          "text": "advice"
+        },
+        {
+          "end_secs": 3.430000066757202,
+          "speaker": null,
+          "start_secs": 3.309999942779541,
+          "text": "of"
+        },
+        {
+          "end_secs": 4.0,
+          "speaker": null,
+          "start_secs": 3.430000066757202,
+          "text": "governments"
+        },
+        {
+          "end_secs": 4.380000114440918,
+          "speaker": null,
+          "start_secs": 4.119999885559082,
+          "text": "other"
+        },
+        {
+          "end_secs": 4.630000114440918,
+          "speaker": null,
+          "start_secs": 4.389999866485596,
+          "text": "than"
+        },
+        {
+          "end_secs": 4.849999904632568,
+          "speaker": null,
+          "start_secs": 4.639999866485596,
+          "text": "your"
+        },
+        {
+          "end_secs": 5.369999885559082,
+          "speaker": null,
+          "start_secs": 4.909999847412109,
+          "text": "own,"
+        },
+        {
+          "end_secs": 5.960000038146973,
+          "speaker": null,
+          "start_secs": 5.789999961853027,
+          "text": "but"
+        },
+        {
+          "end_secs": 6.159999847412109,
+          "speaker": null,
+          "start_secs": 5.96999979019165,
+          "text": "their"
+        },
+        {
+          "end_secs": 6.760000228881836,
+          "speaker": null,
+          "start_secs": 6.159999847412109,
+          "text": "advice"
+        },
+        {
+          "end_secs": 7.0,
+          "speaker": null,
+          "start_secs": 6.849999904632568,
+          "text": "is"
+        },
+        {
+          "end_secs": 7.610000133514404,
+          "speaker": null,
+          "start_secs": 7.0,
+          "text": "designed"
+        },
+        {
+          "end_secs": 7.849999904632568,
+          "speaker": null,
+          "start_secs": 7.690000057220459,
+          "text": "for"
+        },
+        {
+          "end_secs": 8.029999732971191,
+          "speaker": null,
+          "start_secs": 7.849999904632568,
+          "text": "their"
+        },
+        {
+          "end_secs": 8.890000343322754,
+          "speaker": null,
+          "start_secs": 8.029999732971191,
+          "text": "citizens."
+        }
+      ],
+      "text": "You may also wish to consult the advice of governments other than your own, but their advice is designed for their citizens.",
+      "id": "en_us:1666:9100750275960890476.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 22,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 14.22,
+      "backend": "Cpu",
+      "inference_secs": 0.773071675,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/11554335886429174193.wav",
+      "segments": [
+        {
+          "end_secs": 1.2999999523162842,
+          "speaker": null,
+          "start_secs": 0.75,
+          "text": "Generally"
+        },
+        {
+          "end_secs": 1.9500000476837158,
+          "speaker": null,
+          "start_secs": 1.2999999523162842,
+          "text": "speaking,"
+        },
+        {
+          "end_secs": 2.5199999809265137,
+          "speaker": null,
+          "start_secs": 2.3499999046325684,
+          "text": "two"
+        },
+        {
+          "end_secs": 3.2300000190734863,
+          "speaker": null,
+          "start_secs": 2.5199999809265137,
+          "text": "behaviors"
+        },
+        {
+          "end_secs": 3.430000066757202,
+          "speaker": null,
+          "start_secs": 3.2300000190734863,
+          "text": "can"
+        },
+        {
+          "end_secs": 3.869999885559082,
+          "speaker": null,
+          "start_secs": 3.430000066757202,
+          "text": "emerge"
+        },
+        {
+          "end_secs": 4.090000152587891,
+          "speaker": null,
+          "start_secs": 3.930000066757202,
+          "text": "as"
+        },
+        {
+          "end_secs": 4.849999904632568,
+          "speaker": null,
+          "start_secs": 4.090000152587891,
+          "text": "managers"
+        },
+        {
+          "end_secs": 5.190000057220459,
+          "speaker": null,
+          "start_secs": 4.849999904632568,
+          "text": "begin"
+        },
+        {
+          "end_secs": 5.320000171661377,
+          "speaker": null,
+          "start_secs": 5.190000057220459,
+          "text": "to"
+        },
+        {
+          "end_secs": 5.650000095367432,
+          "speaker": null,
+          "start_secs": 5.320000171661377,
+          "text": "lead"
+        },
+        {
+          "end_secs": 5.78000020980835,
+          "speaker": null,
+          "start_secs": 5.650000095367432,
+          "text": "their"
+        },
+        {
+          "end_secs": 6.170000076293945,
+          "speaker": null,
+          "start_secs": 5.78000020980835,
+          "text": "former"
+        },
+        {
+          "end_secs": 6.800000190734863,
+          "speaker": null,
+          "start_secs": 6.170000076293945,
+          "text": "peers."
+        },
+        {
+          "end_secs": 7.409999847412109,
+          "speaker": null,
+          "start_secs": 7.139999866485596,
+          "text": "One"
+        },
+        {
+          "end_secs": 7.619999885559082,
+          "speaker": null,
+          "start_secs": 7.409999847412109,
+          "text": "end"
+        },
+        {
+          "end_secs": 7.739999771118164,
+          "speaker": null,
+          "start_secs": 7.619999885559082,
+          "text": "of"
+        },
+        {
+          "end_secs": 7.829999923706055,
+          "speaker": null,
+          "start_secs": 7.739999771118164,
+          "text": "the"
+        },
+        {
+          "end_secs": 8.4399995803833,
+          "speaker": null,
+          "start_secs": 7.829999923706055,
+          "text": "spectrum"
+        },
+        {
+          "end_secs": 8.670000076293945,
+          "speaker": null,
+          "start_secs": 8.5,
+          "text": "is"
+        },
+        {
+          "end_secs": 9.069999694824219,
+          "speaker": null,
+          "start_secs": 8.670000076293945,
+          "text": "trying"
+        },
+        {
+          "end_secs": 9.199999809265137,
+          "speaker": null,
+          "start_secs": 9.069999694824219,
+          "text": "to"
+        },
+        {
+          "end_secs": 9.670000076293945,
+          "speaker": null,
+          "start_secs": 9.199999809265137,
+          "text": "remain"
+        },
+        {
+          "end_secs": 10.039999961853027,
+          "speaker": null,
+          "start_secs": 9.779999732971191,
+          "text": "one"
+        },
+        {
+          "end_secs": 10.170000076293945,
+          "speaker": null,
+          "start_secs": 10.039999961853027,
+          "text": "of"
+        },
+        {
+          "end_secs": 10.25,
+          "speaker": null,
+          "start_secs": 10.170000076293945,
+          "text": "the"
+        },
+        {
+          "end_secs": 10.890000343322754,
+          "speaker": null,
+          "start_secs": 10.25,
+          "text": "guys,"
+        },
+        {
+          "end_secs": 11.390000343322754,
+          "speaker": null,
+          "start_secs": 11.109999656677246,
+          "text": "or"
+        },
+        {
+          "end_secs": 12.100000381469727,
+          "speaker": null,
+          "start_secs": 11.479999542236328,
+          "text": "gals."
+        }
+      ],
+      "text": "Generally speaking, two behaviors can emerge as managers begin to lead their former peers. One end of the spectrum is trying to remain one of the guys, or gals.",
+      "id": "en_us:1667:11554335886429174193.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 29,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 10.86,
+      "backend": "Cpu",
+      "inference_secs": 0.719021821,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/156130586016414879.wav",
+      "segments": [
+        {
+          "end_secs": 1.2699999809265137,
+          "speaker": null,
+          "start_secs": 0.8199999928474426,
+          "text": "Generally"
+        },
+        {
+          "end_secs": 1.7599999904632568,
+          "speaker": null,
+          "start_secs": 1.2699999809265137,
+          "text": "speaking,"
+        },
+        {
+          "end_secs": 1.9500000476837158,
+          "speaker": null,
+          "start_secs": 1.7599999904632568,
+          "text": "two"
+        },
+        {
+          "end_secs": 2.5199999809265137,
+          "speaker": null,
+          "start_secs": 1.9500000476837158,
+          "text": "behaviors"
+        },
+        {
+          "end_secs": 2.6600000858306885,
+          "speaker": null,
+          "start_secs": 2.5199999809265137,
+          "text": "can"
+        },
+        {
+          "end_secs": 3.069999933242798,
+          "speaker": null,
+          "start_secs": 2.6600000858306885,
+          "text": "emerge"
+        },
+        {
+          "end_secs": 3.240000009536743,
+          "speaker": null,
+          "start_secs": 3.069999933242798,
+          "text": "as"
+        },
+        {
+          "end_secs": 3.7699999809265137,
+          "speaker": null,
+          "start_secs": 3.25,
+          "text": "managers"
+        },
+        {
+          "end_secs": 4.139999866485596,
+          "speaker": null,
+          "start_secs": 3.7799999713897705,
+          "text": "begin"
+        },
+        {
+          "end_secs": 4.28000020980835,
+          "speaker": null,
+          "start_secs": 4.139999866485596,
+          "text": "to"
+        },
+        {
+          "end_secs": 4.71999979019165,
+          "speaker": null,
+          "start_secs": 4.28000020980835,
+          "text": "lead"
+        },
+        {
+          "end_secs": 4.840000152587891,
+          "speaker": null,
+          "start_secs": 4.730000019073486,
+          "text": "their"
+        },
+        {
+          "end_secs": 5.230000019073486,
+          "speaker": null,
+          "start_secs": 4.840000152587891,
+          "text": "former"
+        },
+        {
+          "end_secs": 5.739999771118164,
+          "speaker": null,
+          "start_secs": 5.230000019073486,
+          "text": "peers."
+        },
+        {
+          "end_secs": 6.309999942779541,
+          "speaker": null,
+          "start_secs": 6.090000152587891,
+          "text": "One"
+        },
+        {
+          "end_secs": 6.539999961853027,
+          "speaker": null,
+          "start_secs": 6.349999904632568,
+          "text": "end"
+        },
+        {
+          "end_secs": 6.630000114440918,
+          "speaker": null,
+          "start_secs": 6.539999961853027,
+          "text": "of"
+        },
+        {
+          "end_secs": 6.710000038146973,
+          "speaker": null,
+          "start_secs": 6.630000114440918,
+          "text": "the"
+        },
+        {
+          "end_secs": 7.170000076293945,
+          "speaker": null,
+          "start_secs": 6.710000038146973,
+          "text": "spectrum"
+        },
+        {
+          "end_secs": 7.289999961853027,
+          "speaker": null,
+          "start_secs": 7.170000076293945,
+          "text": "is"
+        },
+        {
+          "end_secs": 7.579999923706055,
+          "speaker": null,
+          "start_secs": 7.289999961853027,
+          "text": "trying"
+        },
+        {
+          "end_secs": 7.699999809265137,
+          "speaker": null,
+          "start_secs": 7.579999923706055,
+          "text": "to"
+        },
+        {
+          "end_secs": 8.15999984741211,
+          "speaker": null,
+          "start_secs": 7.699999809265137,
+          "text": "remain"
+        },
+        {
+          "end_secs": 8.359999656677246,
+          "speaker": null,
+          "start_secs": 8.199999809265137,
+          "text": "one"
+        },
+        {
+          "end_secs": 8.460000038146973,
+          "speaker": null,
+          "start_secs": 8.359999656677246,
+          "text": "of"
+        },
+        {
+          "end_secs": 8.539999961853027,
+          "speaker": null,
+          "start_secs": 8.460000038146973,
+          "text": "the"
+        },
+        {
+          "end_secs": 9.069999694824219,
+          "speaker": null,
+          "start_secs": 8.539999961853027,
+          "text": "guys"
+        },
+        {
+          "end_secs": 9.279999732971191,
+          "speaker": null,
+          "start_secs": 9.170000076293945,
+          "text": "or"
+        },
+        {
+          "end_secs": 9.8100004196167,
+          "speaker": null,
+          "start_secs": 9.279999732971191,
+          "text": "gals."
+        }
+      ],
+      "text": "Generally speaking, two behaviors can emerge as managers begin to lead their former peers. One end of the spectrum is trying to remain one of the guys or gals.",
+      "id": "en_us:1667:156130586016414879.wav",
+      "language": "en_us",
+      "errors": 0,
+      "words": 29,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 13.32,
+      "backend": "Cpu",
+      "inference_secs": 0.700463241,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12519810849995407480.wav",
+      "segments": [
+        {
+          "end_secs": 1.0199999809265137,
+          "speaker": null,
+          "start_secs": 0.8899999856948853,
+          "text": "It"
+        },
+        {
+          "end_secs": 1.159999966621399,
+          "speaker": null,
+          "start_secs": 1.0199999809265137,
+          "text": "may"
+        },
+        {
+          "end_secs": 1.6399999856948853,
+          "speaker": null,
+          "start_secs": 1.2200000286102295,
+          "text": "also"
+        },
+        {
+          "end_secs": 1.7999999523162842,
+          "speaker": null,
+          "start_secs": 1.6399999856948853,
+          "text": "be"
+        },
+        {
+          "end_secs": 2.380000114440918,
+          "speaker": null,
+          "start_secs": 1.7999999523162842,
+          "text": "beneficial"
+        },
+        {
+          "end_secs": 2.549999952316284,
+          "speaker": null,
+          "start_secs": 2.380000114440918,
+          "text": "for"
+        },
+        {
+          "end_secs": 2.7899999618530273,
+          "speaker": null,
+          "start_secs": 2.549999952316284,
+          "text": "one"
+        },
+        {
+          "end_secs": 2.890000104904175,
+          "speaker": null,
+          "start_secs": 2.7899999618530273,
+          "text": "to"
+        },
+        {
+          "end_secs": 3.109999895095825,
+          "speaker": null,
+          "start_secs": 2.890000104904175,
+          "text": "buy"
+        },
+        {
+          "end_secs": 3.1700000762939453,
+          "speaker": null,
+          "start_secs": 3.109999895095825,
+          "text": "a"
+        },
+        {
+          "end_secs": 3.890000104904175,
+          "speaker": null,
+          "start_secs": 3.1700000762939453,
+          "text": "wildcard,"
+        },
+        {
+          "end_secs": 4.429999828338623,
+          "speaker": null,
+          "start_secs": 4.25,
+          "text": "which"
+        },
+        {
+          "end_secs": 4.869999885559082,
+          "speaker": null,
+          "start_secs": 4.429999828338623,
+          "text": "provides"
+        },
+        {
+          "end_secs": 5.239999771118164,
+          "speaker": null,
+          "start_secs": 4.920000076293945,
+          "text": "entry"
+        },
+        {
+          "end_secs": 5.380000114440918,
+          "speaker": null,
+          "start_secs": 5.239999771118164,
+          "text": "to"
+        },
+        {
+          "end_secs": 5.849999904632568,
+          "speaker": null,
+          "start_secs": 5.5,
+          "text": "either"
+        },
+        {
+          "end_secs": 6.570000171661377,
+          "speaker": null,
+          "start_secs": 5.849999904632568,
+          "text": "selections"
+        },
+        {
+          "end_secs": 6.730000019073486,
+          "speaker": null,
+          "start_secs": 6.570000171661377,
+          "text": "of"
+        },
+        {
+          "end_secs": 7.090000152587891,
+          "speaker": null,
+          "start_secs": 6.730000019073486,
+          "text": "parks"
+        },
+        {
+          "end_secs": 7.210000038146973,
+          "speaker": null,
+          "start_secs": 7.090000152587891,
+          "text": "in"
+        },
+        {
+          "end_secs": 7.539999961853027,
+          "speaker": null,
+          "start_secs": 7.210000038146973,
+          "text": "South"
+        },
+        {
+          "end_secs": 8.029999732971191,
+          "speaker": null,
+          "start_secs": 7.539999961853027,
+          "text": "Africa"
+        },
+        {
+          "end_secs": 8.239999771118164,
+          "speaker": null,
+          "start_secs": 8.079999923706055,
+          "text": "or"
+        },
+        {
+          "end_secs": 8.84000015258789,
+          "speaker": null,
+          "start_secs": 8.40999984741211,
+          "text": "all"
+        },
+        {
+          "end_secs": 9.050000190734863,
+          "speaker": null,
+          "start_secs": 8.899999618530273,
+          "text": "of"
+        },
+        {
+          "end_secs": 9.140000343322754,
+          "speaker": null,
+          "start_secs": 9.0600004196167,
+          "text": "the"
+        },
+        {
+          "end_secs": 9.470000267028809,
+          "speaker": null,
+          "start_secs": 9.140000343322754,
+          "text": "South"
+        },
+        {
+          "end_secs": 10.0600004196167,
+          "speaker": null,
+          "start_secs": 9.520000457763672,
+          "text": "African"
+        },
+        {
+          "end_secs": 10.510000228881836,
+          "speaker": null,
+          "start_secs": 10.0600004196167,
+          "text": "national"
+        },
+        {
+          "end_secs": 11.140000343322754,
+          "speaker": null,
+          "start_secs": 10.510000228881836,
+          "text": "parks."
+        }
+      ],
+      "text": "It may also be beneficial for one to buy a wildcard, which provides entry to either selections of parks in South Africa or all of the South African national parks.",
+      "id": "en_us:1668:12519810849995407480.wav",
+      "language": "en_us",
+      "errors": 2,
+      "words": 31,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 10.44,
+      "backend": "Cpu",
+      "inference_secs": 0.631296499,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/5198402243598272340.wav",
+      "segments": [
+        {
+          "end_secs": 0.8999999761581421,
+          "speaker": null,
+          "start_secs": 0.7799999713897705,
+          "text": "It"
+        },
+        {
+          "end_secs": 1.0399999618530273,
+          "speaker": null,
+          "start_secs": 0.8999999761581421,
+          "text": "may"
+        },
+        {
+          "end_secs": 1.3200000524520874,
+          "speaker": null,
+          "start_secs": 1.0399999618530273,
+          "text": "also"
+        },
+        {
+          "end_secs": 1.4500000476837158,
+          "speaker": null,
+          "start_secs": 1.3200000524520874,
+          "text": "be"
+        },
+        {
+          "end_secs": 1.9900000095367432,
+          "speaker": null,
+          "start_secs": 1.4500000476837158,
+          "text": "beneficial"
+        },
+        {
+          "end_secs": 2.140000104904175,
+          "speaker": null,
+          "start_secs": 1.9900000095367432,
+          "text": "for"
+        },
+        {
+          "end_secs": 2.3299999237060547,
+          "speaker": null,
+          "start_secs": 2.140000104904175,
+          "text": "one"
+        },
+        {
+          "end_secs": 2.4200000762939453,
+          "speaker": null,
+          "start_secs": 2.3299999237060547,
+          "text": "to"
+        },
+        {
+          "end_secs": 2.6500000953674316,
+          "speaker": null,
+          "start_secs": 2.4200000762939453,
+          "text": "buy"
+        },
+        {
+          "end_secs": 2.7100000381469727,
+          "speaker": null,
+          "start_secs": 2.6500000953674316,
+          "text": "a"
+        },
+        {
+          "end_secs": 3.380000114440918,
+          "speaker": null,
+          "start_secs": 2.7100000381469727,
+          "text": "wildcard,"
+        },
+        {
+          "end_secs": 3.5899999141693115,
+          "speaker": null,
+          "start_secs": 3.380000114440918,
+          "text": "which"
+        },
+        {
+          "end_secs": 3.9800000190734863,
+          "speaker": null,
+          "start_secs": 3.5899999141693115,
+          "text": "provides"
+        },
+        {
+          "end_secs": 4.329999923706055,
+          "speaker": null,
+          "start_secs": 4.019999980926514,
+          "text": "entry"
+        },
+        {
+          "end_secs": 4.449999809265137,
+          "speaker": null,
+          "start_secs": 4.329999923706055,
+          "text": "to"
+        },
+        {
+          "end_secs": 4.690000057220459,
+          "speaker": null,
+          "start_secs": 4.449999809265137,
+          "text": "either"
+        },
+        {
+          "end_secs": 5.230000019073486,
+          "speaker": null,
+          "start_secs": 4.690000057220459,
+          "text": "selections"
+        },
+        {
+          "end_secs": 5.380000114440918,
+          "speaker": null,
+          "start_secs": 5.230000019073486,
+          "text": "of"
+        },
+        {
+          "end_secs": 5.730000019073486,
+          "speaker": null,
+          "start_secs": 5.389999866485596,
+          "text": "parks"
+        },
+        {
+          "end_secs": 5.820000171661377,
+          "speaker": null,
+          "start_secs": 5.730000019073486,
+          "text": "in"
+        },
+        {
+          "end_secs": 6.099999904632568,
+          "speaker": null,
+          "start_secs": 5.820000171661377,
+          "text": "South"
+        },
+        {
+          "end_secs": 6.610000133514404,
+          "speaker": null,
+          "start_secs": 6.099999904632568,
+          "text": "Africa"
+        },
+        {
+          "end_secs": 6.75,
+          "speaker": null,
+          "start_secs": 6.650000095367432,
+          "text": "or"
+        },
+        {
+          "end_secs": 7.019999980926514,
+          "speaker": null,
+          "start_secs": 6.789999961853027,
+          "text": "all"
+        },
+        {
+          "end_secs": 7.130000114440918,
+          "speaker": null,
+          "start_secs": 7.019999980926514,
+          "text": "of"
+        },
+        {
+          "end_secs": 7.21999979019165,
+          "speaker": null,
+          "start_secs": 7.130000114440918,
+          "text": "the"
+        },
+        {
+          "end_secs": 7.630000114440918,
+          "speaker": null,
+          "start_secs": 7.21999979019165,
+          "text": "South"
+        },
+        {
+          "end_secs": 8.119999885559082,
+          "speaker": null,
+          "start_secs": 7.659999847412109,
+          "text": "African"
+        },
+        {
+          "end_secs": 8.520000457763672,
+          "speaker": null,
+          "start_secs": 8.119999885559082,
+          "text": "national"
+        },
+        {
+          "end_secs": 9.069999694824219,
+          "speaker": null,
+          "start_secs": 8.520000457763672,
+          "text": "parks."
+        }
+      ],
+      "text": "It may also be beneficial for one to buy a wildcard, which provides entry to either selections of parks in South Africa or all of the South African national parks.",
+      "id": "en_us:1668:5198402243598272340.wav",
+      "language": "en_us",
+      "errors": 2,
+      "words": 31,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 7.2,
+      "backend": "Cpu",
+      "inference_secs": 0.461717498,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/15618717836108767541.wav",
+      "segments": [
+        {
+          "end_secs": 0.9300000071525574,
+          "speaker": null,
+          "start_secs": 0.6499999761581421,
+          "text": "Police"
+        },
+        {
+          "end_secs": 1.6799999475479126,
+          "speaker": null,
+          "start_secs": 0.9300000071525574,
+          "text": "Superintendent"
+        },
+        {
+          "end_secs": 2.200000047683716,
+          "speaker": null,
+          "start_secs": 1.6799999475479126,
+          "text": "Chandra"
+        },
+        {
+          "end_secs": 2.7799999713897705,
+          "speaker": null,
+          "start_secs": 2.200000047683716,
+          "text": "Shikhar"
+        },
+        {
+          "end_secs": 3.4600000381469727,
+          "speaker": null,
+          "start_secs": 2.7799999713897705,
+          "text": "Solanki"
+        },
+        {
+          "end_secs": 4.0,
+          "speaker": null,
+          "start_secs": 3.7200000286102295,
+          "text": "said"
+        },
+        {
+          "end_secs": 4.150000095367432,
+          "speaker": null,
+          "start_secs": 4.0,
+          "text": "the"
+        },
+        {
+          "end_secs": 4.690000057220459,
+          "speaker": null,
+          "start_secs": 4.25,
+          "text": "accused"
+        },
+        {
+          "end_secs": 5.0,
+          "speaker": null,
+          "start_secs": 4.690000057220459,
+          "text": "appeared"
+        },
+        {
+          "end_secs": 5.110000133514404,
+          "speaker": null,
+          "start_secs": 5.0,
+          "text": "in"
+        },
+        {
+          "end_secs": 5.360000133514404,
+          "speaker": null,
+          "start_secs": 5.110000133514404,
+          "text": "court"
+        },
+        {
+          "end_secs": 5.489999771118164,
+          "speaker": null,
+          "start_secs": 5.360000133514404,
+          "text": "with"
+        },
+        {
+          "end_secs": 5.820000171661377,
+          "speaker": null,
+          "start_secs": 5.489999771118164,
+          "text": "covered"
+        },
+        {
+          "end_secs": 6.400000095367432,
+          "speaker": null,
+          "start_secs": 5.820000171661377,
+          "text": "faces."
+        }
+      ],
+      "text": "Police Superintendent Chandra Shikhar Solanki said the accused appeared in court with covered faces.",
+      "id": "en_us:1669:15618717836108767541.wav",
+      "language": "en_us",
+      "errors": 1,
+      "words": 14,
+      "phase": "warm",
+      "run": 0
+    },
+    {
+      "audio_secs": 9.14,
+      "backend": "Cpu",
+      "inference_secs": 0.704415923,
+      "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/8173060820032255320.wav",
+      "segments": [
+        {
+          "end_secs": 1.0,
+          "speaker": null,
+          "start_secs": 0.6800000071525574,
+          "text": "Police"
+        },
+        {
+          "end_secs": 1.809999942779541,
+          "speaker": null,
+          "start_secs": 1.0,
+          "text": "Superintendent"
+        },
+        {
+          "end_secs": 2.369999885559082,
+          "speaker": null,
+          "start_secs": 1.809999942779541,
+          "text": "Shanra"
+        },
+        {
+          "end_secs": 3.2100000381469727,
+          "speaker": null,
+          "start_secs": 2.369999885559082,
+          "text": "Shankar"
+        },
+        {
+          "end_secs": 4.03000020980835,
+          "speaker": null,
+          "start_secs": 3.2100000381469727,
+          "text": "Solansky"
+        },
+        {
+          "end_secs": 4.769999980926514,
+          "speaker": null,
+          "start_secs": 4.400000095367432,
+          "text": "said"
+        },
+        {
+          "end_secs": 4.880000114440918,
+          "speaker": null,
+          "start_secs": 4.769999980926514,
+          "text": "the"
+        },
+        {
+          "end_secs": 5.349999904632568,
+          "speaker": null,
+          "start_secs": 4.880000114440918,
+          "text": "accused"
+        },
+        {
+          "end_secs": 5.760000228881836,
+          "speaker": null,
+          "start_secs": 5.349999904632568,
+          "text": "appeared"
+        },
+        {
+          "end_secs": 5.929999828338623,
+          "speaker": null,
+          "start_secs": 5.769999980926514,
+          "text": "in"
+        },
+        {
+          "end_secs": 6.289999961853027,
+          "speaker": null,
+          "start_secs": 5.929999828338623,
+          "text": "court"
+        },
+        {
+          "end_secs": 6.46999979019165,
+          "speaker": null,
+          "start_secs": 6.289999961853027,
+          "text": "with"
+        },
+        {
+          "end_secs": 6.889999866485596,
+          "speaker": null,
+          "start_secs": 6.489999771118164,
+          "text": "covered"
+        },
+        {
+          "end_secs": 7.809999942779541,
+          "speaker": null,
+          "start_secs": 7.010000228881836,
+          "text": "faces."
+        }
+      ],
+      "text": "Police Superintendent Shanra Shankar Solansky said the accused appeared in court with covered faces.",
+      "id": "en_us:1669:8173060820032255320.wav",
+      "language": "en_us",
+      "errors": 3,
+      "words": 14,
+      "phase": "warm",
+      "run": 0
+    }
+  ],
+  "schema_version": 2,
+  "fixture_manifest_sha256": "8b890db3b9a182fe19f44da3fadffa5c6d72a3a3f6e6ce37273f0c3092b943d2",
+  "runtime_files": {
+    "/workspace/parakatt/target/linux-runtime/onnxruntime-linux-x64-1.31.0/lib/libonnxruntime.so.1.31.0": "21901b1b02233484b80888c16f4f5473742f796bf5528d5d0c4073dbe9802001"
+  },
+  "requested_backend": "cpu",
+  "model_manifest": {
+    "id": "cohere-transcribe-2.0-nano-int8",
+    "display_name": "Cohere Transcribe 2.0 Nano INT8",
+    "provider_type": "cohere",
+    "repo": "altunenes/parakeet-rs",
+    "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+    "subdirectory": "cohere-transcribe-2.0-nano/",
+    "precision": "int8",
+    "languages": [
+      "ar",
+      "de",
+      "el",
+      "en",
+      "es",
+      "fr",
+      "it",
+      "ja",
+      "ko",
+      "nl",
+      "pl",
+      "pt",
+      "vi",
+      "zh"
+    ],
+    "files": [
+      {
+        "name": "alignment_head.onnx",
+        "size": 73031,
+        "sha256": "da12d5e4d343214c5860d3ef2a5f9ff2e50d4a2929710481f3008e10bc1df807"
+      },
+      {
+        "name": "alignment_head.onnx_data",
+        "size": 53794260,
+        "sha256": "8f1bc199e70849b6cca9fb3d67347461862bb29b186d1f2465c450a3148c5bf4"
+      },
+      {
+        "name": "alignment_tokenizer.json",
+        "size": 1639617,
+        "sha256": "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587"
+      },
+      {
+        "name": "decoder_model_merged_quantized.onnx",
+        "size": 391513,
+        "sha256": "6dc858824f42bb568564b9f235d0bdcccd6eb1ba86de68be03847599a7e26737"
+      },
+      {
+        "name": "decoder_model_merged_quantized.onnx.data",
+        "size": 142659584,
+        "sha256": "41ef98c07d8549598ab5c7cf16699a4673d45f1f0071f8ad0a59cbbb9d1fdab8"
+      },
+      {
+        "name": "encoder_model_quantized.onnx",
+        "size": 3800514,
+        "sha256": "818eae6e5d52019a98c537c68150d796d3b5a725307c52e7a9f2e988a317b654"
+      },
+      {
+        "name": "encoder_model_quantized.onnx.data",
+        "size": 527570944,
+        "sha256": "b2e99e5d39c41d1d6868a8d7cab7f7533538eb72f05e5fd7fe86d12ec02a6272"
+      },
+      {
+        "name": "tokenizer.json",
+        "size": 1816684,
+        "sha256": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5"
+      }
+    ]
+  },
+  "model_files_verified": true,
+  "model_manifest_sha256": "d2db2155ca440415bfe47b1fb5619eaf5502bf2f6354a122a9c8c709ef104753",
+  "cold_runs": 0,
+  "warm_runs": 1,
+  "screening": true,
+  "streaming": false,
+  "cpu_threads": 4,
+  "decoder_threads": null,
+  "profiled": false,
+  "frontend": null,
+  "os_build": "6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026"
+}

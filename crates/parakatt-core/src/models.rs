@@ -195,6 +195,33 @@ mod tests {
         assert!(verify_file(&path, &file).is_err());
     }
     #[test]
+    fn candidate_manifests_are_pinned_and_separate_from_production() {
+        let candidates: Vec<ModelManifest> =
+            serde_json::from_str(include_str!("../model-candidates.json")).unwrap();
+        let mut ids = std::collections::HashSet::new();
+        for candidate in candidates {
+            assert!(ids.insert(candidate.id.clone()));
+            assert!(model_file_set(&candidate.id).is_none());
+            assert_eq!(candidate.revision.len(), 40);
+            assert!(candidate.revision.chars().all(|c| c.is_ascii_hexdigit()));
+            assert!(candidate.languages.iter().any(|lang| lang == "en"));
+            if candidate.provider_type == "parakeet" {
+                assert!(candidate.languages.iter().any(|lang| lang == "sv"));
+            } else if candidate.provider_type == "cohere" {
+                assert!(!candidate.languages.iter().any(|lang| lang == "sv"));
+            }
+            let mut names = std::collections::HashSet::new();
+            for file in candidate.files {
+                assert!(names.insert(file.name.clone()));
+                assert_eq!(file.sha256.len(), 64);
+                assert!(file.sha256.chars().all(|c| c.is_ascii_hexdigit()));
+                assert!(file.size > 0);
+                assert!(!file.name.contains('/'));
+            }
+        }
+    }
+
+    #[test]
     fn manifests_are_complete_and_pinned() {
         for m in manifests() {
             assert_eq!(m.revision.len(), 40);

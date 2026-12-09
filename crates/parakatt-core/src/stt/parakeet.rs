@@ -16,6 +16,13 @@ use crate::{CoreError, TimestampedSegment, TranscriptionResult};
 
 use super::SttProvider;
 
+/// Explicit benchmark choice; individual production releases retain the validated legacy frontend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TdtFrontend {
+    Legacy,
+    Upstream,
+}
+
 pub struct ParakeetProvider {
     model: Mutex<ParakeetTDT>,
     model_id: String,
@@ -23,6 +30,7 @@ pub struct ParakeetProvider {
     accelerated: AtomicBool,
     threads: u32,
     decoder_threads: u32,
+    frontend: TdtFrontend,
 }
 
 /// Local benchmark measurements. Encoder time includes host/device transfers.
@@ -57,6 +65,27 @@ impl ParakeetProvider {
         decoder_threads: u32,
         fallback: bool,
     ) -> Result<Self, CoreError> {
+        Self::load_with_frontend(
+            model_dir,
+            model_id,
+            backend,
+            threads,
+            decoder_threads,
+            fallback,
+            TdtFrontend::Legacy,
+        )
+    }
+
+    /// Compare candidate exports without modifying the production model registry.
+    pub fn load_with_frontend(
+        model_dir: &Path,
+        model_id: &str,
+        backend: SpeechBackend,
+        threads: u32,
+        decoder_threads: u32,
+        fallback: bool,
+        frontend: TdtFrontend,
+    ) -> Result<Self, CoreError> {
         if !model_dir.exists() {
             return Err(CoreError::ModelNotFound(format!(
                 "Model directory not found: {}",
@@ -64,18 +93,24 @@ impl ParakeetProvider {
             )));
         }
 
-        let (model, accelerated) = match Self::create(model_dir, backend, threads, decoder_threads)
-        {
-            Ok(model) => (model, backend == SpeechBackend::WebGpu),
-            Err(error) if backend == SpeechBackend::WebGpu && fallback => {
-                log::warn!("WebGPU initialization failed; using CPU: {error}");
-                (
-                    Self::create(model_dir, SpeechBackend::Cpu, threads, decoder_threads)?,
-                    false,
-                )
-            }
-            Err(error) => return Err(error),
-        };
+        let (model, accelerated) =
+            match Self::create(model_dir, backend, threads, decoder_threads, frontend) {
+                Ok(model) => (model, backend == SpeechBackend::WebGpu),
+                Err(error) if backend == SpeechBackend::WebGpu && fallback => {
+                    log::warn!("WebGPU initialization failed; using CPU: {error}");
+                    (
+                        Self::create(
+                            model_dir,
+                            SpeechBackend::Cpu,
+                            threads,
+                            decoder_threads,
+                            frontend,
+                        )?,
+                        false,
+                    )
+                }
+                Err(error) => return Err(error),
+            };
 
         log::info!("Loaded Parakeet TDT model: {}", model_id);
 
@@ -86,6 +121,7 @@ impl ParakeetProvider {
             accelerated: AtomicBool::new(accelerated),
             threads,
             decoder_threads,
+            frontend,
         })
     }
     fn create(
@@ -93,6 +129,7 @@ impl ParakeetProvider {
         backend: SpeechBackend,
         threads: u32,
         decoder_threads: u32,
+        frontend: TdtFrontend,
     ) -> Result<ParakeetTDT, CoreError> {
         let cpu = super::execution_config(threads)?;
         let encoder = if backend == SpeechBackend::WebGpu {
@@ -119,7 +156,10 @@ impl ParakeetProvider {
             decoder_threads as usize
         });
         ParakeetTDT::from_pretrained_with_joint_config(path, Some(encoder), Some(decoder))
-            .map(|model| model.with_legacy_frontend())
+            .map(|model| match frontend {
+                TdtFrontend::Legacy => model.with_legacy_frontend(),
+                TdtFrontend::Upstream => model,
+            })
             .map_err(|error| CoreError::ModelLoadFailed(error.to_string()))
     }
     pub fn actual_backend(&self) -> SpeechBackend {
@@ -245,6 +285,7 @@ impl ParakeetProvider {
                     SpeechBackend::Cpu,
                     self.threads,
                     self.decoder_threads,
+                    self.frontend,
                 )
             },
         )

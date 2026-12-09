@@ -38,6 +38,48 @@ after a 30-second repeated-audio preview request, ten trials per fixture. Its
 whether contention occurred. It does not run the app's capture, scheduler, UI,
 or LLM pipeline and must not be reported as live capture latency.
 
+## Alternative TDT exports (screening only)
+
+The application-worker candidate pins live in
+[`crates/parakatt-core/model-candidates.json`](../crates/parakatt-core/model-candidates.json).
+The candidate downloader verifies sizes and SHA-256 hashes just as for production
+models, but candidates are not included in the installed-model picker.
+
+Parakeet Ultra is the [Moondream checkpoint](https://huggingface.co/moondream/parakeet-ultra),
+under CC BY 4.0; the pinned ONNX files are the third-party
+[altunenes conversion](https://huggingface.co/altunenes/parakeet-rs/tree/6dc29320cd91b7f89552bd27cf2042faebc65f70/parakeet-ultra).
+The INT8 export is from [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
+Neither candidate changes the production default.
+
+Use the explicit frontend option for reproducible comparisons:
+
+```sh
+python3 scripts/benchmark.py --model /path/to/ultra --model-id parakeet-ultra \
+  --backend cpu --threads 4 --frontend upstream --subset \
+  --cold-runs 0 --warm-runs 1 --output target/performance/ultra-screen
+```
+
+The worker must confirm the selected frontend at readiness. The legacy
+frontend remains the application default; changing it requires its own
+accuracy validation. Native/streaming workers cannot use this flag.
+
+## Cohere Nano screening
+
+[Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+is Apache-2.0 and its pinned [third-party ONNX conversion](https://huggingface.co/altunenes/parakeet-rs/tree/6dc29320cd91b7f89552bd27cf2042faebc65f70/cohere-transcribe-2.0-nano)
+has an INT8 encoder/decoder and optional FP32 alignment head. Swedish is not
+one of its 14 supported languages; do not compare it as a multilingual default.
+The development worker requires an explicit English-only subset.
+
+```sh
+cargo build --locked --release --features benchmark-cohere --example cohere_bench
+python3 scripts/benchmark.py --model /path/to/cohere-nano \
+  --model-id cohere-transcribe-2.0-nano-int8 --backend cpu --threads 4 \
+  --binary target/release/examples/cohere_bench --subset \
+  --fixtures target/fixtures/english-screen.json --cold-runs 0 --warm-runs 1 \
+  --output target/performance/cohere-nano
+```
+
 ## Burn/Metal worker
 
 ```sh

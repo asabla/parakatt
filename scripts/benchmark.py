@@ -71,6 +71,11 @@ def main():
     )
     parser.add_argument("--streaming", action="store_true")
     parser.add_argument(
+        "--frontend",
+        choices=["legacy", "upstream"],
+        help="Require the application offline worker to use this exact audio frontend",
+    )
+    parser.add_argument(
         "--subset",
         action="store_true",
         help="Allow a screening or edge-case fixture subset; never a release acceptance run",
@@ -106,6 +111,8 @@ def main():
         parser.error(
             "Native workers use their runtime thread policy; use --threads 0 without --decoder-threads"
         )
+    if args.frontend and (args.streaming or args.backend not in ("cpu", "webgpu")):
+        parser.error("Frontend selection requires the application offline worker")
     if args.profile and (args.streaming or args.backend not in ("cpu", "webgpu")):
         parser.error("Stage profiling requires the application offline worker")
     if args.binary is None:
@@ -151,6 +158,13 @@ def main():
         if args.model_manifest
         else next(m for m in model_manifests if m["id"] == args.model_id)
     )
+    if provenance["model_manifest"].get("provider_type") == "cohere" and (
+        not args.subset
+        or any(sample["language"] != "en_us" for sample in samples)
+        or args.frontend is not None
+        or args.streaming
+    ):
+        parser.error("Cohere Nano requires an English-only offline screening subset")
     for file in provenance["model_manifest"]["files"]:
         path = args.model / file["name"]
         if path.stat().st_size != file["size"]:
@@ -168,14 +182,16 @@ def main():
     observations, loads = [], []
     # Preserve completed observations even if a later request or worker fails.
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    journal_path = args.output.with_suffix(".observations.jsonl")
+    journal_path = args.output.with_name(args.output.name + ".observations.jsonl")
     journal_path.write_text("")
     worker_args = [str(args.binary), str(args.model), args.backend, str(args.threads)]
-    if args.decoder_threads is not None or args.profile:
+    if args.decoder_threads is not None or args.profile or args.frontend:
         worker_args += [
             str(args.decoder_threads if args.decoder_threads is not None else args.threads)
         ]
-    if args.profile:
+    if args.frontend:
+        worker_args += ["profile" if args.profile else "no-profile", args.frontend, args.model_id]
+    elif args.profile:
         worker_args += ["profile"]
     for run in range(args.cold_runs + 1):
         process = subprocess.Popen(
@@ -192,6 +208,8 @@ def main():
             actual = loads[-1]["backend"].replace("_", "").lower()
             if actual != args.backend:
                 raise RuntimeError(f"Requested {args.backend}, worker loaded {actual}")
+            if args.frontend and loads[-1].get("frontend") != args.frontend:
+                raise RuntimeError("Benchmark worker did not confirm the requested audio frontend")
             iterations = 1 if run < args.cold_runs else args.warm_runs
             for iteration in range(iterations):
                 batch = samples[:1] if run < args.cold_runs else samples
@@ -266,10 +284,11 @@ def main():
         cpu_threads=args.threads,
         decoder_threads=args.decoder_threads,
         profiled=args.profile,
+        frontend=args.frontend or loads[-1].get("frontend"),
         os_build=os_build,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.with_suffix(".json").write_text(json.dumps(report, indent=2))
+    args.output.with_name(args.output.name + ".json").write_text(json.dumps(report, indent=2))
     markdown = (
         "# Speech benchmark\n\n"
         + f"Commit: {report['commit']} (dirty={report['dirty']})\n\nHardware: {report['hardware']}. OS: {report['os']} ({report['os_build']}).\n\nModel: {args.model_id}, revision `{report['model_manifest']['revision']}`. Backend: {loads[-1]['backend']}.\n\nRuntime lock SHA-256: `{report['runtime_lock_sha256']}`. Worker SHA-256: `{report['binary_sha256']}`.\n\n| Language | WER | Median seconds | p95 seconds | Real-time factor |\n|---|---:|---:|---:|---:|\n"
@@ -277,7 +296,7 @@ def main():
     for language, row in summary.items():
         markdown += f"| {language} | {row['wer']:.4f} | {row['median_secs']:.4f} | {row['p95_secs']:.4f} | {row['real_time_factor']:.4f} |\n"
     markdown += "\nCold runs use new processes; the OS file cache is not purged. Peak memory is the worker process maximum RSS, normalized to bytes. Preview compute times exclude audio arrival; audio times report how much audio was available. UI latency requires separate measurements.\n"
-    args.output.with_suffix(".md").write_text(markdown)
+    args.output.with_name(args.output.name + ".md").write_text(markdown)
 
 
 if __name__ == "__main__":
