@@ -1,0 +1,1327 @@
+{
+  "screening": true,
+  "dataset": "google/fleurs",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "fixture_manifest_sha256": "ea62a1f6ad7eea5434be03d3efa1c6a67699a84c5ef6e3adefa888cc2f08c395",
+  "fixtures": [
+    {
+      "language": "en_us",
+      "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/en_us-meeting.wav",
+      "sha256": "b3218dd6c0152dc5fe1b1185e65f29e1de9e56f3df34b94031413e3e883901f3",
+      "sources": [
+        {
+          "id": "en_us:1660:12742373433258665797.wav",
+          "language": "en_us",
+          "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/12742373433258665797.wav",
+          "reference": "romanticism had a large element of cultural determinism drawn from writers such as goethe fichte and schlegel",
+          "sha256": "f17abcd4a9abded45086642ab68174b5447b6e73dcb2c0fcf6a9b1f5e788688c"
+        },
+        {
+          "id": "en_us:1662:10614481583312370701.wav",
+          "language": "en_us",
+          "path": "/workspace/parakatt/target/fixtures/fleurs/en_us/10614481583312370701.wav",
+          "reference": "alloys are basically a mixture of two or more metals don't forget that there are many elements on the periodic table",
+          "sha256": "0f92f2bed63210286148e6947faf7ca90bb635ec7525bcb7f48bdedfe79b425d"
+        }
+      ],
+      "turns": [
+        {
+          "speaker_id": 0,
+          "start_secs": 1.0,
+          "end_secs": 11.68,
+          "text": "romanticism had a large element of cultural determinism drawn from writers such as goethe fichte and schlegel",
+          "source_id": "en_us:1660:12742373433258665797.wav"
+        },
+        {
+          "speaker_id": 1,
+          "start_secs": 12.18,
+          "end_secs": 20.56,
+          "text": "alloys are basically a mixture of two or more metals don't forget that there are many elements on the periodic table",
+          "source_id": "en_us:1662:10614481583312370701.wav"
+        },
+        {
+          "speaker_id": 0,
+          "start_secs": 18.56,
+          "end_secs": 29.24,
+          "text": "romanticism had a large element of cultural determinism drawn from writers such as goethe fichte and schlegel",
+          "source_id": "en_us:1660:12742373433258665797.wav"
+        },
+        {
+          "speaker_id": 1,
+          "start_secs": 29.74,
+          "end_secs": 38.12,
+          "text": "alloys are basically a mixture of two or more metals don't forget that there are many elements on the periodic table",
+          "source_id": "en_us:1662:10614481583312370701.wav"
+        }
+      ],
+      "audio_secs": 38.62
+    },
+    {
+      "language": "sv_se",
+      "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/sv_se-meeting.wav",
+      "sha256": "294a1d2543db1ce1782bbcb86eea2c5c283286f093cb9969c0e56354d9c54a50",
+      "sources": [
+        {
+          "id": "sv_se:1660:11017371815100260878.wav",
+          "language": "sv_se",
+          "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/11017371815100260878.wav",
+          "reference": "romantiken inneh\u00f6ll ett stort element av determinism med ursprung hos f\u00f6rfattare som goethe fichte och schlegel",
+          "sha256": "66c246c41c10a9dfa92fa774483a633691f76f2cfabfbc89ccaaaad9e91e88f5"
+        },
+        {
+          "id": "sv_se:1661:485880107959944598.wav",
+          "language": "sv_se",
+          "path": "/workspace/parakatt/target/fixtures/fleurs/sv_se/485880107959944598.wav",
+          "reference": "han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem",
+          "sha256": "2d6e183cfe45334a35ffe735f9775502c36a1b609267eb9bb32ab8a0b57b05de"
+        }
+      ],
+      "turns": [
+        {
+          "speaker_id": 0,
+          "start_secs": 1.0,
+          "end_secs": 9.46,
+          "text": "romantiken inneh\u00f6ll ett stort element av determinism med ursprung hos f\u00f6rfattare som goethe fichte och schlegel",
+          "source_id": "sv_se:1660:11017371815100260878.wav"
+        },
+        {
+          "speaker_id": 1,
+          "start_secs": 9.96,
+          "end_secs": 20.46,
+          "text": "han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem",
+          "source_id": "sv_se:1661:485880107959944598.wav"
+        },
+        {
+          "speaker_id": 0,
+          "start_secs": 18.46,
+          "end_secs": 26.92,
+          "text": "romantiken inneh\u00f6ll ett stort element av determinism med ursprung hos f\u00f6rfattare som goethe fichte och schlegel",
+          "source_id": "sv_se:1660:11017371815100260878.wav"
+        },
+        {
+          "speaker_id": 1,
+          "start_secs": 27.42,
+          "end_secs": 37.92,
+          "text": "han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 kinas ekonomiska styrka och gav inte n\u00e5gra siffror f\u00f6r dem",
+          "source_id": "sv_se:1661:485880107959944598.wav"
+        }
+      ],
+      "audio_secs": 38.42
+    }
+  ],
+  "models": [
+    {
+      "id": "parakeet-tdt-0.6b-v3",
+      "display_name": "Parakeet TDT 0.6B v3",
+      "provider_type": "parakeet",
+      "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx",
+      "revision": "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce",
+      "subdirectory": "",
+      "precision": "fp32",
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "bg",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "et",
+        "fi",
+        "el",
+        "hu",
+        "it",
+        "lv",
+        "lt",
+        "mt",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "sv",
+        "ru",
+        "uk"
+      ],
+      "files": [
+        {
+          "name": "vocab.txt",
+          "size": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        },
+        {
+          "name": "encoder-model.onnx",
+          "size": 41770866,
+          "sha256": "98a74b21b4cc0017c1e7030319a4a96f4a9506e50f0708f3a516d02a77c96bb1"
+        },
+        {
+          "name": "encoder-model.onnx.data",
+          "size": 2435420160,
+          "sha256": "9a22d372c51455c34f13405da2520baefb7125bd16981397561423ed32d24f36"
+        },
+        {
+          "name": "decoder_joint-model.onnx",
+          "size": 72520893,
+          "sha256": "e978ddf6688527182c10fde2eb4b83068421648985ef23f7a86be732be8706c1"
+        }
+      ]
+    },
+    {
+      "id": "nemotron-3-diarization",
+      "display_name": "Nemotron 3 Diarization",
+      "provider_type": "diarization",
+      "repo": "altunenes/parakeet-rs",
+      "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+      "subdirectory": "nemotron-3-diarization/",
+      "precision": "fp32",
+      "languages": [],
+      "files": [
+        {
+          "name": "nemotron3_diar_v3.onnx",
+          "size": 402167515,
+          "sha256": "c32d6056f1ca52bdd50a74e1e7c66d91e5147bc29f19ffa4c39cbe5452397d15"
+        }
+      ]
+    },
+    {
+      "id": "multitalker-parakeet-ultra",
+      "display_name": "Multitalker Parakeet Ultra",
+      "provider_type": "multitalker",
+      "repo": "altunenes/parakeet-rs",
+      "revision": "6dc29320cd91b7f89552bd27cf2042faebc65f70",
+      "subdirectory": "multitalker-parakeet-ultra/",
+      "precision": "fp32",
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "bg",
+        "hr",
+        "cs",
+        "da",
+        "nl",
+        "et",
+        "fi",
+        "el",
+        "hu",
+        "it",
+        "lv",
+        "lt",
+        "mt",
+        "pl",
+        "pt",
+        "ro",
+        "sk",
+        "sl",
+        "sv",
+        "ru",
+        "uk"
+      ],
+      "files": [
+        {
+          "name": "decoder_joint-model.onnx",
+          "size": 72584074,
+          "sha256": "6b7c1aa9afa87b24c1aaf1f18ce0d25d1d65ef1a31a9b9f4cee9286d79467414"
+        },
+        {
+          "name": "encoder-model.onnx",
+          "size": 3908773,
+          "sha256": "cd8f3a0f07e4863b940bc4f9331116e0bc03cbdd2641cd493b8faccb3dc2adb3"
+        },
+        {
+          "name": "encoder-model.onnx.data",
+          "size": 2505949184,
+          "sha256": "f3eb3e55258411a894411d4720d91168672859386a502f82059cf179e9f0ca2c"
+        },
+        {
+          "name": "vocab.txt",
+          "size": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        }
+      ]
+    }
+  ],
+  "model_files_verified": true,
+  "runtime_sha256": "21901b1b02233484b80888c16f4f5473742f796bf5528d5d0c4073dbe9802001",
+  "runtime_lock_sha256": "e3e0c18f9bc9fb093f18e9ce3a602c7a3a5205db4413fd8eb3796f7599c66784",
+  "hardware": "AMD EPYC 9V74 80-Core Processor (x86_64, 5 available CPUs)",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "os_build": "6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026",
+  "commit": "e9b995c330d1b030cda0062ee6bf29dd4431c122",
+  "dirty": false,
+  "threads": 4,
+  "ffmpeg_version": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "note": "Synthetic clip activity, not manually annotated speech; not production diarization acceptance.",
+  "source_attribution": {
+    "binary_sha256": "bbe6e021e2cb7f76aecfb4fb5f51fa5847876b1efa04eeb7adb141ba7104934a",
+    "load": {
+      "backend": "Cpu",
+      "cpu_threads": 4,
+      "load_secs": 11.967953587,
+      "peak_memory_bytes": 3477958656
+    },
+    "observations": [
+      {
+        "activity": [
+          {
+            "end_secs": 5.64,
+            "speaker_id": 0,
+            "start_secs": 2.11
+          },
+          {
+            "end_secs": 7.86,
+            "speaker_id": 0,
+            "start_secs": 6.0
+          },
+          {
+            "end_secs": 8.71,
+            "speaker_id": 0,
+            "start_secs": 8.16
+          },
+          {
+            "end_secs": 9.64,
+            "speaker_id": 0,
+            "start_secs": 8.96
+          },
+          {
+            "end_secs": 15.63,
+            "speaker_id": 1,
+            "start_secs": 12.98
+          },
+          {
+            "end_secs": 18.76,
+            "speaker_id": 1,
+            "start_secs": 16.01
+          },
+          {
+            "end_secs": 19.55,
+            "speaker_id": 1,
+            "start_secs": 19.07
+          },
+          {
+            "end_secs": 23.2,
+            "speaker_id": 0,
+            "start_secs": 19.84
+          },
+          {
+            "end_secs": 25.41,
+            "speaker_id": 0,
+            "start_secs": 23.57
+          },
+          {
+            "end_secs": 26.28,
+            "speaker_id": 0,
+            "start_secs": 25.71
+          },
+          {
+            "end_secs": 27.2,
+            "speaker_id": 0,
+            "start_secs": 26.52
+          },
+          {
+            "end_secs": 33.19,
+            "speaker_id": 1,
+            "start_secs": 30.55
+          },
+          {
+            "end_secs": 36.31,
+            "speaker_id": 1,
+            "start_secs": 33.57
+          },
+          {
+            "end_secs": 37.08,
+            "speaker_id": 1,
+            "start_secs": 36.65
+          }
+        ],
+        "audio_secs": 38.62,
+        "backend": "Cpu",
+        "diarization_secs": 1.12168512,
+        "inference_secs": 4.566440171,
+        "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/en_us-meeting.wav",
+        "segments": [
+          {
+            "end_secs": 3.119999885559082,
+            "speaker": "Speaker 1",
+            "start_secs": 1.9199999570846558,
+            "text": "Romanticism"
+          },
+          {
+            "end_secs": 3.359999895095825,
+            "speaker": "Speaker 1",
+            "start_secs": 3.119999885559082,
+            "text": "had"
+          },
+          {
+            "end_secs": 3.440000057220459,
+            "speaker": "Speaker 1",
+            "start_secs": 3.359999895095825,
+            "text": "a"
+          },
+          {
+            "end_secs": 3.8399999141693115,
+            "speaker": "Speaker 1",
+            "start_secs": 3.440000057220459,
+            "text": "large"
+          },
+          {
+            "end_secs": 4.159999847412109,
+            "speaker": "Speaker 1",
+            "start_secs": 3.8399999141693115,
+            "text": "element"
+          },
+          {
+            "end_secs": 4.400000095367432,
+            "speaker": "Speaker 1",
+            "start_secs": 4.159999847412109,
+            "text": "of"
+          },
+          {
+            "end_secs": 4.880000114440918,
+            "speaker": "Speaker 1",
+            "start_secs": 4.400000095367432,
+            "text": "cultural"
+          },
+          {
+            "end_secs": 5.760000228881836,
+            "speaker": "Speaker 1",
+            "start_secs": 4.880000114440918,
+            "text": "determinism"
+          },
+          {
+            "end_secs": 6.320000171661377,
+            "speaker": "Speaker 1",
+            "start_secs": 5.920000076293945,
+            "text": "drawn"
+          },
+          {
+            "end_secs": 6.480000019073486,
+            "speaker": "Speaker 1",
+            "start_secs": 6.320000171661377,
+            "text": "from"
+          },
+          {
+            "end_secs": 6.960000038146973,
+            "speaker": "Speaker 1",
+            "start_secs": 6.480000019073486,
+            "text": "writers"
+          },
+          {
+            "end_secs": 7.119999885559082,
+            "speaker": "Speaker 1",
+            "start_secs": 6.960000038146973,
+            "text": "such"
+          },
+          {
+            "end_secs": 7.360000133514404,
+            "speaker": "Speaker 1",
+            "start_secs": 7.119999885559082,
+            "text": "as"
+          },
+          {
+            "end_secs": 7.840000152587891,
+            "speaker": "Speaker 1",
+            "start_secs": 7.360000133514404,
+            "text": "Goth"
+          },
+          {
+            "end_secs": 8.15999984741211,
+            "speaker": "Unknown speaker",
+            "start_secs": 7.920000076293945,
+            "text": ","
+          },
+          {
+            "end_secs": 8.720000267028809,
+            "speaker": "Speaker 1",
+            "start_secs": 8.15999984741211,
+            "text": "Fischt"
+          },
+          {
+            "end_secs": 8.880000114440918,
+            "speaker": "Unknown speaker",
+            "start_secs": 8.800000190734863,
+            "text": ","
+          },
+          {
+            "end_secs": 9.039999961853027,
+            "speaker": "Speaker 1",
+            "start_secs": 8.880000114440918,
+            "text": "and"
+          },
+          {
+            "end_secs": 9.760000228881836,
+            "speaker": "Speaker 1",
+            "start_secs": 9.039999961853027,
+            "text": "Schlegel"
+          },
+          {
+            "end_secs": 10.399999618530273,
+            "speaker": "Unknown speaker",
+            "start_secs": 10.079999923706055,
+            "text": "."
+          },
+          {
+            "end_secs": 13.4399995803833,
+            "speaker": "Speaker 2",
+            "start_secs": 12.800000190734863,
+            "text": "Alloys"
+          },
+          {
+            "end_secs": 13.600000381469727,
+            "speaker": "Speaker 2",
+            "start_secs": 13.4399995803833,
+            "text": "are"
+          },
+          {
+            "end_secs": 14.0,
+            "speaker": "Speaker 2",
+            "start_secs": 13.600000381469727,
+            "text": "basically"
+          },
+          {
+            "end_secs": 14.079999923706055,
+            "speaker": "Speaker 2",
+            "start_secs": 14.0,
+            "text": "a"
+          },
+          {
+            "end_secs": 14.399999618530273,
+            "speaker": "Speaker 2",
+            "start_secs": 14.079999923706055,
+            "text": "mixture"
+          },
+          {
+            "end_secs": 14.5600004196167,
+            "speaker": "Speaker 2",
+            "start_secs": 14.399999618530273,
+            "text": "of"
+          },
+          {
+            "end_secs": 14.720000267028809,
+            "speaker": "Speaker 2",
+            "start_secs": 14.5600004196167,
+            "text": "two"
+          },
+          {
+            "end_secs": 14.960000038146973,
+            "speaker": "Speaker 2",
+            "start_secs": 14.720000267028809,
+            "text": "or"
+          },
+          {
+            "end_secs": 15.199999809265137,
+            "speaker": "Speaker 2",
+            "start_secs": 14.960000038146973,
+            "text": "more"
+          },
+          {
+            "end_secs": 15.680000305175781,
+            "speaker": "Speaker 2",
+            "start_secs": 15.199999809265137,
+            "text": "metals"
+          },
+          {
+            "end_secs": 15.84000015258789,
+            "speaker": "Unknown speaker",
+            "start_secs": 15.680000305175781,
+            "text": "."
+          },
+          {
+            "end_secs": 16.15999984741211,
+            "speaker": "Unknown speaker",
+            "start_secs": 15.84000015258789,
+            "text": "Don't"
+          },
+          {
+            "end_secs": 16.479999542236328,
+            "speaker": "Speaker 2",
+            "start_secs": 16.15999984741211,
+            "text": "forget"
+          },
+          {
+            "end_secs": 16.799999237060547,
+            "speaker": "Speaker 2",
+            "start_secs": 16.559999465942383,
+            "text": "there"
+          },
+          {
+            "end_secs": 16.959999084472656,
+            "speaker": "Speaker 2",
+            "start_secs": 16.799999237060547,
+            "text": "are"
+          },
+          {
+            "end_secs": 17.280000686645508,
+            "speaker": "Speaker 2",
+            "start_secs": 16.959999084472656,
+            "text": "many"
+          },
+          {
+            "end_secs": 17.68000030517578,
+            "speaker": "Speaker 2",
+            "start_secs": 17.280000686645508,
+            "text": "elements"
+          },
+          {
+            "end_secs": 17.84000015258789,
+            "speaker": "Speaker 2",
+            "start_secs": 17.68000030517578,
+            "text": "on"
+          },
+          {
+            "end_secs": 18.0,
+            "speaker": "Speaker 2",
+            "start_secs": 17.84000015258789,
+            "text": "the"
+          },
+          {
+            "end_secs": 18.559999465942383,
+            "speaker": "Speaker 2",
+            "start_secs": 18.0,
+            "text": "PRI"
+          },
+          {
+            "end_secs": 19.360000610351562,
+            "speaker": "Speaker 2",
+            "start_secs": 19.040000915527344,
+            "text": "table"
+          },
+          {
+            "end_secs": 19.84000015258789,
+            "speaker": "Unknown speaker",
+            "start_secs": 19.520000457763672,
+            "text": "."
+          },
+          {
+            "end_secs": 31.039999961853027,
+            "speaker": "Speaker 2",
+            "start_secs": 30.240000009536743,
+            "text": "Alloys"
+          },
+          {
+            "end_secs": 31.119999885559082,
+            "speaker": "Speaker 2",
+            "start_secs": 31.039999961853027,
+            "text": "are"
+          },
+          {
+            "end_secs": 31.519999980926514,
+            "speaker": "Speaker 2",
+            "start_secs": 31.119999885559082,
+            "text": "basically"
+          },
+          {
+            "end_secs": 31.680000066757202,
+            "speaker": "Speaker 2",
+            "start_secs": 31.519999980926514,
+            "text": "a"
+          },
+          {
+            "end_secs": 32.0,
+            "speaker": "Speaker 2",
+            "start_secs": 31.680000066757202,
+            "text": "mixture"
+          },
+          {
+            "end_secs": 32.079999923706055,
+            "speaker": "Speaker 2",
+            "start_secs": 32.0,
+            "text": "of"
+          },
+          {
+            "end_secs": 32.15999984741211,
+            "speaker": "Speaker 2",
+            "start_secs": 32.079999923706055,
+            "text": "two"
+          },
+          {
+            "end_secs": 32.55999994277954,
+            "speaker": "Speaker 2",
+            "start_secs": 32.32000017166138,
+            "text": "or"
+          },
+          {
+            "end_secs": 32.80000019073486,
+            "speaker": "Speaker 2",
+            "start_secs": 32.55999994277954,
+            "text": "more"
+          },
+          {
+            "end_secs": 33.28000020980835,
+            "speaker": "Speaker 2",
+            "start_secs": 32.80000019073486,
+            "text": "metals"
+          },
+          {
+            "end_secs": 33.44000005722046,
+            "speaker": "Unknown speaker",
+            "start_secs": 33.28000020980835,
+            "text": "."
+          },
+          {
+            "end_secs": 33.760000228881836,
+            "speaker": "Speaker 2",
+            "start_secs": 33.44000005722046,
+            "text": "Don't"
+          },
+          {
+            "end_secs": 34.15999984741211,
+            "speaker": "Speaker 2",
+            "start_secs": 33.760000228881836,
+            "text": "forget"
+          },
+          {
+            "end_secs": 34.32000017166138,
+            "speaker": "Speaker 2",
+            "start_secs": 34.15999984741211,
+            "text": "there"
+          },
+          {
+            "end_secs": 34.480000019073486,
+            "speaker": "Speaker 2",
+            "start_secs": 34.32000017166138,
+            "text": "are"
+          },
+          {
+            "end_secs": 34.80000019073486,
+            "speaker": "Speaker 2",
+            "start_secs": 34.480000019073486,
+            "text": "many"
+          },
+          {
+            "end_secs": 35.28000020980835,
+            "speaker": "Speaker 2",
+            "start_secs": 34.80000019073486,
+            "text": "elements"
+          },
+          {
+            "end_secs": 35.44000005722046,
+            "speaker": "Speaker 2",
+            "start_secs": 35.28000020980835,
+            "text": "on"
+          },
+          {
+            "end_secs": 35.67999982833862,
+            "speaker": "Speaker 2",
+            "start_secs": 35.44000005722046,
+            "text": "the"
+          },
+          {
+            "end_secs": 36.079999923706055,
+            "speaker": "Speaker 2",
+            "start_secs": 35.67999982833862,
+            "text": "PR"
+          },
+          {
+            "end_secs": 37.11999988555908,
+            "speaker": "Speaker 2",
+            "start_secs": 36.5600004196167,
+            "text": "table"
+          },
+          {
+            "end_secs": 37.760000228881836,
+            "speaker": "Unknown speaker",
+            "start_secs": 37.4399995803833,
+            "text": "."
+          }
+        ],
+        "language": "en_us",
+        "invalid_timed_segments": 0,
+        "speaker_word_errors": {
+          "errors": 25,
+          "words": 76,
+          "cpwer": 0.32894736842105265
+        },
+        "diarization": {
+          "reference_speaker_frames": 3812,
+          "missed_speaker_frames": 1336,
+          "false_alarm_speaker_frames": 0,
+          "confusion_speaker_frames": 0,
+          "clip_activity_error_rate": 0.35047219307450156,
+          "reference_overlap_frames": 200,
+          "detected_overlap_frames": 0,
+          "overlap_recall": 0.0
+        }
+      },
+      {
+        "activity": [
+          {
+            "end_secs": 4.4,
+            "speaker_id": 0,
+            "start_secs": 1.34
+          },
+          {
+            "end_secs": 8.59,
+            "speaker_id": 0,
+            "start_secs": 4.75
+          },
+          {
+            "end_secs": 16.38,
+            "speaker_id": 1,
+            "start_secs": 11.1
+          },
+          {
+            "end_secs": 19.33,
+            "speaker_id": 1,
+            "start_secs": 17.05
+          },
+          {
+            "end_secs": 21.86,
+            "speaker_id": 0,
+            "start_secs": 18.8
+          },
+          {
+            "end_secs": 26.05,
+            "speaker_id": 0,
+            "start_secs": 22.21
+          },
+          {
+            "end_secs": 30.0,
+            "speaker_id": 1,
+            "start_secs": 28.56
+          },
+          {
+            "end_secs": 33.86,
+            "speaker_id": 1,
+            "start_secs": 30.0
+          },
+          {
+            "end_secs": 36.8,
+            "speaker_id": 1,
+            "start_secs": 34.51
+          }
+        ],
+        "audio_secs": 38.42,
+        "backend": "Cpu",
+        "diarization_secs": 1.015521946,
+        "inference_secs": 4.143162865,
+        "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/sv_se-meeting.wav",
+        "segments": [
+          {
+            "end_secs": 2.0799999237060547,
+            "speaker": "Speaker 1",
+            "start_secs": 0.9599999785423279,
+            "text": "Romantiken"
+          },
+          {
+            "end_secs": 2.559999942779541,
+            "speaker": "Speaker 1",
+            "start_secs": 2.0799999237060547,
+            "text": "inneh\u00e5ller"
+          },
+          {
+            "end_secs": 3.119999885559082,
+            "speaker": "Speaker 1",
+            "start_secs": 2.7200000286102295,
+            "text": "stort"
+          },
+          {
+            "end_secs": 3.440000057220459,
+            "speaker": "Speaker 1",
+            "start_secs": 3.119999885559082,
+            "text": "element"
+          },
+          {
+            "end_secs": 3.759999990463257,
+            "speaker": "Speaker 1",
+            "start_secs": 3.5199999809265137,
+            "text": "av"
+          },
+          {
+            "end_secs": 4.559999942779541,
+            "speaker": "Speaker 1",
+            "start_secs": 3.759999990463257,
+            "text": "detminism"
+          },
+          {
+            "end_secs": 4.960000038146973,
+            "speaker": "Speaker 1",
+            "start_secs": 4.71999979019165,
+            "text": "med"
+          },
+          {
+            "end_secs": 6.400000095367432,
+            "speaker": "Speaker 1",
+            "start_secs": 4.960000038146973,
+            "text": "ursprungsf\u00f6rfattare"
+          },
+          {
+            "end_secs": 6.639999866485596,
+            "speaker": "Speaker 1",
+            "start_secs": 6.400000095367432,
+            "text": "som"
+          },
+          {
+            "end_secs": 7.119999885559082,
+            "speaker": "Speaker 1",
+            "start_secs": 6.639999866485596,
+            "text": "g\u00e5ter"
+          },
+          {
+            "end_secs": 7.679999828338623,
+            "speaker": "Speaker 1",
+            "start_secs": 7.28000020980835,
+            "text": "fiste"
+          },
+          {
+            "end_secs": 8.15999984741211,
+            "speaker": "Speaker 1",
+            "start_secs": 7.920000076293945,
+            "text": "och"
+          },
+          {
+            "end_secs": 8.960000038146973,
+            "speaker": "Speaker 1",
+            "start_secs": 8.15999984741211,
+            "text": "slegel"
+          },
+          {
+            "end_secs": 9.279999732971191,
+            "speaker": "Unknown speaker",
+            "start_secs": 8.960000038146973,
+            "text": "."
+          },
+          {
+            "end_secs": 11.199999809265137,
+            "speaker": "Unknown speaker",
+            "start_secs": 10.880000114440918,
+            "text": "Han"
+          },
+          {
+            "end_secs": 11.4399995803833,
+            "speaker": "Speaker 2",
+            "start_secs": 11.199999809265137,
+            "text": "sa"
+          },
+          {
+            "end_secs": 11.920000076293945,
+            "speaker": "Speaker 2",
+            "start_secs": 11.680000305175781,
+            "text": "att"
+          },
+          {
+            "end_secs": 13.199999809265137,
+            "speaker": "Speaker 2",
+            "start_secs": 11.920000076293945,
+            "text": "nedsk\u00e4rningarna"
+          },
+          {
+            "end_secs": 13.680000305175781,
+            "speaker": "Speaker 2",
+            "start_secs": 13.359999656677246,
+            "text": "skulle"
+          },
+          {
+            "end_secs": 14.239999771118164,
+            "speaker": "Speaker 2",
+            "start_secs": 13.680000305175781,
+            "text": "baseras"
+          },
+          {
+            "end_secs": 14.399999618530273,
+            "speaker": "Speaker 2",
+            "start_secs": 14.239999771118164,
+            "text": "p\u00e5"
+          },
+          {
+            "end_secs": 14.880000114440918,
+            "speaker": "Speaker 2",
+            "start_secs": 14.399999618530273,
+            "text": "Kina"
+          },
+          {
+            "end_secs": 16.0,
+            "speaker": "Speaker 2",
+            "start_secs": 15.119999885559082,
+            "text": "ekonomiska"
+          },
+          {
+            "end_secs": 16.719999313354492,
+            "speaker": "Speaker 2",
+            "start_secs": 16.0,
+            "text": "styrka"
+          },
+          {
+            "end_secs": 16.959999084472656,
+            "speaker": "Unknown speaker",
+            "start_secs": 16.719999313354492,
+            "text": "."
+          },
+          {
+            "end_secs": 17.1200008392334,
+            "speaker": "Unknown speaker",
+            "start_secs": 16.959999084472656,
+            "text": "Och"
+          },
+          {
+            "end_secs": 17.600000381469727,
+            "speaker": "Speaker 2",
+            "start_secs": 17.1200008392334,
+            "text": "gav"
+          },
+          {
+            "end_secs": 17.920000076293945,
+            "speaker": "Speaker 2",
+            "start_secs": 17.600000381469727,
+            "text": "inte"
+          },
+          {
+            "end_secs": 18.239999771118164,
+            "speaker": "Speaker 2",
+            "start_secs": 17.920000076293945,
+            "text": "n\u00e5gra"
+          },
+          {
+            "end_secs": 18.559999465942383,
+            "speaker": "Speaker 2",
+            "start_secs": 18.239999771118164,
+            "text": "syffror"
+          },
+          {
+            "end_secs": 18.719999313354492,
+            "speaker": "Speaker 2",
+            "start_secs": 18.639999389648438,
+            "text": "fr\u00e5n"
+          },
+          {
+            "end_secs": 18.8799991607666,
+            "speaker": "Overlapping speech",
+            "start_secs": 18.799999237060547,
+            "text": "."
+          },
+          {
+            "end_secs": 19.68000030517578,
+            "speaker": "Overlapping speech",
+            "start_secs": 19.1200008392334,
+            "text": "Romantiken"
+          },
+          {
+            "end_secs": 20.15999984741211,
+            "speaker": "Speaker 1",
+            "start_secs": 19.68000030517578,
+            "text": "inneh\u00e5ller"
+          },
+          {
+            "end_secs": 20.559999465942383,
+            "speaker": "Speaker 1",
+            "start_secs": 20.239999771118164,
+            "text": "stort"
+          },
+          {
+            "end_secs": 20.8799991607666,
+            "speaker": "Speaker 1",
+            "start_secs": 20.559999465942383,
+            "text": "element"
+          },
+          {
+            "end_secs": 21.200000762939453,
+            "speaker": "Speaker 1",
+            "start_secs": 21.040000915527344,
+            "text": "av"
+          },
+          {
+            "end_secs": 22.0,
+            "speaker": "Speaker 1",
+            "start_secs": 21.200000762939453,
+            "text": "determinism"
+          },
+          {
+            "end_secs": 22.399999618530273,
+            "speaker": "Speaker 1",
+            "start_secs": 22.15999984741211,
+            "text": "med"
+          },
+          {
+            "end_secs": 23.84000015258789,
+            "speaker": "Speaker 1",
+            "start_secs": 22.399999618530273,
+            "text": "ursprungsf\u00f6rfattare"
+          },
+          {
+            "end_secs": 24.079999923706055,
+            "speaker": "Speaker 1",
+            "start_secs": 23.84000015258789,
+            "text": "som"
+          },
+          {
+            "end_secs": 24.239999771118164,
+            "speaker": "Speaker 1",
+            "start_secs": 24.079999923706055,
+            "text": "g\u00e5r"
+          },
+          {
+            "end_secs": 24.559999465942383,
+            "speaker": "Speaker 1",
+            "start_secs": 24.399999618530273,
+            "text": "till"
+          },
+          {
+            "end_secs": 25.1200008392334,
+            "speaker": "Speaker 1",
+            "start_secs": 24.719999313354492,
+            "text": "fiske"
+          },
+          {
+            "end_secs": 25.600000381469727,
+            "speaker": "Speaker 1",
+            "start_secs": 25.360000610351562,
+            "text": "och"
+          },
+          {
+            "end_secs": 26.479999542236328,
+            "speaker": "Speaker 1",
+            "start_secs": 25.600000381469727,
+            "text": "slegel"
+          },
+          {
+            "end_secs": 26.799999237060547,
+            "speaker": "Unknown speaker",
+            "start_secs": 26.479999542236328,
+            "text": "."
+          },
+          {
+            "end_secs": 28.639999389648438,
+            "speaker": "Unknown speaker",
+            "start_secs": 28.31999969482422,
+            "text": "Han"
+          },
+          {
+            "end_secs": 28.8799991607666,
+            "speaker": "Speaker 2",
+            "start_secs": 28.639999389648438,
+            "text": "sa"
+          },
+          {
+            "end_secs": 29.200000762939453,
+            "speaker": "Speaker 2",
+            "start_secs": 29.040000915527344,
+            "text": "att"
+          },
+          {
+            "end_secs": 29.920000076293945,
+            "speaker": "Speaker 2",
+            "start_secs": 29.200000762939453,
+            "text": "nedsk\u00e4rning"
+          },
+          {
+            "end_secs": 30.0,
+            "speaker": "Speaker 2",
+            "start_secs": 29.920000076293945,
+            "text": "."
+          },
+          {
+            "end_secs": 30.640000104904175,
+            "speaker": "Speaker 2",
+            "start_secs": 29.360000014305115,
+            "text": "nedsk\u00e4rningarna"
+          },
+          {
+            "end_secs": 31.119999885559082,
+            "speaker": "Speaker 2",
+            "start_secs": 30.799999952316284,
+            "text": "skulle"
+          },
+          {
+            "end_secs": 31.759999990463257,
+            "speaker": "Speaker 2",
+            "start_secs": 31.119999885559082,
+            "text": "baseras"
+          },
+          {
+            "end_secs": 31.920000076293945,
+            "speaker": "Speaker 2",
+            "start_secs": 31.759999990463257,
+            "text": "p\u00e5"
+          },
+          {
+            "end_secs": 32.32000017166138,
+            "speaker": "Speaker 2",
+            "start_secs": 31.920000076293945,
+            "text": "Kinas"
+          },
+          {
+            "end_secs": 33.44000005722046,
+            "speaker": "Speaker 2",
+            "start_secs": 32.55999994277954,
+            "text": "ekonomiska"
+          },
+          {
+            "end_secs": 34.15999984741211,
+            "speaker": "Speaker 2",
+            "start_secs": 33.44000005722046,
+            "text": "styrka"
+          },
+          {
+            "end_secs": 34.40000009536743,
+            "speaker": "Unknown speaker",
+            "start_secs": 34.15999984741211,
+            "text": ","
+          },
+          {
+            "end_secs": 34.639999866485596,
+            "speaker": "Speaker 2",
+            "start_secs": 34.40000009536743,
+            "text": "och"
+          },
+          {
+            "end_secs": 35.11999988555908,
+            "speaker": "Speaker 2",
+            "start_secs": 34.639999866485596,
+            "text": "gav"
+          },
+          {
+            "end_secs": 35.44000005722046,
+            "speaker": "Speaker 2",
+            "start_secs": 35.11999988555908,
+            "text": "inte"
+          },
+          {
+            "end_secs": 35.760000228881836,
+            "speaker": "Speaker 2",
+            "start_secs": 35.44000005722046,
+            "text": "n\u00e5gra"
+          },
+          {
+            "end_secs": 36.39999961853027,
+            "speaker": "Speaker 2",
+            "start_secs": 35.760000228881836,
+            "text": "siffror"
+          },
+          {
+            "end_secs": 36.72000026702881,
+            "speaker": "Speaker 2",
+            "start_secs": 36.39999961853027,
+            "text": "f\u00f6r"
+          },
+          {
+            "end_secs": 36.96000003814697,
+            "speaker": "Unknown speaker",
+            "start_secs": 36.72000026702881,
+            "text": "dem"
+          },
+          {
+            "end_secs": 37.60000038146973,
+            "speaker": "Unknown speaker",
+            "start_secs": 37.27999973297119,
+            "text": "."
+          }
+        ],
+        "language": "sv_se",
+        "invalid_timed_segments": 0,
+        "speaker_word_errors": {
+          "errors": 33,
+          "words": 66,
+          "cpwer": 0.5
+        },
+        "diarization": {
+          "reference_speaker_frames": 3792,
+          "missed_speaker_frames": 897,
+          "false_alarm_speaker_frames": 0,
+          "confusion_speaker_frames": 0,
+          "clip_activity_error_rate": 0.23655063291139242,
+          "reference_overlap_frames": 200,
+          "detected_overlap_frames": 53,
+          "overlap_recall": 0.265
+        }
+      }
+    ]
+  },
+  "multitalker": {
+    "binary_sha256": "b97ff07b65665002366b673b7a179f408425f09eb1aa142193ebf7d356d21903",
+    "load": {
+      "backend": "Cpu",
+      "cpu_threads": 4,
+      "load_secs": 8.275700634,
+      "peak_memory_bytes": 4044148736
+    },
+    "observations": [
+      {
+        "audio_secs": 38.62,
+        "backend": "Cpu",
+        "inference_secs": 8.158249415,
+        "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/en_us-meeting.wav",
+        "segments": [
+          {
+            "end_secs": 9.760000228881836,
+            "speaker": "Speaker 1",
+            "start_secs": 1.9199999570846558,
+            "text": "Romanticism had a large element of cultural determinism drawn from writers such as Goth, Fischt and Schlegel."
+          },
+          {
+            "end_secs": 19.600000381469727,
+            "speaker": "Speaker 2",
+            "start_secs": 12.720000267028809,
+            "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the periodic table."
+          },
+          {
+            "end_secs": 27.360000610351562,
+            "speaker": "Speaker 1",
+            "start_secs": 20.15999984741211,
+            "text": "Marxism had a large element of cultural determinism drawn from writers such as Goth, Fischt and Schlegel."
+          },
+          {
+            "end_secs": 37.52000045776367,
+            "speaker": "Speaker 2",
+            "start_secs": 30.31999969482422,
+            "text": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the pipeline."
+          }
+        ],
+        "language": "en_us",
+        "invalid_timed_segments": 0,
+        "speaker_word_errors": {
+          "errors": 9,
+          "words": 76,
+          "cpwer": 0.11842105263157894
+        }
+      },
+      {
+        "audio_secs": 38.42,
+        "backend": "Cpu",
+        "inference_secs": 7.169612346,
+        "path": "/workspace/parakatt-toolchain/benchmark-results/meeting-fixtures/sv_se-meeting.wav",
+        "segments": [
+          {
+            "end_secs": 8.880000114440918,
+            "speaker": "Speaker 1",
+            "start_secs": 0.9599999785423279,
+            "text": "Romantiken inneh\u00e5ller ett stort element av determinism med ursprung hos f\u00f6rfattare som g\u00e5et, fischte och schlegel."
+          },
+          {
+            "end_secs": 19.440000534057617,
+            "speaker": "Speaker 2",
+            "start_secs": 10.880000114440918,
+            "text": "Han sa att nedsk\u00e4rningarna skulle baseras p\u00e5 Kina ekonomiska styrka, och gav inte n\u00e5gra siffror f\u00f6r idag."
+          },
+          {
+            "end_secs": 21.68000030517578,
+            "speaker": "Speaker 1",
+            "start_secs": 20.079999923706055,
+            "text": "ett stort element av determinism."
+          },
+          {
+            "end_secs": 26.279998779296875,
+            "speaker": "Speaker 1",
+            "start_secs": 22.03999900817871,
+            "text": "med ursprungning hos f\u00f6rfattare som g\u00e5te, fischte och sleg."
+          },
+          {
+            "end_secs": 37.0,
+            "speaker": "Speaker 2",
+            "start_secs": 28.279998779296875,
+            "text": "Han s\u00e5g att nedsk\u00e4rningarna skulle baseras p\u00e5 Kina ekonomiska styrka, och gav inte n\u00e5gra siffror f\u00f6r dem."
+          }
+        ],
+        "language": "sv_se",
+        "invalid_timed_segments": 0,
+        "speaker_word_errors": {
+          "errors": 13,
+          "words": 66,
+          "cpwer": 0.19696969696969696
+        }
+      }
+    ]
+  }
+}
