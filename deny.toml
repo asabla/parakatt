@@ -27,6 +27,13 @@ name = "libfuzzer-sys"
 version = "=0.4.13"
 allow = ["NCSA"]
 
+# UniFFI 0.33's binding parser uses target-lexicon for target triples.
+# The LLVM exception is permissive; keep the allowance scoped to this pinned dependency.
+[[licenses.exceptions]]
+name = "target-lexicon"
+version = "=0.13.6"
+allow = ["Apache-2.0 WITH LLVM-exception"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
