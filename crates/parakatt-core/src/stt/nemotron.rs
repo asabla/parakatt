@@ -41,17 +41,9 @@ impl NemotronProvider {
                 )));
             }
         }
-        let handle = NemotronHandle::from_pretrained(
-            directory,
-            Some(
-                parakeet_rs::ExecutionConfig::default().with_intra_threads(if threads == 0 {
-                    4
-                } else {
-                    threads as usize
-                }),
-            ),
-        )
-        .map_err(|e| CoreError::ModelLoadFailed(e.to_string()))?;
+        let handle =
+            NemotronHandle::from_pretrained(directory, Some(super::execution_config(threads)?))
+                .map_err(|e| CoreError::ModelLoadFailed(e.to_string()))?;
         if language == SpeechLanguage::Swedish && handle.mode() == NemotronMode::EnglishOnly {
             return Err(CoreError::ConfigError(
                 "Swedish preview requires the multilingual Nemotron model".into(),

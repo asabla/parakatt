@@ -14,6 +14,7 @@
 use crate::decoder::{TimedToken, TranscriptionResult};
 use crate::error::{Error, Result};
 use crate::execution::ModelConfig as ExecutionConfig;
+use crate::hotwords::Hotwords;
 use crate::model_multitalker::{MultitalkerEncoderCache, MultitalkerModel};
 use crate::nemotron::SentencePieceVocab;
 use crate::sortformer::{Sortformer, NUM_SPEAKERS};
@@ -70,6 +71,8 @@ struct SpeakerInstance {
     /// Each entry is (token_id, absolute_encoder_frame).
     accumulated_tokens: Vec<(usize, usize)>,
     speaker_id: usize,
+    /// Where this speaker is in the hotword phrases.
+    hotword_state: usize,
 }
 
 impl SpeakerInstance {
@@ -86,6 +89,7 @@ impl SpeakerInstance {
             last_token: BLANK_ID as i32,
             accumulated_tokens: Vec::new(),
             speaker_id,
+            hotword_state: 0,
         }
     }
 }
@@ -206,6 +210,8 @@ pub struct MultitalkerASR {
     audio_buffer: Vec<f32>,
     audio_processed: usize,
     chunk_idx: usize,
+    /// The hotwords and their alpha, see [`MultitalkerASR::set_hotwords`].
+    hotwords: Option<(Hotwords, f32)>,
 }
 
 impl MultitalkerASR {
@@ -244,7 +250,24 @@ impl MultitalkerASR {
             audio_buffer: Vec::new(),
             audio_processed: 0,
             chunk_idx: 0,
+            hotwords: None,
         })
+    }
+
+    /// Words or phrases the model should prefer, like names. Casing doesn't matter. `alpha`
+    /// sets how strong the boost is, and an empty list turns it off. Applies from the next
+    /// chunk, for every speaker.
+    ///
+    /// A good start is `alpha` 1.5 for up to about 100 phrases and 1.0 for about 1000.
+    /// Above 2, normal words start to get replaced by phrases.
+    ///
+    /// The boost only changes which token is written. It doesn't change when the model
+    /// writes one.
+    pub fn set_hotwords(&mut self, phrases: &[&str], alpha: f32) {
+        self.hotwords = Hotwords::from_phrases(phrases, &self.vocab).map(|h| (h, alpha));
+        for speaker in &mut self.speakers {
+            speaker.hotword_state = 0;
+        }
     }
 
     /// Reset all state for a new utterance.
@@ -384,8 +407,12 @@ impl MultitalkerASR {
         // For each active speaker, run encoder with speaker-specific masks
         for &spk_id in &active_speakers {
             // Derive spk_targets and bg_spk_targets from raw predictions
-            let (spk_targets, bg_spk_targets) =
-                self.derive_speaker_targets(diar_preds, spk_id, chunk_length)?;
+            let (spk_targets, bg_spk_targets) = derive_speaker_targets(
+                diar_preds,
+                spk_id,
+                chunk_length,
+                self.config.latency_mode.encoded_frames(),
+            )?;
 
             let spk_idx = self
                 .speakers
@@ -500,55 +527,6 @@ impl MultitalkerASR {
         Ok(self.get_transcripts())
     }
 
-    /// Derive per-speaker target masks from raw Sortformer predictions.
-    ///
-    /// For the target speaker k:
-    /// - `spk_targets[t] = raw_preds[t, k]`
-    /// - `bg_spk_targets[t] = max(raw_preds[t, j]) for j != k`
-    ///
-    /// The masks are resized/interpolated to match the encoder's time dimension.
-    fn derive_speaker_targets(
-        &self,
-        diar_preds: &Array2<f32>,
-        speaker_id: usize,
-        encoder_time: usize,
-    ) -> Result<(Array2<f32>, Array2<f32>)> {
-        let diar_frames = diar_preds.nrows();
-
-        let mut spk_vals = Vec::with_capacity(encoder_time);
-        let mut bg_vals = Vec::with_capacity(encoder_time);
-
-        for enc_t in 0..encoder_time {
-            // Map encoder time to diarisation time (nearest-neighbour)
-            let diar_t = if diar_frames > 0 && encoder_time > 0 {
-                (enc_t * diar_frames / encoder_time).min(diar_frames - 1)
-            } else {
-                0
-            };
-
-            if diar_t < diar_frames && speaker_id < diar_preds.ncols() {
-                let spk_val = diar_preds[[diar_t, speaker_id]];
-                let bg_val = (0..diar_preds.ncols())
-                    .filter(|&j| j != speaker_id)
-                    .map(|j| diar_preds[[diar_t, j]])
-                    .fold(0.0f32, f32::max);
-                spk_vals.push(spk_val);
-                bg_vals.push(bg_val);
-            } else {
-                // No diarisation data: assume single speaker
-                spk_vals.push(1.0);
-                bg_vals.push(0.0);
-            }
-        }
-
-        let spk_targets = Array2::from_shape_vec((1, encoder_time), spk_vals)
-            .map_err(|e| Error::Model(format!("spk_targets shape mismatch: {e}")))?;
-        let bg_spk_targets = Array2::from_shape_vec((1, encoder_time), bg_vals)
-            .map_err(|e| Error::Model(format!("bg_spk_targets shape mismatch: {e}")))?;
-
-        Ok((spk_targets, bg_spk_targets))
-    }
-
     fn build_mel_chunk(
         &self,
         full_mel: &Array2<f32>,
@@ -617,10 +595,16 @@ impl MultitalkerASR {
                     &self.speakers[spk_idx].state_2,
                 )?;
 
-                let (max_idx, _) = crate::tensor_utils::argmax_f32(logits.iter().copied());
+                let (mut max_idx, _) = crate::tensor_utils::argmax_f32(logits.iter().copied());
 
                 if max_idx == BLANK_ID {
                     break;
+                }
+                if let Some((hotwords, alpha)) = &self.hotwords {
+                    let speaker = &mut self.speakers[spk_idx];
+                    let non_blank: Vec<f32> = logits.iter().take(BLANK_ID).copied().collect();
+                    (max_idx, speaker.hotword_state) =
+                        hotwords.pick(speaker.hotword_state, *alpha, &non_blank);
                 }
 
                 tokens.push((max_idx, absolute_frame));
@@ -760,5 +744,66 @@ impl Transcriber for MultitalkerASR {
             text,
             tokens: Vec::new(),
         })
+    }
+}
+
+/// Speaker targets for one chunk: the speaker's own activity, and the highest
+/// activity of any other speaker. The encoder reads only the last
+/// `encoded_frames` entries, so the diarization frames go there.
+fn derive_speaker_targets(
+    diar_preds: &Array2<f32>,
+    speaker_id: usize,
+    encoder_time: usize,
+    encoded_frames: usize,
+) -> Result<(Array2<f32>, Array2<f32>)> {
+    let diar_frames = diar_preds.nrows();
+    let read = encoded_frames.min(encoder_time);
+    if diar_frames == 0 || speaker_id >= diar_preds.ncols() || read == 0 {
+        return Ok((
+            Array2::ones((1, encoder_time)),
+            Array2::zeros((1, encoder_time)),
+        ));
+    }
+    let lead = encoder_time - read;
+
+    let mut spk_vals = Vec::with_capacity(encoder_time);
+    let mut bg_vals = Vec::with_capacity(encoder_time);
+    for enc_t in 0..encoder_time {
+        let diar_t = (enc_t.saturating_sub(lead) * diar_frames / read).min(diar_frames - 1);
+        spk_vals.push(diar_preds[[diar_t, speaker_id]]);
+        bg_vals.push(
+            (0..diar_preds.ncols())
+                .filter(|&j| j != speaker_id)
+                .map(|j| diar_preds[[diar_t, j]])
+                .fold(0.0f32, f32::max),
+        );
+    }
+
+    let spk_targets = Array2::from_shape_vec((1, encoder_time), spk_vals)
+        .map_err(|e| Error::Model(format!("spk_targets shape mismatch: {e}")))?;
+    let bg_spk_targets = Array2::from_shape_vec((1, encoder_time), bg_vals)
+        .map_err(|e| Error::Model(format!("bg_spk_targets shape mismatch: {e}")))?;
+    Ok((spk_targets, bg_spk_targets))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn targets_land_on_the_entries_the_encoder_reads() {
+        let entries = PRE_ENCODE_CACHE + 112;
+        let preds = Array2::from_shape_fn((14, 3), |(t, s)| s as f32 + t as f32 / 100.0);
+        let (spk, bg) = derive_speaker_targets(&preds, 1, entries, 14).unwrap();
+        for t in 0..14 {
+            assert_eq!(spk[[0, entries - 14 + t]], preds[[t, 1]]);
+            assert_eq!(bg[[0, entries - 14 + t]], preds[[t, 2]]);
+        }
+    }
+
+    #[test]
+    fn no_diarization_means_one_speaker() {
+        let (spk, bg) = derive_speaker_targets(&Array2::zeros((0, 4)), 0, 121, 14).unwrap();
+        assert!(spk.iter().all(|&v| v == 1.0) && bg.iter().all(|&v| v == 0.0));
     }
 }

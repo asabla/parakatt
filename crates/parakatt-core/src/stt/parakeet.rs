@@ -1,5 +1,4 @@
 use crate::speech::SpeechBackend;
-use parakeet_rs::ExecutionConfig;
 /// Parakeet TDT STT provider using parakeet-rs (NVIDIA Parakeet via ONNX Runtime).
 ///
 /// Runs on CPU which is fast enough on Apple Silicon.
@@ -95,11 +94,7 @@ impl ParakeetProvider {
         threads: u32,
         decoder_threads: u32,
     ) -> Result<ParakeetTDT, CoreError> {
-        let cpu = ExecutionConfig::default().with_intra_threads(if threads == 0 {
-            4
-        } else {
-            threads as usize
-        });
+        let cpu = super::execution_config(threads)?;
         let encoder = if backend == SpeechBackend::WebGpu {
             #[cfg(feature = "webgpu")]
             {

@@ -10,6 +10,19 @@ pub use streaming::{
 
 use crate::{CoreError, TranscriptionResult};
 
+/// Share the ORT environment across final and streaming model sessions.
+pub(crate) fn execution_config(threads: u32) -> Result<parakeet_rs::ExecutionConfig, CoreError> {
+    static ENVIRONMENT: std::sync::OnceLock<Result<ort::environment::Environment, String>> =
+        std::sync::OnceLock::new();
+    let environment = ENVIRONMENT
+        .get_or_init(|| ort::init().build().map_err(|error| error.to_string()))
+        .as_ref()
+        .map_err(|error| CoreError::ModelLoadFailed(error.clone()))?;
+    Ok(parakeet_rs::ExecutionConfig::default()
+        .with_environment(environment.clone())
+        .with_intra_threads(if threads == 0 { 4 } else { threads as usize }))
+}
+
 /// Trait that all *batch / commit-path* STT backends must implement.
 ///
 /// For *streaming / live-preview* backends see [`StreamingProvider`]
