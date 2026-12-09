@@ -102,6 +102,10 @@ name = "multitalker_bench"
 path = "examples/multitalker_bench.rs"
 required-features = ["benchmark-multitalker"]
 
+[[example]]
+name = "unified_bench"
+path = "examples/unified_bench.rs"
+
 [features]
 # Offline input-contract harnesses; not enabled in shipped builds.
 fuzzing = []

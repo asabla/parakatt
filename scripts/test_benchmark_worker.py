@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class WorkerTests(unittest.TestCase):
     def test_native_thread_flags_cannot_mislabel_runtime_defaults(self):
-        for backend in ("burnmetal", "nemometal"):
+        for backend in ("burnmetal", "burnvulkan", "nemometal"):
             with self.subTest(backend=backend):
                 result = subprocess.run(
                     [
@@ -175,6 +175,44 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(
                 report["hotword_settings_sha256"], hashlib.sha256(settings.read_bytes()).hexdigest()
             )
+
+            # A multilingual Unified worker receives each fixture's language in
+            # JSON, and must confirm its exact mode/prompt before timing.
+            manifest = json.loads((folder / "model.json").read_text())
+            manifest["provider_type"] = "unified"
+            (folder / "model.json").write_text(json.dumps(manifest))
+            worker.write_text(
+                worker.read_text().replace("frontend=sys.argv[6]", "frontend='legacy'")
+            )
+            result = subprocess.run(
+                arguments + ["--unified-language", "auto"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("did not confirm the requested decode mode", result.stderr)
+            worker.write_text(
+                f"#!{sys.executable}\n"
+                + "import json,sys\n"
+                + "print(json.dumps(dict(backend='cpu', load_secs=0, decode_mode=sys.argv[4], language_prompt=sys.argv[5])), flush=True)\n"
+                + "value=json.loads(sys.stdin.readline()); assert value['language']=='en_us'\n"
+                + "print(json.dumps(dict(backend='cpu', text='word', inference_secs=.1, audio_secs=1)), flush=True)\n"
+                + "sys.stdin.readline()\n"
+            )
+            result = subprocess.run(
+                arguments + ["--unified-language", "auto"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads((folder / "result.v1.json").read_text())
+            self.assertEqual(report["loads"][0]["language_prompt"], "auto")
+            self.assertEqual(report["loads"][0]["decode_mode"], "offline")
+            self.assertFalse(report["streaming"])
 
 
 if __name__ == "__main__":

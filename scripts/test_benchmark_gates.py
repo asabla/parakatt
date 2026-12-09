@@ -69,6 +69,20 @@ class GateTests(unittest.TestCase):
             )
             return result.returncode, json.loads(result.stdout)
 
+    def test_burn_requires_verified_hardware_and_matching_api(self):
+        for backend, api in (("burnmetal", "Metal"), ("burnvulkan", "Vulkan")):
+            candidate = report(backend, 0.2)
+            flags = ["--expected-backend", backend]
+            self.assertNotEqual(self.compare(candidate, flags)[0], 0)
+            candidate["loads"] = [
+                dict(graphics_backend=api, adapter_type="Cpu", adapter_name="Software")
+            ]
+            self.assertNotEqual(self.compare(candidate, flags)[0], 0)
+            candidate["loads"] = [
+                dict(graphics_backend=api, adapter_type="DiscreteGpu", adapter_name="Fixture GPU")
+            ]
+            self.assertEqual(self.compare(candidate, flags)[0], 0)
+
     def test_complete_verified_gpu_run_passes(self):
         self.assertEqual(self.compare(report("webgpu", 0.2))[0], 0)
 
@@ -102,6 +116,9 @@ class GateTests(unittest.TestCase):
 
     def test_native_candidate_requires_named_backend_and_explicit_model_change(self):
         candidate = report("burnmetal", 0.2)
+        candidate["loads"] = [
+            dict(graphics_backend="Metal", adapter_type="IntegratedGpu", adapter_name="Fixture GPU")
+        ]
         candidate["model_manifest_sha256"] = "candidate-export"
         self.assertNotEqual(self.compare(candidate)[0], 0)
         self.assertEqual(

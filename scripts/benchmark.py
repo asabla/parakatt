@@ -67,9 +67,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-id", default="parakeet-tdt-0.6b-v3")
     parser.add_argument(
-        "--backend", choices=["cpu", "webgpu", "burnmetal", "nemometal"], default="cpu"
+        "--backend",
+        choices=["cpu", "webgpu", "burnmetal", "burnvulkan", "nemometal"],
+        default="cpu",
     )
     parser.add_argument("--streaming", action="store_true")
+    parser.add_argument(
+        "--unified-language",
+        choices=["fixture", "auto"],
+        help="Unified worker language prompt (default: fixture language)",
+    )
     parser.add_argument(
         "--hotwords", type=Path, help="Local benchmark hotword settings JSON (screening only)"
     )
@@ -104,11 +111,11 @@ def main():
     parser.add_argument("--warm-runs", type=int, default=10)
     parser.add_argument("--cold-runs", type=int, default=3)
     args = parser.parse_args()
-    if args.backend in ("burnmetal", "nemometal") and (
+    if args.backend in ("burnmetal", "burnvulkan", "nemometal") and (
         args.binary is None or args.model_manifest is None
     ):
         parser.error("Native candidates require --binary and --model-manifest")
-    if args.backend in ("burnmetal", "nemometal") and (
+    if args.backend in ("burnmetal", "burnvulkan", "nemometal") and (
         args.threads != 0 or args.decoder_threads is not None
     ):
         parser.error(
@@ -127,6 +134,8 @@ def main():
         parser.error("Frontend selection requires the application offline worker")
     if args.profile and (args.streaming or args.backend not in ("cpu", "webgpu")):
         parser.error("Stage profiling requires the application offline worker")
+    if args.binary is None and args.model_id == "nemotron-labs-unified-asr-0.6b":
+        parser.error("Unified screening requires --binary with the dedicated unified_bench worker")
     if args.binary is None:
         args.binary = (
             ROOT
@@ -177,6 +186,19 @@ def main():
         if args.model_manifest
         else next(m for m in model_manifests if m["id"] == args.model_id)
     )
+    unified = provenance["model_manifest"].get("provider_type") == "unified"
+    if args.unified_language is not None and not unified:
+        parser.error("Unified language prompts require the Unified worker")
+    if unified and (
+        args.backend != "cpu"
+        or args.frontend
+        or args.profile
+        or args.decoder_threads is not None
+        or args.hotwords
+    ):
+        parser.error(
+            "Unified screening uses its dedicated CPU worker and default decoder/thread policy"
+        )
     if provenance["model_manifest"].get("provider_type") == "cohere" and (
         not args.subset
         or any(sample["language"] != "en_us" for sample in samples)
@@ -214,6 +236,11 @@ def main():
         worker_args += ["profile"]
     if args.hotwords:
         worker_args += [str(args.hotwords.resolve())]
+    if unified:
+        worker_args += [
+            "streaming" if args.streaming else "offline",
+            args.unified_language or "fixture",
+        ]
     for run in range(args.cold_runs + 1):
         process = subprocess.Popen(
             worker_args,
@@ -229,6 +256,21 @@ def main():
             actual = loads[-1]["backend"].replace("_", "").lower()
             if actual != args.backend:
                 raise RuntimeError(f"Requested {args.backend}, worker loaded {actual}")
+            if args.backend in ("burnmetal", "burnvulkan"):
+                graphics_backend = "Metal" if args.backend == "burnmetal" else "Vulkan"
+                if (
+                    loads[-1].get("graphics_backend") != graphics_backend
+                    or loads[-1].get("adapter_type") not in ("DiscreteGpu", "IntegratedGpu")
+                    or not loads[-1].get("adapter_name")
+                ):
+                    raise RuntimeError("Burn worker did not verify a hardware adapter")
+            if unified and (
+                loads[-1].get("decode_mode") != ("streaming" if args.streaming else "offline")
+                or loads[-1].get("language_prompt") != (args.unified_language or "fixture")
+            ):
+                raise RuntimeError(
+                    "Unified worker did not confirm the requested decode mode and language prompt"
+                )
             if args.frontend and loads[-1].get("frontend") != args.frontend:
                 raise RuntimeError("Benchmark worker did not confirm the requested audio frontend")
             if hotword_settings is not None and (
@@ -248,7 +290,7 @@ def main():
                 batch = samples[:1] if run < args.cold_runs else samples
                 for sample in batch:
                     process.stdin.write(
-                        (json.dumps(sample) if args.streaming else sample["path"]) + "\n"
+                        (json.dumps(sample) if args.streaming or unified else sample["path"]) + "\n"
                     )
                     process.stdin.flush()
                     line = process.stdout.readline()
@@ -258,7 +300,7 @@ def main():
                         )
                     result = json.loads(line)
                     actual = result.get("backend", "").replace("_", "").lower()
-                    if not args.streaming and actual != args.backend:
+                    if actual != args.backend:
                         raise RuntimeError(f"Requested {args.backend}, inference used {actual}")
                     count, total = errors(sample["reference"], result["text"])
                     observation = dict(

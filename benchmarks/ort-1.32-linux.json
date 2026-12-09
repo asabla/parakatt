@@ -1,0 +1,16 @@
+{
+  "version": "1.32.0",
+  "directory": "onnxruntime-linux-x64-1.32.0-screen",
+  "url": "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+  "sha256": "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8",
+  "libraries": {
+    "libonnxruntime.so.1.32.0": {
+      "size": 34824680,
+      "sha256": "6c1585d1bbf45b0712ea4a21b705c5fcb4ba04ff2e30f1fbf81a49faf658638f"
+    },
+    "libonnxruntime_providers_shared.so": {
+      "size": 14632,
+      "sha256": "8ef51f6bf2c621fc129f625b22241fa6f9a5870bc08eaf2fdd279169ec40d09a"
+    }
+  }
+}
