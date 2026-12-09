@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from native_runtime import verify_native
+from native_runtime import install_linux_runtime, verify_native
 
 
 class NativeRuntimeTests(unittest.TestCase):
@@ -49,8 +49,8 @@ class NativeRuntimeTests(unittest.TestCase):
                 patch.object(module, "ROOT", root),
                 patch.dict("os.environ", {}, clear=True),
                 patch.object(module.platform, "machine", return_value="x86_64"),
-                patch.object(
-                    module.urllib.request, "urlopen", return_value=io.BytesIO(raw)
+                patch(
+                    "native_runtime.urllib.request.urlopen", return_value=io.BytesIO(raw)
                 ) as fetch,
             ):
                 environment = module.runtime_environment()
@@ -64,6 +64,42 @@ class NativeRuntimeTests(unittest.TestCase):
             self.assertEqual((library.parent / "LICENSE").read_bytes(), b"license")
             self.assertEqual((library.parent / "ThirdPartyNotices.txt").read_bytes(), b"notices")
             fetch.assert_called_once()
+
+    def test_candidate_verifies_extracted_library_and_preserves_notices(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            raw = io.BytesIO()
+            with zipfile.ZipFile(raw, "w") as package:
+                package.writestr("onnxruntime/capi/libonnxruntime.so.1.32.0", b"runtime")
+                package.writestr(
+                    "onnxruntime/capi/libonnxruntime_providers_shared.so", b"providers"
+                )
+                package.writestr("onnxruntime/LICENSE", b"license")
+                package.writestr("onnxruntime/ThirdPartyNotices.txt", b"notices")
+            payload = raw.getvalue()
+            manifest = dict(
+                version="1.32.0",
+                directory="candidate-1.32.0",
+                url="https://example.invalid/candidate.whl",
+                sha256=hashlib.sha256(payload).hexdigest(),
+                libraries={
+                    "libonnxruntime.so.1.32.0": dict(
+                        size=7, sha256=hashlib.sha256(b"runtime").hexdigest()
+                    ),
+                    "libonnxruntime_providers_shared.so": dict(
+                        size=9, sha256=hashlib.sha256(b"providers").hexdigest()
+                    ),
+                },
+            )
+            with patch("native_runtime.urllib.request.urlopen", return_value=io.BytesIO(payload)):
+                library = install_linux_runtime(manifest, folder)
+            self.assertEqual(
+                (library / "libonnxruntime_providers_shared.so").read_bytes(), b"providers"
+            )
+            self.assertEqual((library.parent / "LICENSE").read_bytes(), b"license")
+            manifest["libraries"]["libonnxruntime_providers_shared.so"]["sha256"] = "wrong"
+            with self.assertRaisesRegex(RuntimeError, "pinned candidate"):
+                install_linux_runtime(manifest, folder)
 
     def test_pinned_archive_and_library_must_both_match(self):
         with tempfile.TemporaryDirectory() as directory:

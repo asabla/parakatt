@@ -208,10 +208,12 @@ mod tests {
             assert_eq!(candidate.revision.len(), 40);
             assert!(candidate.revision.chars().all(|c| c.is_ascii_hexdigit()));
             assert!(candidate.languages.iter().any(|lang| lang == "en"));
-            if candidate.provider_type == "parakeet" {
-                assert!(candidate.languages.iter().any(|lang| lang == "sv"));
-            } else if candidate.provider_type == "cohere" {
-                assert!(!candidate.languages.iter().any(|lang| lang == "sv"));
+            match candidate.provider_type.as_str() {
+                "parakeet" | "multitalker" | "unified" => {
+                    assert!(candidate.languages.iter().any(|lang| lang == "sv"));
+                }
+                "cohere" => assert!(!candidate.languages.iter().any(|lang| lang == "sv")),
+                other => panic!("Unreviewed candidate provider: {other}"),
             }
             let mut names = std::collections::HashSet::new();
             for file in candidate.files {

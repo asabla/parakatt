@@ -11,7 +11,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("baseline", type=Path)
 parser.add_argument("candidate", type=Path)
 parser.add_argument("--acceleration", action="store_true")
-parser.add_argument("--expected-backend", choices=["webgpu", "burnmetal", "nemometal"])
+parser.add_argument(
+    "--expected-backend", choices=["webgpu", "burnmetal", "burnvulkan", "nemometal"]
+)
 parser.add_argument(
     "--allow-model-change",
     action="store_true",
@@ -113,6 +115,16 @@ if expected_backend:
         failures.append(
             f"Acceleration observations must all use {expected_backend}; fallback is not acceleration evidence"
         )
+if expected_backend in ("burnmetal", "burnvulkan"):
+    graphics_backend = "Metal" if expected_backend == "burnmetal" else "Vulkan"
+    loads = candidate.get("loads", [])
+    if not loads or any(
+        load.get("graphics_backend") != graphics_backend
+        or load.get("adapter_type") not in ("DiscreteGpu", "IntegratedGpu")
+        or not load.get("adapter_name")
+        for load in loads
+    ):
+        failures.append("Burn acceleration requires verified native hardware adapter metadata")
 results = {}
 for language in ("en_us", "sv_se"):
     before, after = base["summary"][language], candidate["summary"][language]

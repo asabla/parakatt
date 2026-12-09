@@ -112,7 +112,32 @@ Report the resulting clip-activity error proxy and overlap recall separately
 from permutation-invariant concatenated speaker WER. This is not a
 real-meeting diarization acceptance corpus.
 
-## Burn/Metal worker
+## Nemotron Labs Unified ASR
+
+The candidate is NVIDIA's [multilingual Unified ASR 0.6B](https://huggingface.co/nvidia/nemotron-labs-unified-asr-0.6b)
+(OpenMDW-1.1), via the pinned third-party
+[ONNX conversion](https://huggingface.co/altunenes/parakeet-rs/tree/6dc29320cd91b7f89552bd27cf2042faebc65f70/nemotron-labs-unified-asr-0.6b).
+It shares weights with independent decoder state per recording. The worker
+takes explicit fixture or automatic language prompts, reports the actual
+mode, and supports both offline and buffered streaming inference.
+
+```sh
+cargo build --locked --release --example unified_bench
+python3 scripts/benchmark.py --backend cpu \
+  --model-id nemotron-labs-unified-asr-0.6b --model /path/to/unified \
+  --binary target/release/examples/unified_bench --threads 4 \
+  --unified-language fixture --subset --cold-runs 0 --warm-runs 1 \
+  --output target/performance/unified-offline
+```
+
+Add `--streaming` for buffered streaming or `--unified-language auto`
+for automatic language prompting. The default profile uses 5.6 s left
+context, 560 ms chunk and 560 ms right context. It recomputes the buffered
+window; the audio needed for first text is not a measured real-time desktop
+latency. Reports distinguish elapsed compute, first-text audio position
+and final flush time.
+
+## Burn/Metal and Burn/Vulkan workers
 
 ```sh
 cargo build --locked --release --manifest-path benchmarks/parakeet-metal/Cargo.toml
@@ -124,9 +149,40 @@ python3 scripts/benchmark.py --backend burnmetal --model /path/to/candidate/onnx
   --warm-runs 3 --output target/performance/burn-screen
 ```
 
+The same isolated package builds the native Vulkan worker on Linux; use
+`--backend burnvulkan` there. It registers the exact CubeCL default device
+with a named graphics API and rejects CPU, software and unverified adapters.
+The acceptance gate requires native hardware adapter metadata as well as
+actual inference backend selection. The encoder is on the verified native
+GPU and the per-token decoder remains on Burn CPU; the worker records this.
+
 The worker uses upstream feature extraction and the new upstream FP32 export.
 That pair must be compared with the production pair; identical model names do
 not prove equal transcripts. The first inference can compile and tune kernels.
+
+## Isolated ONNX Runtime candidate
+
+The production runtime remains 1.31.0. A binary linked to that version cannot
+be run against the 1.32.0 wheel simply by changing a symlink; the Linux ELF
+symbol version changes. Use a separate, checksum-verified candidate and
+relink the same worker source:
+
+```sh
+candidate="$(python3 scripts/prepare-ort-candidate.py)"
+ORT_LIB_PATH="$candidate" ORT_PREFER_DYNAMIC_LINK=1 \
+  LD_LIBRARY_PATH="$candidate" cargo build --locked --release --example model_bench
+cp target/release/examples/model_bench target/performance/model-bench-ort132
+LD_LIBRARY_PATH="$candidate" python3 scripts/benchmark.py \
+  --model /path/to/production/model --backend cpu --threads 4 --frontend legacy \
+  --binary target/performance/model-bench-ort132 --runtime-file "$candidate/libonnxruntime.so.1.32.0" \
+  --runtime-file "$candidate/libonnxruntime_providers_shared.so" \
+  --subset --cold-runs 0 --warm-runs 1 --output target/performance/ort132
+```
+
+The candidate installer retains the upstream license and third-party notices
+and validates the archive plus both native file hashes. Do not bundle this
+runtime or change the production lock without separate package/API and
+target-machine validation.
 
 ## NVIDIA native worker
 
