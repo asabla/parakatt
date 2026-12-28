@@ -1562,7 +1562,10 @@ class AppState: ObservableObject, HotkeyRecording {
                 let rows = try bridge.getTranscriptionSegments(id: id)
                 let processing = try bridge.getTranscriptionProcessing(id: id)
                 let sections = try bridge.historySections(id: id)
-                return HistoryDetailData(segments: rows, processing: processing, sections: sections, item: try bridge.getTranscription(id: id), speakerLabels: try bridge.getTranscriptSpeakerLabels(id: id))
+                let item = try bridge.getTranscription(id: id)
+                let imported = item.isProviderTranscript ? try bridge.importedPassages(id: id) : nil
+                return HistoryDetailData(segments: rows, processing: processing, sections: sections, item: item,
+                                         speakerLabels: try bridge.getTranscriptSpeakerLabels(id: id), imported: imported)
             }
             DispatchQueue.main.async { completion(result) }
         }

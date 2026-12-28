@@ -23,7 +23,7 @@ struct TranscriptionDetailView: View {
     @State private var activeMatch = 0
     @FocusState private var findFocused: Bool
     private var searchSections: [String] {
-        if showRecognized && !segments.isEmpty { return segments.map(\.text) }
+        if showRecognized && !item.isProviderTranscript && !segments.isEmpty { return segments.map(\.text) }
         return (showRecognized ? (recognizedText ?? item.text) : item.text).components(separatedBy: "\n\n")
     }
     private func updateMatches() { matches = TranscriptSearch.matches(in: searchSections, query: findText); activeMatch = 0 }
@@ -75,7 +75,7 @@ struct TranscriptionDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Picker("Transcript view", selection: $showRecognized) {
                     Text("Processed text").tag(false)
-                    Text("Recognized timeline").tag(true)
+                    Text(item.isProviderTranscript ? "Source transcript" : "Recognized timeline").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -107,7 +107,7 @@ struct TranscriptionDetailView: View {
             if let operationError {
                 Text(operationError).font(.callout).foregroundStyle(.red).padding(.horizontal, 20)
             }
-            if item.source == "import", let service = appState.mediaImports { MediaPlaybackView(id: item.id, playback: playback, service: service) }
+            if item.isVideoImport, let service = appState.mediaImports { MediaPlaybackView(id: item.id, playback: playback, service: service) }
             textSection
                 .background(Color(nsColor: .textBackgroundColor))
         }
@@ -143,7 +143,7 @@ struct TranscriptionDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Edit processed text").font(.title2)
                 Text("The original recognized text and timeline remain available.").foregroundStyle(.secondary)
-                if item.source == "import" {
+                if item.isVideoImport {
                     Text("Saved edits remain the display text while the import continues. Undoing the first edit returns to the latest generated text.").foregroundStyle(.secondary)
                 }
                 TextEditor(text: $correctedText).font(.body).border(Color.secondary.opacity(0.3))
@@ -186,9 +186,9 @@ struct TranscriptionDetailView: View {
             // Metadata chips
             MetadataFlowLayout(spacing: 12) {
                 MetadataChip(
-                    icon: item.source == "import" ? "video.fill" : (item.source == "meeting" ? "person.2.fill" : "mic.fill"),
-                    text: item.source == "import" ? "Video" : (item.source == "meeting" ? "Meeting" : "Voice Note"),
-                    color: item.source == "meeting" ? .green : .blue
+                    icon: item.historyIcon,
+                    text: item.historySourceName,
+                    color: item.isMeetingRecord ? .green : .blue
                 )
 
                 MetadataChip(
@@ -353,7 +353,7 @@ struct TranscriptionDetailView: View {
                     Button("Previous match") { moveMatch(-1) }.keyboardShortcut("g", modifiers: [.command, .shift]).hidden().frame(width: 0)
                 }.padding(.horizontal, 20).padding(.vertical, 8)
                 ScrollView {
-                    if !showRecognized || segments.isEmpty {
+                    if !showRecognized || item.isProviderTranscript || segments.isEmpty {
                         LazyVStack(alignment: .leading, spacing: 20) {
                             ForEach(Array(searchSections.enumerated()), id: \.offset) { entry in
                                 matchedText(entry.element, section: entry.offset)
@@ -420,9 +420,9 @@ struct TranscriptionDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.bottom, 12)
                 }
-                .background(item.source == "import" && segment.startSecs <= playback.position && playback.position < segment.endSecs ? Color.accentColor.opacity(0.12) : Color.clear)
+                .background(item.isVideoImport && segment.startSecs <= playback.position && playback.position < segment.endSecs ? Color.accentColor.opacity(0.12) : Color.clear)
                 .contentShape(Rectangle())
-                .onTapGesture { if item.source == "import" { playback.seek(segment.startSecs) } }
+                .onTapGesture { if item.isVideoImport { playback.seek(segment.startSecs) } }
                 .id(index)
             }
         }
@@ -470,14 +470,14 @@ struct TranscriptionDetailView: View {
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
 
-            let bodyText = TranscriptExport.markdownBody(text: item.text, recognizedText: recognizedText, segments: segments)
+            let bodyText = TranscriptExport.markdownBody(text: item.text, recognizedText: recognizedText, segments: item.isProviderTranscript ? [] : segments)
 
             let md = """
             # \(item.title ?? "Untitled")
 
             **Date:** \(formattedDate(item.createdAt))
             **Duration:** \(formattedDuration(item.durationSecs))
-            **Type:** \(item.source == "import" ? "Video" : (item.source == "meeting" ? "Meeting" : "Voice Note"))
+            **Type:** \(item.historySourceName)
             **Mode:** \(item.mode)
 
             ---

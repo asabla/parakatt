@@ -37,8 +37,8 @@ struct TranscriptionHistoryView: View {
             switch self {
             case .all: nil
             case .notes: "push_to_talk"
-            case .meetings: "meeting"
-            case .imports: "import"
+            case .meetings: "meetings"
+            case .imports: "media"
             }
         }
 
@@ -55,8 +55,8 @@ struct TranscriptionHistoryView: View {
     private var activeFilter: FilterOption {
         switch sourceFilter {
         case "push_to_talk": .notes
-        case "meeting": .meetings
-        case "import": .imports
+        case "meetings": .meetings
+        case "media": .imports
         default: .all
         }
     }
@@ -523,7 +523,7 @@ private struct TranscriptionRow: View {
         VStack(alignment: .leading, spacing: 4) {
             // Title line with source badge
             HStack(spacing: 6) {
-                SourceBadge(source: item.source)
+                SourceBadge(item: item)
 
                 Text(item.title ?? "Untitled")
                     .font(.system(.body, weight: .medium))
@@ -608,12 +608,14 @@ private struct TranscriptionRow: View {
 // MARK: - Source badge
 
 private struct SourceBadge: View {
-    let source: String
+    let item: StoredTranscription
 
-    private var isMeeting: Bool { source == "meeting" }
+    private var isMeeting: Bool { item.isMeetingRecord }
 
     var body: some View {
-        Image(systemName: source == "import" ? "video.fill" : (isMeeting ? "person.2.fill" : "mic.fill"))
+        Image(systemName: item.historyIcon)
+            .accessibilityLabel(item.historySourceName)
+            .help(item.historySourceName)
             .font(.system(size: 9, weight: .semibold))
             .foregroundStyle(isMeeting ? .green : .blue)
             .frame(width: 20, height: 20)
