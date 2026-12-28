@@ -98,6 +98,16 @@ struct TranscriptionHistoryView: View {
         .sheet(isPresented: $showRecovery) {
             RecordingRecoveryView(drafts: recoveryDrafts).environmentObject(appState)
         }
+        .sheet(isPresented: $appState.showTranscriptImport) {
+            TranscriptImportView { id in
+                isSelectionMode = false
+                selectedIds.removeAll()
+                sourceFilter = nil
+                searchText = ""
+                selectedId = id
+                appState.historyRevision &+= 1
+            }
+        }
         .sheet(isPresented: $showImports) {
             if let service = appState.mediaImports { VStack { HStack { Spacer(); Button("Done") { showImports = false } }.padding(); MediaImportView(service: service) } }
         }
@@ -142,8 +152,10 @@ struct TranscriptionHistoryView: View {
             .frame(maxWidth: 360)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             Spacer(minLength: 0)
-            Button("Import Video…") { showImports = true }
-            Button("Import Link…") { showImports = true }
+            Menu("Import…") {
+                Button("Transcript…") { appState.showTranscriptImport = true }
+                Button("Video or link…") { showImports = true }
+            }.fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

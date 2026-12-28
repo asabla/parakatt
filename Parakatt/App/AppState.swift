@@ -259,6 +259,7 @@ class AppState: ObservableObject, HotkeyRecording {
     // MARK: - Engine bridge
 
     private let transcriptionQueue = DispatchQueue(label: "Parakatt.transcription", qos: .userInitiated)
+    @Published var showTranscriptImport = false
     @Published var historyRevision: UInt64 = 0
     @Published var mediaImports: MediaImportService?
     @Published var modelInventoryRevision: UInt64 = 0
@@ -1518,6 +1519,12 @@ class AppState: ObservableObject, HotkeyRecording {
 
     func cancelRecordingRecovery(id: String) { bridge?.cancelSession(sessionId: id) }
     func cancelHistoryProcessing(id: String) { bridge?.cancelHistoryProcessing(id: id) }
+
+    /// Keep file access, parsing and database operations off the main actor.
+    func withHistoryBridge<T: Sendable>(_ work: @escaping @Sendable (CoreBridge) throws -> T) async throws -> T {
+        guard let bridge else { throw TranscriptImportFailure.unavailable }
+        return try await Task.detached(priority: .userInitiated) { try work(bridge) }.value
+    }
 
     func changeHistory(_ work: @escaping @Sendable (CoreBridge) throws -> Void, completion: @escaping @MainActor @Sendable (String?) -> Void) {
         guard let bridge else { completion("The engine is unavailable."); return }

@@ -4,7 +4,7 @@ This implementation adds shared Rust ingestion and persistence for Teams meeting
 
 ## What is available
 
-- **macOS:** `Import Transcript…` in the existing menu opens a Teams `.vtt` or structured Slack Huddle `.json` file. It imports through the same Rust engine and opens history. The macOS frontend is compiled and tested by CI; it cannot be exercised interactively in this Linux workspace.
+- **macOS:** `Import Transcript…` in the menu bar or **History → Import → Transcript** opens a review sheet for Teams `.vtt` or Slack Huddle `.json` files. Review every passage, including untimed turns, and edit the title. **Import** saves the reviewed content even if the file has since changed. **Cancel** leaves history untouched. Duplicates open the existing record and preserve edits.
 - **Linux:** `Import transcript…` in Imports opens File, Teams and Slack sources with an explicit preview and Import step. History's More menu exposes speaker corrections and confirmed meeting actions. Markdown export includes source-attributed utterances, confirmed actions, supporting quotes, and saved edited notes.
 - **Connector CLI:** `parakatt-import` supports file import, read-only Teams/Slack retrieval, reversible speaker corrections, explicit action items, and Markdown export. The connector commands are currently part of the Linux preview; macOS connected-account UI is not implemented.
 - **Shared engine:** bounded parsing, transactional insertion, original-content retention, duplicate detection, speaker aliases, and source-linked action storage. Backups retain this metadata.
