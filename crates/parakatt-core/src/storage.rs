@@ -71,12 +71,78 @@ impl Storage {
         .map_err(|e| CoreError::IoError(format!("Failed to register speaker search: {e}")))?;
 
         let storage = Self { conn };
-        storage.migrate()?;
-        storage.migrate_recovery()?;
-        storage.migrate_imports()?;
-        storage.migrate_transcript_imports()?;
-        storage.migrate_meeting_actions()?;
+        storage.migrate_all()?;
         Ok(storage)
+    }
+
+    /// Keep a failed upgrade retryable, including upgrades of staged backups.
+    fn migrate_all(&self) -> Result<(), CoreError> {
+        let migration = rusqlite::Transaction::new_unchecked(
+            &self.conn,
+            rusqlite::TransactionBehavior::Immediate,
+        )
+        .map_err(|error| CoreError::IoError(format!("Cannot start history upgrade: {error}")))?;
+        let had_search_index =
+            self.conn
+                .table_exists(None, "transcriptions_fts")
+                .map_err(|error| {
+                    CoreError::IoError(format!("Cannot inspect history index: {error}"))
+                })?;
+
+        self.migrate()?;
+        self.migrate_recovery()?;
+        self.migrate_imports()?;
+        self.migrate_transcript_imports()?;
+        self.migrate_meeting_actions()?;
+
+        self.ensure_history_index(had_search_index)?;
+        migration
+            .commit()
+            .map_err(|error| CoreError::IoError(format!("Cannot commit history upgrade: {error}")))
+    }
+
+    fn ensure_history_index(&self, had_search_index: bool) -> Result<(), CoreError> {
+        // Version zero includes databases upgraded by releases that installed
+        // FTS triggers without indexing rows already in the content table.
+        let version: i32 = self
+            .conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(|error| CoreError::IoError(format!("Cannot read history version: {error}")))?;
+        if version >= 1 && had_search_index {
+            return Ok(());
+        }
+        let rebuild = if had_search_index {
+            // rank=1 compares the index to the external content, once per upgrade.
+            match self.conn.execute(
+                "INSERT INTO transcriptions_fts(transcriptions_fts, rank) VALUES('integrity-check', 1)",
+                [],
+            ) {
+                Ok(_) => false,
+                Err(rusqlite::Error::SqliteFailure(code, _))
+                    if code.extended_code == rusqlite::ffi::SQLITE_CORRUPT_VTAB => true,
+                Err(error) => return Err(CoreError::IoError(format!("Cannot verify history index: {error}"))),
+            }
+        } else {
+            true
+        };
+        if rebuild {
+            self.conn
+                .execute(
+                    "INSERT INTO transcriptions_fts(transcriptions_fts) VALUES('rebuild')",
+                    [],
+                )
+                .map_err(|error| {
+                    CoreError::IoError(format!("Cannot index existing history: {error}"))
+                })?;
+        }
+        if version < 1 {
+            self.conn
+                .pragma_update(None, "user_version", 1)
+                .map_err(|error| {
+                    CoreError::IoError(format!("Cannot record history upgrade: {error}"))
+                })?;
+        }
+        Ok(())
     }
 
     /// Run database migrations.
@@ -1147,3 +1213,6 @@ mod tests {
         assert_eq!(summary.status, "legacy");
     }
 }
+
+#[cfg(test)]
+mod upgrade_tests;

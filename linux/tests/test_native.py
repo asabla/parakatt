@@ -27,6 +27,40 @@ class NativeTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.backend = Backend(Paths.discover(MODELS, self.directory.name))
 
+    def test_desktop_transcript_parity(self):
+        fixtures = Path(__file__).resolve().parents[2] / "Tests" / "Fixtures"
+        core = self.backend.engine
+        for file, provider, original, timed_count in (
+            ("meeting.vtt", "teams", "Åsa", 2),
+            ("huddle.json", "slack", "U456", 1),
+        ):
+            with self.subTest(provider=provider):
+                content = (fixtures / file).read_text(encoding="utf-8")
+                request = self.backend.api.request(provider, file, content, file)
+                result = core.import_transcript(request)
+                self.assertTrue(result.created)
+                self.assertEqual(result.utterance_count, 2)
+                segments = core.get_transcription_segments(result.id)
+                self.assertEqual(len(segments), timed_count)
+                first = segments[0]
+                self.assertEqual(first.speaker, original)
+                self.assertEqual(first.text, "Uppföljning på fredag.")
+                self.assertEqual((first.start_secs, first.end_secs), (0.5, 2.5))
+                core.set_transcript_speaker_alias(result.id, original, "Åsa Lind")
+                duplicate = core.import_transcript(request)
+                self.assertFalse(duplicate.created)
+                self.assertEqual(duplicate.id, result.id)
+                self.assertEqual(core.get_transcription_segments(result.id)[0].speaker, "Åsa Lind")
+                labels = core.get_transcript_speaker_labels(result.id)
+                self.assertEqual(len(labels), 2)
+                self.assertTrue(
+                    any(
+                        label.original == original and label.provider_attributed for label in labels
+                    )
+                )
+                core.set_transcript_speaker_alias(result.id, original, "")
+                self.assertEqual(core.get_transcription_segments(result.id)[0].speaker, original)
+
     def test_shared_settings_profiles_and_history_survive_restart(self):
         core = self.backend.engine
         core.set_active_mode("clean")

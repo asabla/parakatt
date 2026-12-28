@@ -1,0 +1,8 @@
+{
+  "huddle_transcription": {
+    "lines": [
+      {"user_id": "U123", "text": "No timestamp here."},
+      {"user_id": "U456", "text": "Uppföljning på fredag.", "start_time_ms": 500, "end_time_ms": 2500}
+    ]
+  }
+}
