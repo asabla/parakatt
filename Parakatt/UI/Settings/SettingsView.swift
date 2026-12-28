@@ -33,6 +33,7 @@ struct DashboardSettingsView: View {
     @EnvironmentObject var appState: AppState
     @State private var stats: [(String, String)] = []
     @State private var permissions = PermissionService.status()
+    @State private var showingHealth = false
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
@@ -165,8 +166,14 @@ struct DashboardSettingsView: View {
                             .strokeBorder(.quaternary, lineWidth: 0.5)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 10))
-                    if !permissions.accessibilityTrusted {
-                        Button("Open Accessibility Settings", action: PermissionService.openAccessibilitySettings)
+                    HStack {
+                        Button("System Health…") { showingHealth = true }
+                            .sheet(isPresented: $showingHealth) {
+                                SystemHealthView().environmentObject(appState)
+                            }
+                        if !permissions.accessibilityTrusted {
+                            Button("Open Accessibility Settings", action: PermissionService.openAccessibilitySettings)
+                        }
                     }
                 }
             }
