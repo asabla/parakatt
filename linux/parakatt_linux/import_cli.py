@@ -5,20 +5,22 @@ import getpass
 import json
 import os
 import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .backend import Backend, Paths
-from .meeting_notes import render_minutes
+from .credentials import secret_service
+from .meeting_notes import export_minutes
 from .providers import (
     ProviderError,
     slack_speaker_names,
     slack_transcript,
     teams_transcript,
 )
-from .transcript_service import read_transcript
+from .transcript_service import PreparedTranscript, TranscriptService
 
 
-def teams_token(client_id, tenant, announce=print):
+def teams_token(client_id: str, tenant: str, announce: Callable[[str], None] = print) -> str:
     """Use the same delegated sign-in and keyring cache as the desktop."""
     from .authentication import TeamsAuthentication
 
@@ -27,7 +29,32 @@ def teams_token(client_id, tenant, announce=print):
     )
 
 
-def main(argv=None):
+def prepare_import(service: TranscriptService, args: argparse.Namespace) -> PreparedTranscript:
+    if args.command == "file":
+        return service.from_file(args.path, args.provider, args.title or args.path.stem)
+    if args.command == "teams":
+        token = os.environ.get("PARAKATT_TEAMS_ACCESS_TOKEN") or teams_token(
+            args.client_id, args.tenant, lambda message: print(message, file=sys.stderr)
+        )
+        content = teams_transcript(token, args.meeting_id, args.transcript_id, args.user_id)
+        return service.prepare(
+            "teams", args.title, content, f"{args.user_id}/{args.meeting_id}/{args.transcript_id}"
+        )
+    if args.command == "slack":
+        token = os.environ.get("PARAKATT_SLACK_ACCESS_TOKEN") or secret_service().get_password(
+            "parakatt-integrations", f"slack:{args.workspace}"
+        )
+        if not token:
+            raise ProviderError("Use set-slack-token for this workspace first")
+        content = slack_transcript(token, args.file_id)
+        names = slack_speaker_names(token, content) if args.resolve_names else {}
+        return service.prepare(
+            "slack", args.title, content, f"{args.workspace}/{args.file_id}", names
+        )
+    raise ValueError("Choose a transcript import command")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Import Teams meetings and Slack Huddle transcripts; no speech model required"
     )
@@ -78,47 +105,19 @@ def main(argv=None):
     complete.add_argument("--record-id", required=True)
     complete.add_argument("--action-id", required=True)
     export = commands.add_parser(
-        "export", help="Export imported utterances as source-attributed Markdown"
+        "export", help="Export meeting minutes as source-attributed Markdown"
     )
     export.add_argument("--record-id", required=True)
     export.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        names = {}
         if args.command == "set-slack-token":
-            from keyring.backends.SecretService import Keyring
-
             value = getpass.getpass("Slack token (hidden): ")
             if not value or any(c.isspace() for c in value):
                 raise ValueError("Missing or invalid token")
-            Keyring().set_password("parakatt-integrations", f"slack:{args.workspace}", value)
+            secret_service().set_password("parakatt-integrations", f"slack:{args.workspace}", value)
             print("Stored in the desktop keyring")
             return 0
-        if args.command == "file":
-            content = read_transcript(args.path)
-            provider, source_id, title = args.provider, args.source_id, args.title or args.path.stem
-        elif args.command == "teams":
-            token = os.environ.get("PARAKATT_TEAMS_ACCESS_TOKEN") or teams_token(
-                args.client_id, args.tenant, lambda message: print(message, file=sys.stderr)
-            )
-            content = teams_transcript(token, args.meeting_id, args.transcript_id, args.user_id)
-            provider, source_id, title = (
-                "teams",
-                f"{args.user_id}/{args.meeting_id}/{args.transcript_id}",
-                args.title,
-            )
-        elif args.command == "slack":
-            from keyring.backends.SecretService import Keyring
-
-            token = os.environ.get("PARAKATT_SLACK_ACCESS_TOKEN") or Keyring().get_password(
-                "parakatt-integrations", f"slack:{args.workspace}"
-            )
-            if not token:
-                raise ProviderError("Use set-slack-token for this workspace first")
-            content = slack_transcript(token, args.file_id)
-            if args.resolve_names:
-                names = slack_speaker_names(token, content)
-            provider, source_id, title = "slack", f"{args.workspace}/{args.file_id}", args.title
         backend = Backend(Paths.discover(data=args.data_dir))
         if args.command == "action":
             if args.source_utterance < 0:
@@ -137,33 +136,16 @@ def main(argv=None):
             print("Speaker correction saved; original attribution retained")
             return 0
         if args.command == "export":
-            row = backend.engine.get_transcription(args.record_id)
-            origin = backend.engine.get_transcript_origin(args.record_id)
-            cues = backend.engine.get_imported_utterances(args.record_id)
-            recognized = backend.engine.get_transcription_processing(args.record_id).recognized_text
-            text = render_minutes(
-                row.title or "Meeting transcript",
-                origin.provider,
-                origin.source_id,
-                cues,
-                backend.engine.get_meeting_actions(args.record_id),
-                row.text if row.text != recognized else None,
-            )
+            text = export_minutes(backend.engine, args.record_id)
             args.output.write_text(text, encoding="utf-8")
             print(str(args.output))
             return 0
-        result = backend.engine.import_transcript(
-            backend.api.TranscriptImportRequest(
-                provider=backend.api.TranscriptProvider.TEAMS
-                if provider == "teams"
-                else backend.api.TranscriptProvider.SLACK,
-                source_id=source_id,
-                title=title,
-                content=content,
-            )
-        )
-        for original, display in names.items():
-            backend.engine.set_transcript_speaker_alias(result.id, original, display)
+        service = TranscriptService(backend)
+        preview = prepare_import(service, args)
+        committed = service.commit(preview, preview.title)
+        result = committed.result
+        for warning in committed.warnings:
+            print(f"warning: {warning}", file=sys.stderr)
         print(
             json.dumps(
                 {

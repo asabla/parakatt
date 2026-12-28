@@ -1,5 +1,7 @@
 {
   "include": [
+    "parakatt_linux/appearance.py",
+    "parakatt_linux/import_cli.py",
     "parakatt_linux/dictation_delivery.py",
     "parakatt_linux/preferences.py",
     "parakatt_linux/providers.py",
