@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -196,11 +197,15 @@ class Settings(QDialog):
         )
         self.paste = Switch("Auto-paste transcription")
         self.paste.setChecked(self.core.get_auto_paste())
-        self.paste.setEnabled(os.environ.get("XDG_SESSION_TYPE") == "x11")
+        supports_paste = os.environ.get(
+            "XDG_SESSION_TYPE"
+        ) == "x11" and not QApplication.platformName().startswith("wayland")
+        self.paste.setEnabled(supports_paste and self.copy.isChecked())
+        self.copy.toggled.connect(lambda checked: self.paste.setEnabled(supports_paste and checked))
         behavior_row(
             items,
             "Auto-paste transcription",
-            "X11 with xdotool. On Wayland, copy from History and paste with Ctrl+V.",
+            "Requires copying, X11 and xdotool. On Wayland, copy from History and paste with Ctrl+V.",
             self.paste,
             "copy",
         )
