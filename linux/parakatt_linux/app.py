@@ -30,7 +30,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QInputDialog,
-    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -75,6 +74,8 @@ from .desktop_widgets import (
     source_label,
 )
 from .dictation_delivery import deliver_dictation, request_paste
+from .meeting_actions import MeetingActions
+from .meeting_notes import export_minutes
 from .panels import models_panel, populate_models, tools_panel
 from .settings import Settings
 from .transcript_dialog import TranscriptImportDialog
@@ -1136,74 +1137,12 @@ class Window(QMainWindow):
         if not self.selected:
             return
         ident = self.selected
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Confirmed meeting actions")
-        dialog.resize(680, 380)
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(
-            QLabel("Actions are entered by you and linked to a supporting transcript passage.")
-        )
-        items = QListWidget()
-        layout.addWidget(items)
+        ask(self, "Meeting actions", lambda: self.show_meeting_actions(ident))
 
-        def refresh():
-            items.clear()
-            for action in self.core.get_meeting_actions(ident):
-                details = " · ".join(value for value in (action.owner, action.due_date) if value)
-                item = QListWidgetItem(
-                    f"{'Done' if action.completed else 'Open'} · {action.text}"
-                    + (f" · {details}" if details else "")
-                    + f"\nSource: {action.source_quote}"
-                )
-                item.setData(Qt.ItemDataRole.UserRole, action.id)
-                items.addItem(item)
-
-        def add():
-            try:
-                cues = self.core.get_imported_utterances(ident)
-            except Exception:
-                cues = self.core.get_transcription_segments(ident)
-            choices = [f"{index}: {cue.text[:160]}" for index, cue in enumerate(cues)]
-            if not choices:
-                QMessageBox.information(
-                    dialog, "No source", "This recording has no source utterances yet."
-                )
-                return
-            choice, ok = QInputDialog.getItem(
-                dialog, "Supporting passage", "Select the source utterance", choices, editable=False
-            )
-            if not ok:
-                return
-            text, ok = QInputDialog.getText(dialog, "Action", "Confirmed action")
-            if not ok or not text.strip():
-                return
-            owner, ok = QInputDialog.getText(
-                dialog, "Owner", "Owner (optional; leave empty if unknown)"
-            )
-            if not ok:
-                return
-            due, ok = QInputDialog.getText(
-                dialog, "Due date", "YYYY-MM-DD (optional; leave empty if unknown)"
-            )
-            if ok:
-                self.core.add_meeting_action(
-                    ident, text, owner or None, due or None, choices.index(choice)
-                )
-                refresh()
-
-        def complete():
-            item = items.currentItem()
-            if item:
-                self.core.complete_meeting_action(ident, item.data(Qt.ItemDataRole.UserRole), True)
-                refresh()
-
-        row = QHBoxLayout()
-        button("Add action…", lambda: ask(dialog, "Meeting action", add), row)
-        button("Mark complete", lambda: ask(dialog, "Meeting action", complete), row)
-        button("Close", dialog.accept, row)
-        layout.addLayout(row)
-        refresh()
+    def show_meeting_actions(self, ident: str) -> None:
+        dialog = MeetingActions(self, self.core, ident)
         dialog.exec()
+        dialog.deleteLater()
 
     def export(self):
         if not self.selected:
@@ -1215,32 +1154,17 @@ class Window(QMainWindow):
             "Text (*.txt);;Markdown (*.md);;SubRip (*.srt);;WebVTT (*.vtt)",
         )
         if path:
-            text = self.transcript.toPlainText()
-            if Path(path).suffix in (".srt", ".vtt"):
-                text = subtitle_text(
-                    self.core.get_transcription_segments(self.selected), path.endswith(".vtt")
-                )
-            if Path(path).suffix == ".md":
-                from .meeting_notes import render_minutes
+            ident = self.selected
+            ask(self, "Export", lambda: self.write_transcript(Path(path), ident))
 
-                try:
-                    origin = self.core.get_transcript_origin(self.selected)
-                    cues = self.core.get_imported_utterances(self.selected)
-                    provider, source_id = origin.provider, origin.source_id
-                except Exception:
-                    cues = self.core.get_transcription_segments(self.selected)
-                    provider, source_id = "local", self.selected
-                row = self.core.get_transcription(self.selected)
-                recognized = self.core.get_transcription_processing(self.selected).recognized_text
-                text = render_minutes(
-                    row.title or "Meeting",
-                    provider,
-                    source_id,
-                    cues,
-                    self.core.get_meeting_actions(self.selected),
-                    row.text if row.text != recognized else None,
-                )
-            ask(self, "Export", lambda: Path(path).write_text(text, encoding="utf-8"))
+    def write_transcript(self, path: Path, ident: str) -> None:
+        if path.suffix in (".srt", ".vtt"):
+            text = subtitle_text(self.core.get_transcription_segments(ident), path.suffix == ".vtt")
+        elif path.suffix == ".md":
+            text = export_minutes(self.core, ident)
+        else:
+            text = self.transcript.toPlainText()
+        path.write_text(text, encoding="utf-8")
 
     def seek_segment(self, item):
         self.player.setPosition(round(item.data(Qt.ItemDataRole.UserRole) * 1000))

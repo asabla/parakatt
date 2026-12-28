@@ -91,7 +91,9 @@ target/linux-venv/bin/parakatt-import export --record-id RECORD_ID --output minu
 
 Speaker corrections are scoped to one transcript and leave original attribution intact. An empty display name restores the original. Owner and due date are optional explicit inputs; missing information remains unset. The zero-based source utterance must exist, and the app stores an immutable supporting quote. Completed/open action state and quotes survive database backup/restore. Imported transcripts and completed local recordings with timestamped segments can support actions in the Linux desktop; the CLI's current transcript export path targets imported records.
 
-This is a manual, verifiable follow-up workflow. Automatic action/decision extraction, recurring-meeting agendas, calendar integration, live named attribution, and local diarization are not included. No meeting content is automatically posted or emailed.
+In Linux History, choose **Meeting actions…** to review the supporting passage, enter an action and optionally add an owner and date. **Mark complete** and **Reopen** keep the original quote. If imported source data cannot be read, the editor and Markdown export report an error to avoid dropping untimed turns or shifting source indexes.
+
+Automatic action/decision extraction, recurring-meeting agendas, calendar integration and live named attribution are not included. [Experimental local speaker separation](meeting-speakers.md) is available for separate system audio tracks. No meeting content is automatically posted or emailed.
 
 ## Quality and reliability
 

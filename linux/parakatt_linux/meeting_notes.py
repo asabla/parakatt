@@ -1,15 +1,22 @@
 """Deterministic minutes export. Does not infer decisions, assignments, or dates."""
 
+from __future__ import annotations
+
 import html
 import re
 from collections.abc import Iterable
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from ._native.parakatt_core import Engine, StoredTranscription
 
 
 class Utterance(Protocol):
     text: str
     speaker: str | None
-    start_secs: float | None
+
+    @property
+    def start_secs(self) -> float | None: ...
 
 
 class Action(Protocol):
@@ -53,3 +60,32 @@ def render_minutes(
         speaker = f"{cue.speaker}: " if cue.speaker else ""
         lines.extend([escape(stamp + speaker + cue.text), ""])
     return "\n".join(lines)
+
+
+def is_provider_transcript(row: StoredTranscription) -> bool:
+    return row.source == "import" and row.audio_source in ("teams", "slack")
+
+
+def meeting_passages(core: Engine, row: StoredTranscription) -> Iterable[Utterance]:
+    # Timed segments would silently drop untimed provider turns and shift quote indexes.
+    if is_provider_transcript(row):
+        return core.get_imported_utterances(row.id)
+    return core.get_transcription_segments(row.id)
+
+
+def export_minutes(core: Engine, record_id: str) -> str:
+    row = core.get_transcription(record_id)
+    if is_provider_transcript(row):
+        origin = core.get_transcript_origin(record_id)
+        provider, source_id = origin.provider, origin.source_id
+    else:
+        provider, source_id = "local", record_id
+    recognized = core.get_transcription_processing(record_id).recognized_text
+    return render_minutes(
+        row.title or "Meeting",
+        provider,
+        source_id,
+        meeting_passages(core, row),
+        core.get_meeting_actions(record_id),
+        row.text if row.text != recognized else None,
+    )
