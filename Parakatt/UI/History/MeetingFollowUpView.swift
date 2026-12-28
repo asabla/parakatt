@@ -1,6 +1,5 @@
 import SwiftUI
 import ParakattCore
-import UniformTypeIdentifiers
 
 struct MeetingFollowUpView: View {
     @EnvironmentObject private var appState: AppState
@@ -11,6 +10,7 @@ struct MeetingFollowUpView: View {
     @State private var selected: Int?
     @State private var seriesName = ""
     @State private var agenda = false
+    @State private var minutes = false
     @State private var busy = false
     @State private var problem: String?
 
@@ -61,7 +61,12 @@ struct MeetingFollowUpView: View {
             }
             if let problem { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
-                Button("Export minutes…", action: export).disabled(meeting == nil || busy)
+                Button("Review minutes…") { minutes = true }.disabled(meeting == nil || busy)
+                    .sheet(isPresented: $minutes, onDismiss: { Task { await load() } }) {
+                        if let meeting {
+                            MinutesReviewView(recordID: recordID, meeting: meeting)
+                        }
+                    }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
             }
@@ -128,19 +133,6 @@ struct MeetingFollowUpView: View {
             if let index = meeting?.actions.firstIndex(where: { $0.id == action.id }) {
                 meeting?.actions[index].completed = !action.completed
             }
-        }
-    }
-
-    private func export() {
-        guard let meeting else { return }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
-        panel.nameFieldStringValue = "Meeting minutes.md"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        perform {
-            try await Task.detached(priority: .userInitiated) {
-                try meeting.markdown().write(to: url, atomically: true, encoding: .utf8)
-            }.value
         }
     }
 
