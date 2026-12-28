@@ -23,6 +23,9 @@ pub struct ModelManifest {
     pub provider_type: String,
     pub repo: String,
     pub revision: String,
+    /// Alternate source for byte-identical files when the original pin is unavailable.
+    #[serde(default)]
+    pub download_revision: Option<String>,
     pub subdirectory: String,
     pub precision: String,
     pub languages: Vec<String>,
@@ -32,7 +35,10 @@ impl ModelManifest {
     pub fn url(&self, name: &str) -> String {
         format!(
             "https://huggingface.co/{}/resolve/{}/{}{}",
-            self.repo, self.revision, self.subdirectory, name
+            self.repo,
+            self.download_revision.as_deref().unwrap_or(&self.revision),
+            self.subdirectory,
+            name
         )
     }
 }
@@ -182,6 +188,34 @@ pub fn list_models_with_status(root: &Path) -> Vec<ModelInfo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn assert_pinned(manifest: &ModelManifest) {
+        for pin in std::iter::once(&manifest.revision).chain(&manifest.download_revision) {
+            assert_eq!(pin.len(), 40);
+            assert!(pin
+                .bytes()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+        }
+    }
+
+    #[test]
+    fn alternate_download_keeps_existing_parakeet_installations() {
+        let model = model_file_set("parakeet-tdt-0.6b-v3").unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let existing = root
+            .path()
+            .join(&model.id)
+            .join("8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce");
+        fs::create_dir_all(&existing).unwrap();
+        assert_eq!(model_path(root.path(), &model.id), existing);
+        assert_eq!(model.url("vocab.txt"), "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/676e7dfc730a954fba4463b3c03611ab513fa273/vocab.txt");
+
+        let mut original = model.clone();
+        original.download_revision = None;
+        assert!(original
+            .url("vocab.txt")
+            .contains(&format!("/resolve/{}/vocab.txt", model.revision)));
+    }
+
     #[test]
     fn rejects_same_size_corruption_and_missing_files() {
         let directory = tempfile::tempdir().unwrap();
@@ -205,8 +239,7 @@ mod tests {
         for candidate in candidates {
             assert!(ids.insert(candidate.id.clone()));
             assert!(model_file_set(&candidate.id).is_none());
-            assert_eq!(candidate.revision.len(), 40);
-            assert!(candidate.revision.chars().all(|c| c.is_ascii_hexdigit()));
+            assert_pinned(&candidate);
             assert!(candidate.languages.iter().any(|lang| lang == "en"));
             match candidate.provider_type.as_str() {
                 "parakeet" | "multitalker" | "unified" => {
@@ -229,7 +262,7 @@ mod tests {
     #[test]
     fn manifests_are_complete_and_pinned() {
         for m in manifests() {
-            assert_eq!(m.revision.len(), 40);
+            assert_pinned(m);
             if m.provider_type == "diarization" {
                 assert_eq!(m.id, crate::diarization::MODEL_ID);
                 assert_eq!(m.files.len(), 1);
