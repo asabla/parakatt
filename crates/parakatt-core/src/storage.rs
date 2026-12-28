@@ -110,6 +110,7 @@ impl Storage {
         self.migrate_imports()?;
         self.migrate_transcript_imports()?;
         self.migrate_meeting_actions()?;
+        self.migrate_minutes()?;
 
         self.ensure_history_index(had_search_index)?;
         migration

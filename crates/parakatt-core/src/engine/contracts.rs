@@ -815,3 +815,72 @@ fn canonical_punctuation_mode_is_independent_of_off_and_automatically_scopes_con
         .unwrap()
         .is_none());
 }
+
+#[test]
+fn minutes_require_a_matching_destination_and_send_only_the_selected_quote() {
+    use crate::{
+        minutes::{MinuteKind, MinutesTemplate},
+        transcript_import::{TranscriptImportRequest, TranscriptProvider},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let core = engine(dir.path());
+    let id = core
+        .import_transcript(TranscriptImportRequest {
+            provider: TranscriptProvider::Slack,
+            source_id: None,
+            title: "Private meeting".into(),
+            content: include_str!("../../../../Tests/Fixtures/huddle.json").into(),
+        })
+        .unwrap()
+        .id;
+    core.configure_llm(
+        "ollama".into(),
+        "http://localhost:11434".into(),
+        "test".into(),
+        None,
+    )
+    .unwrap();
+    let requests = Arc::new(Mutex::new(Vec::new()));
+    *core.llm.lock().unwrap() = Some(Arc::new(PunctuationFixture {
+        output: "Draft only".into(),
+        requests: requests.clone(),
+    }));
+    let selected = core.get_llm_settings();
+    let suggest = |source: &str, settings| {
+        core.suggest_minute(id.clone(), MinuteKind::Note, 0, source.into(), settings)
+    };
+    let quote = "No timestamp here.";
+    let mut wrong = selected.clone();
+    wrong.base_url.push_str("/changed");
+    assert!(suggest(quote, wrong).is_err());
+    assert!(suggest("wrong", selected.clone()).is_err());
+    assert!(requests.lock().unwrap().is_empty());
+    assert_eq!(suggest(quote, selected.clone()).unwrap(), "Draft only");
+    let sent = requests.lock().unwrap()[0].clone();
+    assert_eq!(sent.text, quote);
+    assert!(
+        sent.context.is_none() && sent.preceding_text.is_none() && !sent.allow_preceding_context
+    );
+    assert!(core.get_minute_entries(id.clone()).unwrap().is_empty());
+    assert!(!core
+        .render_meeting_minutes(id.clone(), MinutesTemplate::Full)
+        .unwrap()
+        .contains("Draft only"));
+    core.confirm_minute(
+        id.clone(),
+        MinuteKind::Note,
+        "Edited".into(),
+        0,
+        quote.into(),
+    )
+    .unwrap();
+    let entries = core.get_minute_entries(id.clone()).unwrap();
+    assert_eq!(entries[0].text, "Edited");
+    core.remove_minute(id.clone(), entries[0].id.clone())
+        .unwrap();
+    *core.llm.lock().unwrap() = Some(Arc::new(PunctuationFixture {
+        output: "NONE".into(),
+        requests,
+    }));
+    assert!(suggest(quote, selected).is_err());
+}

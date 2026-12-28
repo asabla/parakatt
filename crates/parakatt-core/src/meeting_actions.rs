@@ -1,6 +1,6 @@
 //! Explicitly confirmed follow-up items, with an immutable supporting quote.
-use crate::{storage::Storage, transcript_import::TranscriptUtterance, CoreError};
-use rusqlite::{params, OptionalExtension};
+use crate::{storage::Storage, CoreError};
+use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, uniffi::Record)]
@@ -66,32 +66,12 @@ impl Storage {
             return Err(invalid("Invalid action"));
         }
         validate_assignment(owner.as_deref(), due_date.as_deref())?;
-        let json: Option<String> = self
-            .conn
-            .query_row(
-                "SELECT utterances FROM transcript_origins WHERE transcription_id=?1",
-                [record_id],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(invalid)?;
-        let texts = if let Some(json) = json {
-            serde_json::from_str::<Vec<TranscriptUtterance>>(&json)
-                .map_err(invalid)?
-                .into_iter()
-                .map(|u| u.text)
-                .collect::<Vec<_>>()
-        } else {
-            self.get_segments(record_id)?
-                .into_iter()
-                .map(|s| s.text)
-                .collect()
-        };
-        let position = usize::try_from(source_utterance).map_err(invalid)?;
-        let quote = texts
-            .get(position)
+        let quote = self
+            .meeting_passages(record_id)?
+            .into_iter()
+            .nth(usize::try_from(source_utterance).map_err(invalid)?)
             .ok_or_else(|| invalid("Select an existing source utterance"))?
-            .clone();
+            .text;
         let action = MeetingAction {
             id: uuid::Uuid::new_v4().to_string(),
             text: text.trim().into(),
