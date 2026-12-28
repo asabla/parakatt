@@ -25,20 +25,22 @@ jobs:
       - name: Install desktop build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libssl-dev pkg-config cmake mutter gnome-keyring
+          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libssl-dev pkg-config cmake mutter gnome-keyring libva-drm2 libva-x11-2 libgssapi-krb5-2 libatomic1
           sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-xkb1 libxcb-xfixes0 libxcb-randr0 libxcb-shape0 libxcb-sync1
       - name: Build and install the desktop frontend
         run: |
           make linux-desktop
           python3 -m venv --clear target/quality-venv
           target/quality-venv/bin/python -m pip install -r requirements-quality.txt
+      - name: Check a clean per-user install and upgrade
+        run: python3 scripts/check_linux_bundle.py
       - name: Check Linux sources and desktop behavior
         env:
           QT_QPA_PLATFORM: offscreen
           PARAKATT_TEST_QT: "1"
         run: |
-          target/quality-venv/bin/ruff check linux scripts/build-linux.py scripts/install-linux-desktop.py
-          target/quality-venv/bin/ruff format --check linux scripts/build-linux.py scripts/install-linux-desktop.py
+          target/quality-venv/bin/ruff check linux scripts/build-linux.py scripts/install-linux-desktop.py scripts/check_linux_bundle.py scripts/test_linux_bundle.py
+          target/quality-venv/bin/ruff format --check linux scripts/build-linux.py scripts/install-linux-desktop.py scripts/check_linux_bundle.py scripts/test_linux_bundle.py
           target/quality-venv/bin/pyright --project linux/pyrightconfig.json
           target/quality-venv/bin/pip-audit --strict --require-hashes --disable-pip -r linux/requirements.lock
           make linux-test

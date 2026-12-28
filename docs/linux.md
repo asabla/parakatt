@@ -10,14 +10,18 @@ Ubuntu:
 
 ```sh
 sudo apt-get install python3-venv build-essential pkg-config cmake libssl-dev \
-  ffmpeg pulseaudio-utils libegl1 libopengl0 libxcb-cursor0
+  ffmpeg pulseaudio-utils libegl1 libopengl0 libxcb-cursor0 libva-drm2 libva-x11-2 \
+  libwayland-cursor0 libwayland-egl1 libxkbcommon0 libxkbcommon-x11-0 libpulse0 \
+  libgssapi-krb5-2 libatomic1 libgl1 libasound2t64
 ```
 
 Fedora:
 
 ```sh
 sudo dnf install python3 python3-pip gcc gcc-c++ make pkgconf-pkg-config cmake \
-  openssl-devel ffmpeg-free pulseaudio-utils mesa-libEGL mesa-libGL xcb-util-cursor
+  openssl-devel ffmpeg-free pulseaudio-utils mesa-libEGL mesa-libGL xcb-util-cursor \
+  libva libwayland-cursor libwayland-egl libxkbcommon libxkbcommon-x11 \
+  libatomic krb5-libs pulseaudio-libs alsa-lib libglvnd-opengl
 ```
 
 Codec availability depends on your distribution's FFmpeg packages. `ffmpeg-free` does not include every codec. YouTube imports also need a supported JavaScript runtime such as Deno on PATH; browser changes can require downloader updates.
@@ -40,6 +44,21 @@ python3 scripts/install-linux-desktop.py
 ```
 
 This creates a per-user launcher pointing at the project's virtual environment; keep that checkout and venv in place. It does not modify system packages or enable autostart.
+
+## Per-user wheel bundle
+
+`make linux-bundle` builds a directory in `target/linux-package` with the native wheel, dependency lock, installer, desktop entry and license. Use a trusted build from a compatible x86-64 Linux baseline. Copy the whole directory to a machine with the same Python minor version and the desktop runtime packages above. The recipient needs Python with venv support, network access to the pinned Python dependencies, FFmpeg and the desktop libraries. A Rust compiler and a checkout are only needed on the build machine.
+
+For a CPython 3.12 bundle, install `python3.12-venv` on Ubuntu 24.04 or `python3.12` on Fedora 44, then run these commands inside the copied directory.
+
+```sh
+python3.12 install-linux-desktop.py --bundle
+~/.local/bin/parakatt-desktop --diagnostics
+```
+
+The installer stages each build in a fresh private virtual environment. It checks dependency hashes, package consistency, Qt imports and native loading before switching `~/.local/lib/parakatt/current`. Both desktop and transcript CLI launchers use that link. Close Parakatt, then run the new bundle installer again to upgrade. Settings, credentials, history and models stay in their normal locations. Old `release-*` directories are retained. Remove obsolete ones only after checking which directory `current` points to and quitting older processes.
+
+This bundle is an experimental local distribution format. It is unsigned. A source build can run `python3 scripts/check_linux_bundle.py` after packaging to check an isolated clean install, upgrade and duplicate detection without changing personal launchers or data.
 
 ## Desktop features
 
