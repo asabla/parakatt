@@ -1,5 +1,6 @@
 {
   "include": [
+    "parakatt_linux/dictation_delivery.py",
     "parakatt_linux/preferences.py",
     "parakatt_linux/providers.py",
     "parakatt_linux/meeting_notes.py",

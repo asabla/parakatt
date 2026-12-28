@@ -25,7 +25,8 @@ jobs:
       - name: Install desktop build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libxcb-cursor0 libssl-dev pkg-config cmake mutter gnome-keyring
+          sudo apt-get install -y ffmpeg pulseaudio-utils libegl1 libopengl0 libssl-dev pkg-config cmake mutter gnome-keyring
+          sudo apt-get install -y xvfb xauth xdotool libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-xkb1 libxcb-xfixes0 libxcb-randr0 libxcb-shape0 libxcb-sync1
       - name: Build and install the desktop frontend
         run: |
           make linux-desktop
@@ -42,6 +43,13 @@ jobs:
           target/quality-venv/bin/pip-audit --strict --require-hashes --disable-pip -r linux/requirements.lock
           make linux-test
           target/linux-venv/bin/parakatt-desktop --diagnostics
+      - name: Verify clipboard delivery on an isolated X11 display
+        env:
+          QT_QPA_PLATFORM: xcb
+          XDG_SESSION_TYPE: x11
+          PARAKATT_ISOLATED_X11: "1"
+          PYTHONPATH: linux
+        run: xvfb-run -a target/linux-venv/bin/python -m unittest discover -s linux/tests -p test_dictation_delivery.py -v
       - name: Verify legacy Secret Service credentials in an isolated keyring
         run: |
           dbus-run-session -- bash -euo pipefail <<'BASH'

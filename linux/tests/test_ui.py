@@ -79,6 +79,7 @@ class DesktopTests(unittest.TestCase):
             dialog = Settings(backend, window)
             dialog.chunk.setValue(20)
             dialog.copy.setChecked(False)
+            self.assertFalse(dialog.paste.isEnabled())
             dialog.add_rule(
                 backend.api.ReplacementRule(
                     pattern="para cat",

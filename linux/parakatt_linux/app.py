@@ -4,7 +4,6 @@ import argparse
 import contextlib
 import json
 import os
-import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -75,6 +74,7 @@ from .desktop_widgets import (
     icon,
     source_label,
 )
+from .dictation_delivery import deliver_dictation, request_paste
 from .panels import models_panel, populate_models, tools_panel
 from .settings import Settings
 from .transcript_dialog import TranscriptImportDialog
@@ -726,19 +726,18 @@ class Window(QMainWindow):
             self.live_text.setPlainText(value.text)
             self.live_window.update_view()
             self.selected = self.recording.id if self.recording else None
-            copy_enabled = self.backend.preferences.get("copy", True)
-            can_copy = not self.wayland or QApplication.activeWindow() is not None
-            if copy_enabled and can_copy:
-                QApplication.clipboard().setText(value.text)
-            if self.core.get_auto_paste() and os.environ.get("XDG_SESSION_TYPE") == "x11":
-                self.task(
-                    lambda: subprocess.run(
-                        ["xdotool", "key", "--clearmodifiers", "ctrl+v"], check=True
-                    )
-                )
-            message = "Recording saved."
-            if copy_enabled:
-                message += " Text copied." if can_copy else " Copy it from History."
+            message = deliver_dictation(
+                value.text,
+                QApplication.clipboard,
+                copy_enabled=self.backend.preferences.get("copy", True),
+                auto_paste=self.core.get_auto_paste(),
+                wayland=self.wayland,
+                focused=QApplication.activeWindow() is not None,
+                session=os.environ.get("XDG_SESSION_TYPE"),
+                paste=lambda: request_paste(
+                    self, lambda error: self.events.message.emit("error", error)
+                ),
+            )
             self.live_status.setText(message)
             self.statusBar().showMessage(message)
         elif kind == "recording_done":
