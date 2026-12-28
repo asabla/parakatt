@@ -44,6 +44,41 @@ impl Engine {
         crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
             .complete_meeting_action(&id, &action_id, completed)
     }
+    pub fn list_meeting_actions(
+        &self,
+        completed: Option<bool>,
+        owner: String,
+        series: Option<String>,
+        offset: u32,
+    ) -> Result<Vec<crate::meeting_actions::ActionRow>, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.action_page(
+            completed,
+            &owner,
+            series.as_deref(),
+            offset,
+        )
+    }
+
+    pub fn assign_meeting_action(
+        &self,
+        id: String,
+        action_id: String,
+        owner: Option<String>,
+        due_date: Option<String>,
+    ) -> Result<(), CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
+            .assign_meeting_action(&id, &action_id, owner.as_deref(), due_date.as_deref())
+    }
+
+    pub fn get_meeting_series(&self, id: String) -> Result<Option<String>, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.meeting_series(&id)
+    }
+
+    pub fn set_meeting_series(&self, id: String, series: Option<String>) -> Result<(), CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
+            .set_meeting_series(&id, series.as_deref())
+    }
+
     pub fn import_transcript(
         &self,
         request: TranscriptImportRequest,
