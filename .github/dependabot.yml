@@ -5,18 +5,61 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      rust-maintenance:
+        applies-to: version-updates
+        # Leave SQLite, authentication, TLS and native speech dependencies separate.
+        patterns:
+          - chrono
+          - clap
+          - dirs
+          - env_logger
+          - futures-util
+          - log
+          - regex
+          - serde
+          - serde_json
+          - tempfile
+          - thiserror
+          - tokio
+          - tokio-util
+          - uuid
+        update-types: [patch]
   - package-ecosystem: pip
     directory: /linux
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Keep desktop runtime updates separate for lock regeneration and smoke tests.
+    commit-message:
+      prefix: build
+      include: scope
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      python-quality:
+        applies-to: version-updates
+        patterns: [ruff, pyright, pip-audit, pre-commit]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      workflow-maintenance:
+        applies-to: version-updates
+        patterns: ["actions/*", "Swatinem/rust-cache"]
+        update-types: [minor, patch]
