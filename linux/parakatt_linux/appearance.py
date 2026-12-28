@@ -6,8 +6,10 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication, QLabel
 
 
-def apply_appearance():
+def apply_appearance() -> None:
     app = QApplication.instance()
+    if not isinstance(app, QApplication):
+        raise RuntimeError("Create the desktop application before applying its appearance")
     if app.property("parakattAppearance"):
         return
     app.setProperty("parakattAppearance", True)
@@ -32,7 +34,7 @@ def apply_appearance():
     app.setStyleSheet(STYLE.replace("@ASSETS@", str(Path(__file__).parent / "assets")))
 
 
-def label(text, role="muted"):
+def label(text: str, role: str = "muted") -> QLabel:
     widget = QLabel(text)
     widget.setProperty("role", role)
     return widget
