@@ -108,6 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "export", help="Export meeting minutes as source-attributed Markdown"
     )
     export.add_argument("--record-id", required=True)
+    export.add_argument("--template", choices=("full", "brief", "agenda"), default="full")
     export.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -136,7 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Speaker correction saved; original attribution retained")
             return 0
         if args.command == "export":
-            text = export_minutes(backend.engine, args.record_id)
+            text = export_minutes(backend.engine, args.record_id, args.template)
             args.output.write_text(text, encoding="utf-8")
             print(str(args.output))
             return 0

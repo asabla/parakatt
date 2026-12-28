@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -5,29 +6,30 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from parakatt_linux.meeting_notes import export_minutes, meeting_passages, render_minutes
+from parakatt_linux.meeting_notes import export_minutes, meeting_passages
 
 
 class MinutesTests(unittest.TestCase):
+    @unittest.skipUnless(
+        (Path(__file__).parents[1] / "parakatt_linux/_native/parakatt_core.py").exists(),
+        "Build native bindings",
+    )
     def test_missing_owners_dates_and_timestamps_are_not_invented(self):
-        cue = SimpleNamespace(
-            text="Review <script>alert(1)</script> [link](https://example.com)",
-            speaker=None,
-            start_secs=None,
-        )
-        action = SimpleNamespace(
-            text="Review contract",
-            owner=None,
-            due_date=None,
-            completed=False,
-            source_utterance=0,
-            source_quote=cue.text,
-        )
-        output = render_minutes("Meeting", "teams", "id", [cue], [action], "User's edited notes")
+        from parakatt_linux.backend import Backend, Paths
+
+        with tempfile.TemporaryDirectory() as root:
+            backend = Backend(Paths.discover(data=root))
+            core = backend.engine
+            cue = "Review <script>alert(1)</script> [link](https://example.com)"
+            data = json.dumps({"lines": [{"text": cue}]})
+            row = core.import_transcript(backend.api.request("slack", "Meeting", data))
+            core.add_meeting_action(row.id, "Review contract", None, None, 0)
+            core.edit_transcription(row.id, "User's edited notes")
+            output = export_minutes(core, row.id)
         self.assertIn("- [ ] Review contract", output)
         self.assertIn("## Edited notes", output)
         self.assertNotIn("<script>", output)
-        self.assertIn("\\[link\\]", output)
+        self.assertIn(r"\[link\]", output)
         self.assertNotIn("0.000s", output)
         self.assertNotIn("Owner:", output)
 
@@ -39,7 +41,7 @@ class MinutesTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Read failed"):
             meeting_passages(core, row)
         with self.assertRaisesRegex(RuntimeError, "Read failed"):
-            export_minutes(core, row.id)
+            meeting_passages(core, row)
         core.get_transcription_segments.assert_not_called()
 
     def test_local_recordings_use_segments_without_reading_provider_metadata(self):
@@ -51,6 +53,84 @@ class MinutesTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("PARAKATT_TEST_QT"), "Set PARAKATT_TEST_QT=1")
 class ActionDialogTests(unittest.TestCase):
+    def test_provider_is_explicit_and_suggestions_are_editable_before_confirmation(self):
+        from PySide6.QtCore import QThreadPool
+        from PySide6.QtWidgets import QApplication, QWidget
+
+        from parakatt_linux.minutes_review import MinutesReview
+
+        app = QApplication.instance() or QApplication([])
+        core = Mock()
+        core.get_transcription.return_value = SimpleNamespace(source="meeting", id="record")
+        core.get_transcription_segments.return_value = [
+            SimpleNamespace(speaker="Sam", text="Review it.")
+        ]
+        core.get_llm_settings.return_value = SimpleNamespace(provider="ollama", model="fixture")
+        core.get_minute_entries.return_value = []
+        core.suggest_minute.return_value = "Draft text"
+        window = QWidget()
+        dialog = MinutesReview(window, core, "record")
+        dialog.passage.setCurrentIndex(0)
+        dialog.kind.setCurrentIndex(2)
+        dialog.provider.setCurrentIndex(2)
+        core.suggest_minute.assert_not_called()
+        dialog.suggest.click()
+        self.assertTrue(QThreadPool.globalInstance().waitForDone(3000))
+        app.processEvents()
+        self.assertEqual(dialog.draft.toPlainText(), "Draft text")
+        core.confirm_minute.assert_not_called()
+        dialog.draft.setPlainText("Reviewed")
+        dialog.confirm.click()
+        core.confirm_minute.assert_called_once_with(
+            "record", dialog.kinds[2], "Reviewed", 0, "Review it."
+        )
+        window.close()
+
+    def test_review_requires_confirmation_and_exports_the_reviewed_snapshot(self):
+        from PySide6.QtWidgets import QApplication, QWidget
+
+        from parakatt_linux.backend import Backend, Paths
+        from parakatt_linux.minutes_review import MinutesReview
+
+        app = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(app)
+        with tempfile.TemporaryDirectory() as directory:
+            backend = Backend(Paths.discover(data=directory))
+            core = backend.engine
+            content = (Path(__file__).parents[2] / "Tests/Fixtures/huddle.json").read_text()
+            record = core.import_transcript(backend.api.request("slack", "Weekly", content))
+            window = QWidget()
+            dialog = MinutesReview(window, core, record.id)
+            dialog.passage.setCurrentIndex(0)
+            self.assertFalse(dialog.suggest.isEnabled())
+            dialog.provider.setCurrentIndex(1)
+            dialog.suggest.click()
+            self.assertEqual(dialog.draft.toPlainText(), "No timestamp here.")
+            self.assertFalse(core.get_minute_entries(record.id))
+            dialog.passage.setCurrentIndex(1)
+            self.assertEqual(dialog.draft.toPlainText(), "")
+            self.assertFalse(dialog.confirm.isEnabled())
+            dialog.draft.setPlainText("Edited decision")
+            dialog.confirm.click()
+            entry = core.get_minute_entries(record.id)[0]
+            self.assertEqual(entry.source_quote, "Uppföljning på fredag.")
+            dialog.draft.setPlainText("Unconfirmed")
+            dialog.tabs.setCurrentIndex(2)
+            dialog.template.setCurrentIndex(1)
+            snapshot = dialog.preview.toPlainText()
+            self.assertNotIn("Unconfirmed", snapshot)
+            self.assertNotIn("## Source transcript", snapshot)
+            self.assertIn("Edited decision", snapshot)
+            core.remove_minute(record.id, entry.id)
+            dest = Path(directory) / "review.md"
+            with patch(
+                "parakatt_linux.minutes_review.QFileDialog.getSaveFileName",
+                return_value=(str(dest), ""),
+            ):
+                dialog.save.click()
+            self.assertEqual(dest.read_text(), snapshot)
+            window.close()
+
     def test_board_edits_the_original_action_and_filters_the_agenda(self):
         from PySide6.QtWidgets import QApplication, QDialog, QListWidget, QWidget
 
