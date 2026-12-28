@@ -45,3 +45,9 @@ target/tools/bin/ruff format --check scripts
 Compare cold and warm runs separately. Warm runs should skip Rust/binding compilation and media builds. Cold preparation now occurs on one runner and may take longer than the former parallel preparation; the main gain is removing the second macOS allocation from the normal test path. Check selection uses the whole PR diff, so use a Swift-only PR (not just a Swift-only update to a Rust-containing PR) to measure intentionally skipped Rust contract checks.
 
 Measure runner queue time separately from execution, along with preparation, Swift tests, sanitizer jobs, and each mutation shard. Full analysis and packaging should be absent on ordinary PRs. The first run after migrating to the shared native source hash populates a new cache once; use a same-commit workflow rerun to measure warm behavior without changing inputs again. The goal is materially faster warm PR feedback, not a guaranteed duration: macOS queues and cold builds remain constraints; main/release validation also includes full analysis and packaging.
+
+## Dependency maintenance
+
+Dependabot groups weekly version updates for selected Rust patches, Python quality tools and routine workflow actions. Group membership is explicit in `.github/dependabot.yml`. Major releases, security updates, Rust toolchain pins, release publication, native speech, storage, authentication and Linux desktop runtime updates remain separate. Regenerate the hashed Linux lockfile and run its audit when updating a desktop package.
+
+Review the resolved diff and all required checks before merging. Use a conventional title and a plain-text squash body describing the actual changes. Exclude Dependabot's generated HTML release notes from the commit message.
