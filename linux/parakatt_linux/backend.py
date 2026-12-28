@@ -224,35 +224,15 @@ class Backend:
     def history(
         self, search: str = "", offset: int = 0, category: str | None = None
     ) -> list[StoredTranscription]:
-        def page(start: int) -> list[StoredTranscription]:
-            return self.engine.list_transcriptions(
-                self.api.TranscriptionQuery(
-                    search_text=search or None, source_filter=None, limit=100, offset=start
-                )
+        filters = {"Meetings": "meetings", "Videos": "media", "Notes": "push_to_talk"}
+        return self.engine.list_transcriptions(
+            self.api.TranscriptionQuery(
+                search_text=search or None,
+                source_filter=filters.get(category or ""),
+                limit=100,
+                offset=offset,
             )
-
-        if not category or category == "All":
-            return page(offset)
-        # Imported Teams/Slack transcripts belong to Meetings. Scan stored pages
-        # before slicing so filtered pagination cannot skip matching records.
-        matches: list[StoredTranscription] = []
-        start = 0
-        while len(matches) < offset + 100:
-            rows = page(start)
-            for row in rows:
-                kind = (
-                    "Meetings"
-                    if row.source == "meeting" or row.audio_source in ("teams", "slack")
-                    else "Videos"
-                    if row.source == "import"
-                    else "Notes"
-                )
-                if kind == category:
-                    matches.append(row)
-            if len(rows) < 100:
-                break
-            start += 100
-        return matches[offset : offset + 100]
+        )
 
 
 class Recording:

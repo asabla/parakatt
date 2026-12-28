@@ -8,6 +8,10 @@ import ParakattCore
 class CoreBridge: LivePreviewCore, @unchecked Sendable {
     private let engine: Engine
 
+    func importedPassages(id: String) throws -> [TranscriptUtterance] {
+        try engine.getImportedUtterances(id: id)
+    }
+
     func previewTranscript(_ request: TranscriptImportRequest) throws -> [TranscriptUtterance] {
         try engine.previewTranscript(request: request)
     }

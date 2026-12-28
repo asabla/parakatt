@@ -25,10 +25,26 @@ pub struct StoredTranscription {
 pub struct TranscriptionQuery {
     /// FTS5 search query (if empty, no text filter is applied).
     pub search_text: Option<String>,
-    /// Filter by source ("push_to_talk", "meeting", or None for all).
+    /// Exact stored source, desktop category ("meetings" or "media"), or None for all.
     pub source_filter: Option<String>,
     pub limit: u32,
     pub offset: u32,
+}
+
+/// Apply the same category before pagination for plain and full-text results.
+/// Keep singular source filters exact for existing API clients.
+fn source_predicate(
+    source: &str,
+    values: &mut Vec<Box<dyn rusqlite::types::ToSql>>,
+) -> &'static str {
+    match source {
+        "meetings" => "(t.source = 'meeting' OR (t.source = 'import' AND t.audio_source IN ('teams','slack')))",
+        "media" => "(t.source = 'import' AND (t.audio_source IS NULL OR t.audio_source NOT IN ('teams','slack')))",
+        exact => {
+            values.push(Box::new(exact.to_owned()));
+            "t.source = ?"
+        }
+    }
 }
 
 /// Manages the transcription SQLite database.
@@ -373,19 +389,14 @@ impl Storage {
 
         let mut sql = String::from(
             "SELECT id, created_at, duration_secs, source, mode, audio_source, app_context, title, text
-             FROM transcriptions"
+             FROM transcriptions AS t"
         );
         let mut param_values: Vec<Box<dyn rusqlite::types::ToSql>> = Vec::new();
-        let mut param_idx = 1u32;
-
         if let Some(source) = &query.source_filter {
-            sql.push_str(&format!(" WHERE source = ?{param_idx}"));
-            param_values.push(Box::new(source.clone()));
-            param_idx += 1;
+            sql.push_str(" WHERE ");
+            sql.push_str(source_predicate(source, &mut param_values));
         }
-
-        sql.push_str(" ORDER BY created_at DESC, id DESC");
-        sql.push_str(&format!(" LIMIT ?{param_idx} OFFSET ?{}", param_idx + 1));
+        sql.push_str(" ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
         param_values.push(Box::new(query.limit));
         param_values.push(Box::new(query.offset));
 
@@ -443,16 +454,13 @@ impl Storage {
         );
         let mut param_values: Vec<Box<dyn rusqlite::types::ToSql>> = Vec::new();
         param_values.push(Box::new(search_text.to_string()));
-        let mut param_idx = 2u32;
-
         if let Some(source) = source_filter {
-            sql.push_str(&format!(" AND t.source = ?{param_idx}"));
-            param_values.push(Box::new(source.clone()));
-            param_idx += 1;
+            sql.push_str(" AND ");
+            sql.push_str(source_predicate(source, &mut param_values));
         }
-
-        sql.push_str(" ORDER BY fts.rank IS NULL, fts.rank, t.created_at DESC, t.id DESC");
-        sql.push_str(&format!(" LIMIT ?{param_idx} OFFSET ?{}", param_idx + 1));
+        sql.push_str(
+            " ORDER BY fts.rank IS NULL, fts.rank, t.created_at DESC, t.id DESC LIMIT ? OFFSET ?",
+        );
         param_values.push(Box::new(limit));
         param_values.push(Box::new(offset));
 
@@ -884,6 +892,45 @@ mod tests {
         let results = storage.list(&query).unwrap();
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].source, "meeting");
+    }
+
+    #[test]
+    fn meeting_categories_filter_before_search_pagination() {
+        let (storage, _dir) = temp_storage();
+        for (id, source, audio) in [
+            ("a", "import", Some("teams")),
+            ("b", "import", None),
+            ("c", "meeting", Some("system")),
+            ("d", "import", Some("file")),
+            ("e", "import", Some("slack")),
+            ("f", "push_to_talk", None),
+        ] {
+            let mut item = sample_transcription(source, "weekly");
+            item.id = id.into();
+            item.audio_source = audio.map(String::from);
+            storage.save(&item).unwrap();
+        }
+        for search in [None, Some("weekly")] {
+            let ids = |source: &str, limit, offset| {
+                storage
+                    .list(&TranscriptionQuery {
+                        search_text: search.map(String::from),
+                        source_filter: Some(source.into()),
+                        limit,
+                        offset,
+                    })
+                    .unwrap()
+                    .into_iter()
+                    .map(|row| row.id)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(ids("meetings", 2, 0), ["e", "c"]);
+            assert_eq!(ids("meetings", 2, 2), ["a"]);
+            assert_eq!(ids("media", 10, 0), ["d", "b"]);
+            assert_eq!(ids("import", 10, 0), ["e", "d", "b", "a"]);
+            assert_eq!(ids("meeting", 10, 0), ["c"]);
+            assert_eq!(ids("push_to_talk", 10, 0), ["f"]);
+        }
     }
 
     #[test]

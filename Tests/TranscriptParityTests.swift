@@ -19,7 +19,14 @@ final class TranscriptParityTests: XCTestCase {
             let result = try bridge.importTranscript(request)
             XCTAssertTrue(result.created)
             XCTAssertEqual(result.utteranceCount, 2)
+            let item = try bridge.getTranscription(id: result.id)
+            XCTAssertTrue(item.isMeetingRecord)
+            XCTAssertFalse(item.isVideoImport)
             let segments = try bridge.getTranscriptionSegments(id: result.id)
+            let detail = HistoryDetailData(segments: segments, item: item, imported: try bridge.importedPassages(id: result.id))
+            if provider == .slack {
+                XCTAssertTrue(try XCTUnwrap(detail.recognizedText).contains("U123: No timestamp here."))
+            }
             XCTAssertEqual(segments.count, timedCount)
             let first = try XCTUnwrap(segments.first)
             XCTAssertEqual(first.speaker, original)
