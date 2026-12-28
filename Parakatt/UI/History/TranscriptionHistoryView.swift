@@ -8,6 +8,7 @@ struct TranscriptionHistoryView: View {
 
     @State private var recoveryDrafts: [RecordingDraft] = []
     @State private var showRecovery = false
+    @State private var showActions = false
     @State private var showImports = false
     @State private var queryGeneration = UUID()
     @State private var searchTask: Task<Void, Never>?
@@ -95,6 +96,7 @@ struct TranscriptionHistoryView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(minWidth: 760, minHeight: 480)
+        .sheet(isPresented: $showActions) { ActionBoardView() }
         .sheet(isPresented: $showRecovery) {
             RecordingRecoveryView(drafts: recoveryDrafts).environmentObject(appState)
         }
@@ -152,6 +154,7 @@ struct TranscriptionHistoryView: View {
             .frame(maxWidth: 360)
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
             Spacer(minLength: 0)
+            Button("Actions…") { showActions = true }.fixedSize()
             Menu("Import…") {
                 Button("Transcript…") { appState.showTranscriptImport = true }
                 Button("Video or link…") { showImports = true }

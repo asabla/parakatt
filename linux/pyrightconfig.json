@@ -7,6 +7,7 @@
     "parakatt_linux/providers.py",
     "parakatt_linux/meeting_notes.py",
     "parakatt_linux/meeting_actions.py",
+    "parakatt_linux/action_board.py",
     "parakatt_linux/native.py",
     "parakatt_linux/worker_events.py",
     "parakatt_linux/backend.py",

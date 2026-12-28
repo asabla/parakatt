@@ -55,6 +55,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .action_board import ActionBoard
 from .appearance import apply_appearance
 from .appearance import label as ui_label
 from .backend import (
@@ -285,6 +286,7 @@ class Window(QMainWindow):
         more.setProperty("role", "quiet")
         menu = QMenu(more)
         menu.addAction("Import Teams / Slack transcript…", self.import_transcript)
+        menu.addAction("All meeting actions…", self.all_actions)
         menu.addAction("Manage imports…", lambda: self.open_panel("imports"))
         menu.addSeparator()
         menu.addAction("Record voice note", self.toggle_recording)
@@ -1144,6 +1146,11 @@ class Window(QMainWindow):
                 lambda: self.core.set_transcript_speaker_alias(ident, original, display),
             )
             self.load_selected()
+
+    def all_actions(self):
+        board = ActionBoard(self, self.core)
+        board.exec()
+        board.deleteLater()
 
     def meeting_actions(self):
         if not self.selected:

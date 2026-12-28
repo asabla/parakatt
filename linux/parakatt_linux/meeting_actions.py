@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .action_board import ActionBoard
 from .meeting_notes import meeting_passages
 
 if TYPE_CHECKING:
@@ -90,6 +91,17 @@ class MeetingActions(QDialog):
         self.resize(680, 380)
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Each action is linked to a supporting transcript passage."))
+        recurring = QHBoxLayout()
+        self.series = QLineEdit(core.get_meeting_series(record_id) or "")
+        self.series.setPlaceholderText("Series name (clear to unlink)")
+        link = QPushButton("Save series")
+        agenda = QPushButton("Next agenda…")
+        recurring.addWidget(self.series)
+        recurring.addWidget(link)
+        recurring.addWidget(agenda)
+        layout.addLayout(recurring)
+        link.clicked.connect(self.save_series)
+        agenda.clicked.connect(self.show_agenda)
         self.items = QListWidget()
         self.items.setWordWrap(True)
         layout.addWidget(self.items)
@@ -105,6 +117,33 @@ class MeetingActions(QDialog):
         close.clicked.connect(self.accept)
         self.items.currentRowChanged.connect(self.update_selection)
         self.refresh()
+
+    def save_series(self) -> None:
+        try:
+            self.core.set_meeting_series(self.record_id, self.series.text().strip() or None)
+            self.series.setText(self.core.get_meeting_series(self.record_id) or "")
+            QMessageBox.information(
+                self,
+                "Meeting series",
+                "Series saved." if self.series.text() else "Meeting unlinked.",
+            )
+        except Exception as error:
+            QMessageBox.warning(self, "Meeting series", str(error))
+
+    def show_agenda(self) -> None:
+        try:
+            series = self.core.get_meeting_series(self.record_id)
+            if not series or series != self.series.text().strip():
+                QMessageBox.information(
+                    self, "Next agenda", "Save the same series name on related meetings first."
+                )
+                return
+            dialog = ActionBoard(self, self.core, series)
+            dialog.exec()
+            dialog.deleteLater()
+            self.refresh()
+        except Exception as error:
+            QMessageBox.warning(self, "Next agenda", str(error))
 
     def refresh(self, selected: str | None = None) -> None:
         actions = self.core.get_meeting_actions(self.record_id)

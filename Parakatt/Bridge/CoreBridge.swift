@@ -12,6 +12,20 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
         try engine.getTranscriptOrigin(id: id)
     }
 
+    func actionPage(completed: Bool?, owner: String, series: String?, offset: UInt32) throws -> [ActionRow] {
+        try engine.listMeetingActions(completed: completed, owner: owner, series: series, offset: offset)
+    }
+
+    func assignAction(_ row: ActionRow, owner: String?, date: String?) throws {
+        try engine.assignMeetingAction(id: row.recordId, actionId: row.action.id, owner: owner, dueDate: date)
+    }
+
+    func meetingSeries(id: String) throws -> String? { try engine.getMeetingSeries(id: id) }
+
+    func setSeries(id: String, name: String?) throws {
+        try engine.setMeetingSeries(id: id, series: name)
+    }
+
     func meetingActions(id: String) throws -> [MeetingAction] {
         try engine.getMeetingActions(id: id)
     }

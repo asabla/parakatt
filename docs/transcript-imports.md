@@ -135,3 +135,9 @@ make linux-test
 Regenerate runtime pins with `uv pip compile --python-version 3.12 --generate-hashes linux/pyproject.toml -o linux/requirements.lock`, then install with `--require-hashes`, audit, and test. Existing Rust/macOS quality gates remain enabled; this change does not claim that every proposed formatter/lint or every module has been migrated to a stricter baseline.
 
 Provider request tests use injected responses. Authentication tests mock the MSAL/keyring boundary; no real account was signed in. Real tenant/workspace retrieval and administrator consent still need validation with authorized accounts before release. No organization app registration, permission grant or live workspace connection has been created here.
+
+## Cross-meeting actions and recurring agendas
+
+Open **History → Actions** on macOS or **History → … → All meeting actions** on Linux. Filter by status, part of an owner name or an exact series name, then apply filters. Dated actions appear first. Select an action to update or clear its owner and due date, mark it complete, reopen it or show its supporting passage in context. Dates use YYYY-MM-DD. A changed source leaves the saved quote intact.
+
+To prepare for a recurring meeting, open **Meeting actions** on each related transcript, enter the same case-sensitive series name and choose **Save series**. **Next agenda** shows outstanding items across the series, including the current meeting. It reads each original action once. Completion, reopening and reassignment take effect when the agenda is refreshed. Clear the name and save to unlink a meeting. Deleting a source meeting also removes its actions. No title matching, calendar access or invitations are involved.
