@@ -105,6 +105,8 @@ The overlay uses measured microphone levels and follows **General → Show recor
 
 ## GNOME and Wayland
 
+Use **Tools & Recovery → Diagnostics → Check shortcut portal** or `parakatt-desktop --diagnostics` to see whether a running desktop portal advertises the GlobalShortcuts interface. The probe reads only the version, with a 750 ms D-Bus call timeout. It does not activate the service, request permissions or register a shortcut. An advertised version alone cannot establish that the desktop will accept a binding. A stopped service may be available later in the session.
+
 In **GNOME Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**, bind the absolute command printed by the installer, followed by `--toggle`. The `--meeting` command toggles meeting recording. The first invocation starts the app if needed. The shortcut is a toggle; hold-to-talk is not implemented.
 
 On GNOME Wayland, start Parakatt before using the shortcut from another app. The first invocation starts the window when Parakatt is closed. When a recording finishes in the background, open **History**, select the recording and choose **Copy**, then paste with Ctrl+V in the destination. GNOME does not allow Parakatt to set the clipboard while another app has focus. Automatic paste on X11 requires `xdotool` and **Copy completed dictation**. Parakatt checks that it owns the clipboard and that its contents match the finished transcription before requesting a paste. There is no automatic per-application context/default-mode detection on Wayland.

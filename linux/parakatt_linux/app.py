@@ -8,7 +8,16 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtCore import (
+    QCoreApplication,
+    QObject,
+    QRunnable,
+    Qt,
+    QThreadPool,
+    QTimer,
+    QUrl,
+    Signal,
+)
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -53,8 +62,8 @@ from .backend import (
     Importer,
     Paths,
     Recording,
-    diagnostics,
     probe,
+    shortcut_diagnostics,
     subtitle_text,
 )
 from .desktop_instance import claim_instance, receive_commands
@@ -783,6 +792,9 @@ class Window(QMainWindow):
         elif kind == "refresh":
             self.refresh_history()
             self.refresh_recovery()
+        elif kind == "shortcut_diagnostics":
+            self.diagnostic_details.setChecked(True)
+            self.diagnostic.setPlainText(json.dumps(value, indent=2))
         elif kind == "diagnostic":
             self.diagnostic_details.setChecked(True)
             self.diagnostic.setPlainText(
@@ -1506,7 +1518,8 @@ def main():
     parser.add_argument("--diagnostics", action="store_true")
     args = parser.parse_args()
     if args.diagnostics:
-        print(json.dumps(diagnostics(), indent=2))
+        app = QCoreApplication.instance() or QCoreApplication(sys.argv[:1])
+        print(json.dumps(shortcut_diagnostics(), indent=2))
         return
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Parakatt")
