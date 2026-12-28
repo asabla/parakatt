@@ -9,6 +9,16 @@ file from `https://huggingface.co/REPO/resolve/REVISION/FILE` (the ONNX files ar
 under `parakeet-tdt-0.6b-v3/`). Verify the listed byte sizes and SHA-256 values.
 Keep downloads and external build directories under ignored `target/`.
 
+## Application model sources
+
+In the two model registries under `crates/parakatt-core/`, `revision` identifies
+the verified files for local installations, benchmark reports and backend validation.
+Use `download_revision` when present for the Hugging Face URL only. The original
+Parakeet v3 revision `8f23f0c0` became unavailable. Revision `676e7dfc` in the
+same repository supplies the same FP32 and INT8 files. A source change must
+preserve every file size and SHA-256 digest. Changed weights require a new
+model revision and validation.
+
 ## Application worker
 
 ```sh

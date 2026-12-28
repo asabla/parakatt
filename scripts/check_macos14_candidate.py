@@ -32,8 +32,9 @@ def main():
     models = output / "models"
     destination = models / manifest["id"] / manifest["revision"]
     destination.mkdir(parents=True, exist_ok=True)
+    source_revision = manifest.get("download_revision", manifest["revision"])
     for spec in manifest["files"]:
-        url = f"https://huggingface.co/{manifest['repo']}/resolve/{manifest['revision']}/{manifest['subdirectory']}{spec['name']}"
+        url = f"https://huggingface.co/{manifest['repo']}/resolve/{source_revision}/{manifest['subdirectory']}{spec['name']}"
         path = fetch_verified(url, destination / spec["name"], spec["sha256"], spec["name"])
         if path.stat().st_size != spec["size"]:
             raise ValueError(f"Model file size mismatch: {spec['name']}")
