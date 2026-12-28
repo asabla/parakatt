@@ -6,6 +6,7 @@ struct TranscriptImportView: View {
     @Environment(\.dismiss) private var dismiss
     let onImported: (String) -> Void
 
+    @State private var provider: MeetingProvider?
     @State private var preview: TranscriptPreview?
     @State private var title = ""
     @State private var busy = false
@@ -32,19 +33,37 @@ struct TranscriptImportView: View {
                         PassageView(passage: preview.passages[index])
                     }.listStyle(.bordered)
                 } else {
-                    Spacer()
-                    VStack(spacing: 10) {
-                        Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(.secondary)
-                        Text("Teams WebVTT or Slack Huddle JSON").font(.headline)
-                        Text("Choose a UTF-8 file up to 8 MiB. Review it before saving to History.")
-                            .foregroundStyle(.secondary)
-                        Button("Choose File…", action: chooseFile).disabled(busy)
-                    }.frame(maxWidth: .infinity)
-                    Spacer()
+                    Picker("Source", selection: $provider) {
+                        Text("File").tag(nil as MeetingProvider?)
+                        ForEach(MeetingProvider.allCases, id: \.self) { source in
+                            Text(source.rawValue).tag(Optional(source))
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(busy)
+                    .onChange(of: provider) { problem = nil }
+                    if let provider {
+                        TranscriptConnectionView(provider: provider) { snapshot in
+                            title = snapshot.title
+                            preview = snapshot
+                        }.id(provider)
+                    } else {
+                        Spacer()
+                        VStack(spacing: 10) {
+                            Image(systemName: "doc.text").font(.largeTitle).foregroundStyle(.secondary)
+                            Text("Teams WebVTT or Slack Huddle JSON").font(.headline)
+                            Text("Choose a UTF-8 file up to 8 MiB. Review it before saving to History.")
+                                .foregroundStyle(.secondary)
+                            Button("Choose File…", action: chooseFile).disabled(busy)
+                        }.frame(maxWidth: .infinity)
+                        Spacer()
+                    }
                 }
                 if let problem { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
                 HStack {
-                    if preview != nil { Button("Choose Another File…", action: chooseFile) }
+                    if preview != nil {
+                        Button("Back") { preview = nil; problem = nil }
+                    }
                     if busy { ProgressView().controlSize(.small) }
                     Spacer()
                     Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)

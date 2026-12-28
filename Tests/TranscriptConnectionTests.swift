@@ -1,0 +1,108 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import ParakattApp
+
+final class TranscriptConnectionTests: XCTestCase {
+    private static let tenant = "01234567-89ab-cdef-0123-456789abcdef"
+
+    func testTeamsDeviceLoginAndExplicitTranscriptSelection() async throws {
+        let web = TranscriptWeb { request in
+            let url = try XCTUnwrap(request.url)
+            let form = String(decoding: request.httpBody ?? Data(), as: UTF8.self).removingPercentEncoding
+            if url.host == "login.microsoftonline.com" {
+                XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+                XCTAssertEqual(request.httpMethod, "POST")
+                if url.path.hasSuffix("/devicecode") {
+                    XCTAssertTrue(form?.contains("scope=User.Read OnlineMeetingTranscript.Read.All") == true)
+                    XCTAssertFalse(form?.contains("offline_access") == true)
+                    return .init(status: 200, body: Data(#"{"user_code":"TEST","device_code":"a+b","interval":1,"expires_in":30}"#.utf8))
+                }
+                XCTAssertTrue(form?.contains("device_code=a+b") == true)
+                return .init(status: 200, body: Data(#"{"access_token":"synthetic"}"#.utf8))
+            }
+            XCTAssertEqual(url.host, "graph.microsoft.com")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer synthetic")
+            if url.path == "/v1.0/me" {
+                return .init(status: 200, body: Data(#"{"id":"user","displayName":"Alex"}"#.utf8))
+            }
+            if url.path.hasSuffix("/transcripts") {
+                return .init(status: 200, body: Data(#"{"value":[{"id":"first"},{"id":"second"}]}"#.utf8))
+            }
+            XCTAssertTrue(url.absoluteString.contains("/onlineMeetings/a%2Fb/transcripts/second/content"))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "text/vtt")
+            return .init(status: 200, body: Data("\u{feff}WEBVTT".utf8))
+        }
+        let signIn = try TeamsWorkAccount(web: web, tenant: Self.tenant, clientID: Self.tenant)
+        let code = try await signIn.begin()
+        let account = try await signIn.finish(code)
+        let list = try await web.teamsSources(account, meeting: "a/b")
+        let reviewed = try await web.teamsRequest(account, meeting: "a/b", source: XCTUnwrap(list.last))
+        XCTAssertEqual(reviewed.content, "WEBVTT")
+        XCTAssertEqual(reviewed.sourceId, "me/a/b/second")
+        XCTAssertThrowsError(try TeamsWorkAccount(web: web, tenant: "../authority", clientID: Self.tenant))
+    }
+
+    func testSlackFollowsOneFileReferenceAndChecksWorkspaceFirst() async throws {
+        let web = TranscriptWeb { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.host, "slack.com")
+            XCTAssertFalse(url.absoluteString.contains("synthetic"))
+            switch url.path {
+            case "/api/auth.test":
+                return .init(status: 200, body: Data(#"{"ok":true,"team_id":"T1","user_id":"U1"}"#.utf8))
+            case "/api/files.info" where url.query == "file=F1":
+                return .init(status: 200, body: Data(#"{"ok":true,"file":{"id":"F1","huddle_transcript_file_id":"F2"}}"#.utf8))
+            case "/api/files.info" where url.query == "file=F2":
+                return .init(status: 200, body: Data(#"{"ok":true,"file":{"id":"F2","huddle_transcription":{"lines":[{"text":"Hello"}]}}}"#.utf8))
+            default:
+                XCTFail("Unexpected request")
+                throw TranscriptConnectionError.invalid
+            }
+        }
+        let account = try await web.identity(.slack, token: "synthetic")
+        let request = try await web.slackRequest(account, fileID: "F1")
+        XCTAssertEqual(request.sourceId, "T1/F1")
+        XCTAssertTrue(request.content.contains("Hello"))
+        let other = TranscriptAccount(provider: .slack, accountID: "U1", workspace: "T2", label: "Other", token: "synthetic")
+        do {
+            _ = try await web.slackRequest(other, fileID: "wrong")
+            XCTFail("Wrong workspace accepted")
+        } catch TranscriptConnectionError.identity {}
+    }
+
+    func testDisallowedDestinationsAndErrorsDoNotExposeResponses() async throws {
+        let web = TranscriptWeb { request in
+            XCTAssertEqual(request.url?.host, "slack.com")
+            return .init(status: 403, body: Data("private provider response".utf8))
+        }
+        for destination in ["http://slack.com", "https://slack.com.example.org", "https://slack.com@other.example", "https://slack.com:8080"] {
+            do {
+                _ = try await web.request(destination, token: "synthetic")
+                XCTFail("Unsupported URL accepted")
+            } catch TranscriptConnectionError.identifier {}
+        }
+        do {
+            _ = try await web.identity(.slack, token: "synthetic")
+            XCTFail("Access should be denied")
+        } catch {
+            XCTAssertFalse(error.localizedDescription.contains("private provider response"))
+        }
+        let oversized = TranscriptWeb { _ in .init(status: 200, body: Data(count: TranscriptWeb.maximum + 1)) }
+        do {
+            _ = try await oversized.identity(.slack, token: "synthetic")
+            XCTFail("Oversized response accepted")
+        } catch TranscriptConnectionError.limit {}
+    }
+
+    func testCredentialStoreRejectsCrossProviderReadsAndFailedWrites() throws {
+        let account = TranscriptAccount(provider: .slack, accountID: "U1", workspace: "T1", label: "Work", token: "synthetic")
+        let raw = String(decoding: try JSONEncoder().encode(account), as: UTF8.self)
+        let store = TranscriptAccountStore(read: { _ in raw }, write: { _, _ in false })
+        XCTAssertEqual(try store.load(.slack)?.workspace, "T1")
+        XCTAssertThrowsError(try store.load(.teams))
+        XCTAssertThrowsError(try store.save(account))
+        XCTAssertThrowsError(try store.remove(.slack))
+    }
+}

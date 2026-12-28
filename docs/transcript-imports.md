@@ -6,7 +6,7 @@ This implementation adds shared Rust ingestion and persistence for Teams meeting
 
 - **macOS:** `Import Transcript…` in the menu bar or **History → Import → Transcript** opens a review sheet for Teams `.vtt` or Slack Huddle `.json` files. Review every passage, including untimed turns, and edit the title. **Import** saves the reviewed content even if the file has since changed. **Cancel** leaves history untouched. Duplicates open the existing record and preserve edits.
 - **Linux:** `Import transcript…` in Imports opens File, Teams and Slack sources with an explicit preview and Import step. History's More menu exposes speaker corrections and confirmed meeting actions. Markdown export includes source-attributed utterances, confirmed actions, supporting quotes, and saved edited notes.
-- **Connector CLI:** `parakatt-import` supports file import, read-only Teams/Slack retrieval, reversible speaker corrections, explicit action items, and Markdown export. The connector commands are currently part of the Linux preview; macOS connected-account UI is not implemented.
+- **Connector CLI:** `parakatt-import` supports file import, read-only Teams/Slack retrieval, reversible speaker corrections, explicit action items, and Markdown export. The connector commands are part of the Linux preview. macOS offers its own connected import sheet.
 - **Shared engine:** bounded parsing, transactional insertion, original-content retention, duplicate detection, speaker aliases, and source-linked action storage. Backups retain this metadata.
 
 The Linux interface follows the supplied macOS references. See [Linux interface review](linux-ux.md) for synthetic captures and reproduction commands.
@@ -35,7 +35,16 @@ Slack ingestion currently accepts a file-object response, an object containing `
 
 Unknown rich-block/line variants fail explicitly. The adapter has not been verified against an authorized transcript from your Slack workspace; that sample is still needed to establish exact format compatibility. It does not scrape Slack's UI or silently substitute AI notes.
 
-## Teams sign-in and permissions
+## Connected imports on macOS
+
+Open **History → Import → Transcript** and select a provider. Connecting is optional. File import needs no account. Parakatt stores one explicitly connected account per service in macOS Keychain. **Disconnect** deletes its local credential. Revocation at the service remains under your administrator’s control.
+
+- **Teams** requires a single work directory ID and a public client ID, both UUIDs. The Entra app must allow device authorization. The app requests delegated [OnlineMeetingTranscript.Read.All](https://learn.microsoft.com/graph/api/calltranscript-get?view=graph-rest-1.0) for accessible meeting transcripts and [User.Read](https://learn.microsoft.com/graph/api/user-get?view=graph-rest-1.0) to check the signed-in user ID and show the display name. Review the tenant and app before approving the device code. Only an access token is cached. When it expires, disconnect and sign in again. Enter the **Graph meeting ID** for the signed-in user, select **Find transcripts**, then choose a transcript to preview. The initial version lists the first Graph results page under `/me`. It does not resolve meeting links, request calendar access or use application permissions.
+- **Slack** uses an administrator-approved app token with `files:read`. Check the workspace and account before supplying a known Huddle file or canvas ID. The app follows at most one transcript file reference. Speaker IDs remain available for manual correction. No name lookup or chat-history permission is required.
+
+Before retrieval, Parakatt verifies the account against Microsoft Graph or Slack. Provider requests reject redirects, bound responses to 8 MiB and avoid exposing server error bodies. Review the returned passages before choosing **Import**. The local database retains the original source response, including metadata the provider supplies. Tests use synthetic responses. Live authorization, account revocation and payload compatibility still require an approved tenant and Slack workspace.
+
+## Linux Teams sign-in and permissions
 
 A Microsoft Entra app registration is required; no registration or administrator grant has been created automatically. Ask the administrator to register a public-client desktop application, enable the device authorization/public-client flow, and approve the delegated Microsoft Graph permission **OnlineMeetingTranscript.Read.All**. The transcript scope is required. In the desktop connection settings, optional meeting-link lookup additionally requests **OnlineMeetings.Read** to resolve a Teams join URL. Direct Graph meeting IDs do not require that optional scope. MSAL manages the standard sign-in/cache scopes. Tenant policy can prohibit device authorization, transcript access, or speaker attribution independently.
 
@@ -56,7 +65,7 @@ The CLI still requires explicit Graph meeting and transcript IDs; `--user-id` se
 
 Access-token injection through `PARAKATT_TEAMS_ACCESS_TOKEN` is available for a controlled integration runner. Never put tokens in command-line arguments, repository files, screenshots, or chat. Tenant transcript and speaker-attribution restrictions return actionable errors; the app does not manufacture missing names or work around the policy.
 
-## Slack access
+## Linux Slack access
 
 Install a Slack app in the intended workspace with **files:read**, subject to workspace approval and channel/file visibility. Obtain its appropriately scoped token through your administrator's approved installation process. Store it without echoing it:
 
