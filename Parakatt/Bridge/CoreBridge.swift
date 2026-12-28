@@ -8,6 +8,23 @@ import ParakattCore
 class CoreBridge: LivePreviewCore, @unchecked Sendable {
     private let engine: Engine
 
+    func transcriptOrigin(id: String) throws -> TranscriptOrigin {
+        try engine.getTranscriptOrigin(id: id)
+    }
+
+    func meetingActions(id: String) throws -> [MeetingAction] {
+        try engine.getMeetingActions(id: id)
+    }
+
+    func addMeetingAction(id: String, draft: MeetingActionDraft, source: UInt32) throws -> MeetingAction {
+        try engine.addMeetingAction(id: id, text: draft.text, owner: draft.ownerValue,
+                                    dueDate: draft.dateValue, sourceUtterance: source)
+    }
+
+    func setMeetingAction(id: String, actionID: String, completed: Bool) throws {
+        try engine.completeMeetingAction(id: id, actionId: actionID, completed: completed)
+    }
+
     func importedPassages(id: String) throws -> [TranscriptUtterance] {
         try engine.getImportedUtterances(id: id)
     }

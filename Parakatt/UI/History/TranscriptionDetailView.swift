@@ -40,6 +40,7 @@ struct TranscriptionDetailView: View {
         activeMatch = (activeMatch + direction + matches.count) % matches.count
     }
 
+    @State private var reviewingActions = false
     @State private var editingSpeaker = false
     @State private var originalSpeaker = ""
     @State private var speakerName = ""
@@ -114,6 +115,9 @@ struct TranscriptionDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: item.id) { playback.stop() }
         .onDisappear { playback.stop(); if operationBusy { appState.cancelHistoryProcessing(id: item.id) } }
+        .sheet(isPresented: $reviewingActions) {
+            MeetingFollowUpView(recordID: item.id).environmentObject(appState)
+        }
         .sheet(isPresented: $editingSpeaker) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Correct speaker name").font(.title2)
@@ -241,6 +245,10 @@ struct TranscriptionDetailView: View {
                 }
 
                 Menu {
+                    if item.isProviderTranscript || !segments.isEmpty {
+                        Button("Meeting actions…") { reviewingActions = true }.disabled(operationBusy)
+                        Divider()
+                    }
                     Button("Edit processed text…") { correctedText = item.text; editingText = true }.disabled(operationBusy)
                     Button("Correct speaker name…") {
                         if let first = speakerLabels.first {
