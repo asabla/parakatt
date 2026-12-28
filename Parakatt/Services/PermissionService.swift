@@ -6,6 +6,7 @@ import AVFoundation
 enum PermissionService {
     struct Status {
         let accessibilityTrusted: Bool
+        let canPostEvents: Bool
         let microphone: AVAuthorizationStatus
 
         var microphoneGranted: Bool { microphone == .authorized }
@@ -24,6 +25,7 @@ enum PermissionService {
     static func status() -> Status {
         Status(
             accessibilityTrusted: AXIsProcessTrusted(),
+            canPostEvents: CGPreflightPostEventAccess(),
             microphone: AVCaptureDevice.authorizationStatus(for: .audio)
         )
     }
@@ -33,11 +35,21 @@ enum PermissionService {
         NSLog("[Parakatt] Permissions at startup: Microphone=%@, Accessibility=%@, event posting=%@",
               MicrophoneAuthorization.description(current.microphone),
               current.accessibilityTrusted ? "granted" : "not granted",
-              CGPreflightPostEventAccess() ? "allowed" : "not allowed")
+              current.canPostEvents ? "allowed" : "not allowed")
     }
 
     static func openAccessibilitySettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+        openPrivacySettings(.accessibility)
+    }
+
+    enum Pane: String {
+        case accessibility = "Accessibility"
+        case microphone = "Microphone"
+        case systemAudio = "ScreenCapture"
+    }
+
+    static func openPrivacySettings(_ pane: Pane) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane.rawValue)") {
             NSWorkspace.shared.open(url)
         }
     }

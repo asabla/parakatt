@@ -106,6 +106,10 @@ With text output, completed processing replaces the recognized text. With JSON, 
 
 ## Permissions
 
+Open **Settings → Dashboard → System Health** to check microphone access, Accessibility and keyboard event posting separately. The panel also checks the running app’s signing identity, other registered copies with the same bundle ID, available inputs, model inventory and storage. **Copy Report** copies only the displayed status values. No diagnostic report is sent automatically.
+
+After a Homebrew upgrade, make sure the installed app in Applications is running. Check each affected privacy pane and return to Parakatt to refresh permissions. Use **Check Again** to rescan the installation. Verify paste in a separate editor. Meeting audio reflects actual capture observations, so start a meeting with system audio enabled and play sound before interpreting the result. Silence alone does not establish a permission failure.
+
 Parakatt requires the following macOS permissions:
 
 - **Microphone** — for capturing audio to transcribe

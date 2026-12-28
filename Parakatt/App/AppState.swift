@@ -1561,6 +1561,16 @@ class AppState: ObservableObject, HotkeyRecording {
         }
     }
 
+    func systemHealth() async -> SystemHealth {
+        let directory = appSupportDirectory()
+        let registered = Bundle.main.bundleIdentifier.map {
+            NSWorkspace.shared.urlsForApplications(withBundleIdentifier: $0)
+        } ?? []
+        return await Task.detached(priority: .utility) { [bridge] in
+            SystemHealth.inspect(bridge: bridge, dataDirectory: directory, registered: registered)
+        }.value
+    }
+
     func queryModels(completion: @escaping @MainActor @Sendable ([ParakattCore.ModelInfo]) -> Void) {
         guard let bridge else { completion([]); return }
         let generation = UUID()
@@ -2342,9 +2352,7 @@ class AppState: ObservableObject, HotkeyRecording {
             let response = alert.runModal()
 
             if response == .alertFirstButtonReturn {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                    NSWorkspace.shared.open(url)
-                }
+                PermissionService.openPrivacySettings(.systemAudio)
             }
         }
     }
