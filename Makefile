@@ -26,14 +26,21 @@ cli:
 	cargo build --locked --release -p parakatt-cli
 
 # Linux desktop: native bindings first, then install into a user-owned venv.
-.PHONY: linux-native linux-desktop linux-test
+.PHONY: linux-native linux-bundle linux-desktop linux-test
 linux-native:
 	python3 scripts/build-linux.py
 
-linux-desktop: linux-native
+linux-bundle: linux-native
+	python3 -m venv --clear target/linux-build
+	mkdir -p target/linux-package
+	rm -f target/linux-package/parakatt_desktop-*.whl
+	target/linux-build/bin/python -m pip wheel --no-deps --wheel-dir target/linux-package ./linux
+	cp scripts/install-linux-desktop.py linux/requirements.lock linux/parakatt.desktop LICENSE target/linux-package/
+
+linux-desktop: linux-bundle
 	python3 -m venv --clear target/linux-venv
 	target/linux-venv/bin/python -m pip install --require-hashes -r linux/requirements.lock
-	target/linux-venv/bin/python -m pip install --no-deps ./linux
+	target/linux-venv/bin/python -m pip install --no-deps --no-index target/linux-package/parakatt_desktop-*.whl
 	target/linux-venv/bin/python -m pip check
 	@echo "Run target/linux-venv/bin/parakatt-desktop"
 
