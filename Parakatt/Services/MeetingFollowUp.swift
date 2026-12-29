@@ -22,6 +22,7 @@ struct MeetingFollowUp: Sendable {
     let passages: [TranscriptUtterance]
     let editedNotes: String?
     var actions: [MeetingAction]
+    var series: String?
 
     init(id: String, bridge: CoreBridge) throws {
         let item = try bridge.getTranscription(id: id)
@@ -40,6 +41,7 @@ struct MeetingFollowUp: Sendable {
         let recognized = try bridge.getTranscriptionProcessing(id: id).recognizedText
         editedNotes = item.text == recognized ? nil : item.text
         actions = try bridge.meetingActions(id: id)
+        series = try bridge.meetingSeries(id: id)
     }
 
     func markdown() -> String {

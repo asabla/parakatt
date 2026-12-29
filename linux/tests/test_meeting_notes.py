@@ -51,6 +51,53 @@ class MinutesTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("PARAKATT_TEST_QT"), "Set PARAKATT_TEST_QT=1")
 class ActionDialogTests(unittest.TestCase):
+    def test_board_edits_the_original_action_and_filters_the_agenda(self):
+        from PySide6.QtWidgets import QApplication, QDialog, QListWidget, QWidget
+
+        from parakatt_linux.action_board import ActionBoard
+        from parakatt_linux.backend import Backend, Paths
+
+        app = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(app)
+        with tempfile.TemporaryDirectory() as directory:
+            backend = Backend(Paths.discover(data=directory))
+            core = backend.engine
+            content = (Path(__file__).parents[2] / "Tests/Fixtures/huddle.json").read_text()
+            record = core.import_transcript(backend.api.request("slack", "Weekly", content))
+            action = core.add_meeting_action(record.id, "Review", None, None, 1)
+            core.set_meeting_series(record.id, "Staff")
+            window = QWidget()
+            board = ActionBoard(window, core, "Staff")
+            self.assertFalse(board.save.isEnabled())
+            board.items.setCurrentRow(0)
+            self.assertEqual(board.evidence.toPlainText(), action.source_quote)
+            with patch.object(QDialog, "exec", return_value=0):
+                board.source.click()
+                self.assertEqual(board.findChild(QDialog).findChild(QListWidget).currentRow(), 1)
+            board.owner.setText("Åsa")
+            board.due.setText("2026-02-29")
+            with patch("parakatt_linux.action_board.QMessageBox.warning") as warning:
+                board.save.click()
+                warning.assert_called_once()
+            self.assertEqual(board.owner.text(), "Åsa")
+            board.due.setText("2028-02-29")
+            board.save.click()
+            board.owner_filter.setText("ås")
+            board.refresh()
+            board.items.setCurrentRow(0)
+            board.toggle.click()
+            self.assertFalse(board.entries)
+            board.status.setCurrentIndex(1)
+            board.items.setCurrentRow(0)
+            self.assertEqual(board.toggle.text(), "Reopen")
+            board.toggle.click()
+            stored = core.get_meeting_actions(record.id)[0]
+            self.assertEqual(
+                (stored.id, stored.owner, stored.due_date), (action.id, "Åsa", "2028-02-29")
+            )
+            self.assertFalse(stored.completed)
+            window.close()
+
     def test_huddle_action_quotes_untimed_turn_and_can_be_reopened(self):
         from PySide6.QtWidgets import QApplication, QDialog, QWidget
 

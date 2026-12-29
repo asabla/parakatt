@@ -32,5 +32,16 @@ final class MeetingFollowUpTests: XCTestCase {
         XCTAssertTrue(minutes.contains("U456: Uppföljning på fredag."))
         try bridge.setMeetingAction(id: id, actionID: action.id, completed: false)
         XCTAssertEqual(try MeetingFollowUp(id: id, bridge: bridge).actions, [action])
+        try bridge.setSeries(id: id, name: "Staff")
+        XCTAssertEqual(try MeetingFollowUp(id: id, bridge: bridge).series, "Staff")
+        let page = try bridge.actionPage(completed: false, owner: "", series: "Staff", offset: 0)
+        let row = try XCTUnwrap(page.first)
+        XCTAssertEqual(row.recordId, id)
+        try bridge.assignAction(row, owner: "Sam", date: nil)
+        let updated = try bridge.actionPage(completed: nil, owner: "sam", series: nil, offset: 0)
+        XCTAssertEqual(updated.first?.action.sourceQuote, action.sourceQuote)
+        XCTAssertNil(updated.first?.action.dueDate)
+        try bridge.setSeries(id: id, name: nil)
+        XCTAssertTrue(try bridge.actionPage(completed: false, owner: "", series: "Staff", offset: 0).isEmpty)
     }
 }

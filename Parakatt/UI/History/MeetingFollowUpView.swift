@@ -9,6 +9,8 @@ struct MeetingFollowUpView: View {
     @State private var meeting: MeetingFollowUp?
     @State private var draft = MeetingActionDraft()
     @State private var selected: Int?
+    @State private var seriesName = ""
+    @State private var agenda = false
     @State private var busy = false
     @State private var problem: String?
 
@@ -17,6 +19,15 @@ struct MeetingFollowUpView: View {
             Text("Meeting actions").font(.title2.bold())
             if let meeting {
                 Text(meeting.title).lineLimit(1).foregroundStyle(.secondary)
+                HStack {
+                    TextField("Series name (clear to unlink)", text: $seriesName)
+                    Button("Save series", action: saveSeries).disabled(series == meeting.series)
+                    Button("Next agenda…") { agenda = true }
+                        .disabled(series == nil || series != meeting.series)
+                }.disabled(busy)
+                .sheet(isPresented: $agenda, onDismiss: { Task { await load() } }) {
+                    ActionBoardView(series: meeting.series ?? "")
+                }
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading) {
                         Text("Select a supporting passage").font(.headline)
@@ -56,7 +67,7 @@ struct MeetingFollowUpView: View {
             }
         }
         .padding(20)
-        .frame(width: 720, height: 520)
+        .frame(width: 720, height: 560)
         .interactiveDismissDisabled(busy)
         .task(id: recordID) { await load() }
     }
@@ -72,6 +83,20 @@ struct MeetingFollowUpView: View {
         }.padding(.vertical, 4)
     }
 
+    private var series: String? {
+        let value = seriesName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
+    }
+
+    private func saveSeries() {
+        let id = recordID, name = series
+        perform {
+            try await appState.withHistoryBridge { try $0.setSeries(id: id, name: name) }
+            meeting?.series = name
+            seriesName = name ?? ""
+        }
+    }
+
     private func load() async {
         let id = recordID
         busy = true
@@ -79,6 +104,7 @@ struct MeetingFollowUpView: View {
         defer { busy = false }
         do {
             meeting = try await appState.withHistoryBridge { try MeetingFollowUp(id: id, bridge: $0) }
+            seriesName = meeting?.series ?? ""
         } catch { problem = error.localizedDescription }
     }
 
