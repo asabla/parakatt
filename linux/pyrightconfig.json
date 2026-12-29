@@ -6,6 +6,7 @@
     "parakatt_linux/preferences.py",
     "parakatt_linux/providers.py",
     "parakatt_linux/meeting_notes.py",
+    "parakatt_linux/minutes_review.py",
     "parakatt_linux/meeting_actions.py",
     "parakatt_linux/action_board.py",
     "parakatt_linux/native.py",

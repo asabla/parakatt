@@ -113,6 +113,17 @@ class TranscriptCommandTests(unittest.TestCase):
             self.assertIn("- [x] Review contract", output.read_text())
             self.assertIn("2026\\-11\\-20", output.read_text())
             self.assertIn("Source utterance 0", output.read_text())
+            run(
+                "export",
+                "--record-id",
+                first["id"],
+                "--template",
+                "agenda",
+                "--output",
+                str(output),
+            )
+            self.assertIn("Next agenda", output.read_text())
+            self.assertNotIn("Review contract", output.read_text())
             self.assertFalse(list((root / "app/models").glob("**/*.onnx")))
 
 

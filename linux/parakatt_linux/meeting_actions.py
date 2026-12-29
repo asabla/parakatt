@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from .action_board import ActionBoard
 from .meeting_notes import meeting_passages
+from .minutes_review import MinutesReview
 
 if TYPE_CHECKING:
     from ._native.parakatt_core import Engine, MeetingAction
@@ -108,8 +109,10 @@ class MeetingActions(QDialog):
         row = QHBoxLayout()
         add = QPushButton("Add action…")
         self.toggle = QPushButton("Mark complete")
+        review = QPushButton("Review minutes…")
+        review.clicked.connect(self.review_minutes)
         close = QPushButton("Close")
-        for button in (add, self.toggle, close):
+        for button in (add, self.toggle, review, close):
             row.addWidget(button)
         layout.addLayout(row)
         add.clicked.connect(self.add_action)
@@ -117,6 +120,15 @@ class MeetingActions(QDialog):
         close.clicked.connect(self.accept)
         self.items.currentRowChanged.connect(self.update_selection)
         self.refresh()
+
+    def review_minutes(self) -> None:
+        try:
+            dialog = MinutesReview(self, self.core, self.record_id)
+            dialog.exec()
+            dialog.deleteLater()
+            self.refresh()
+        except Exception as error:
+            QMessageBox.warning(self, "Meeting minutes", str(error))
 
     def save_series(self) -> None:
         try:

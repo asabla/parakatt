@@ -141,3 +141,17 @@ Provider request tests use injected responses. Authentication tests mock the MSA
 Open **History → Actions** on macOS or **History → … → All meeting actions** on Linux. Filter by status, part of an owner name or an exact series name, then apply filters. Dated actions appear first. Select an action to update or clear its owner and due date, mark it complete, reopen it or show its supporting passage in context. Dates use YYYY-MM-DD. A changed source leaves the saved quote intact.
 
 To prepare for a recurring meeting, open **Meeting actions** on each related transcript, enter the same case-sensitive series name and choose **Save series**. **Next agenda** shows outstanding items across the series, including the current meeting. It reads each original action once. Completion, reopening and reassignment take effect when the agenda is refreshed. Clear the name and save to unlink a meeting. Deleting a source meeting also removes its actions. No title matching, calendar access or invitations are involved.
+
+## Reviewing minutes
+
+On Linux, open **Meeting actions → Review minutes**. Select a supporting passage and choose Decision, Note or Action. Write the entry yourself, choose the local quote option, or explicitly select the configured provider and model and request a suggestion. Choosing the provider alone sends nothing. Requesting a model suggestion shares the selected passage with that provider, which may be remote. The request excludes the rest of the meeting, preceding context and the active application. If provider, endpoint or model has changed, reopen the sheet to review the new choice.
+
+Compare the editable draft with the quote. Model text can be inaccurate. **Confirm and save** checks the original passage again. An action starts without an owner or due date. Assign those manually in Actions. Unconfirmed suggestions stay out of storage and exports. Changing the passage or entry type clears the draft. No messages are sent to participants.
+
+Choose a template and review the Markdown before saving a file.
+
+- **Full minutes** include edited notes, confirmed decisions, notes and actions with their quotes, and the source transcript.
+- **Brief minutes** include the confirmed items and quotes. The complete transcript and edited transcript text are omitted.
+- **Next agenda** contains open actions and supporting quotes across the linked series. An unlinked meeting contributes only its own open actions.
+
+The existing Linux Markdown export uses full minutes. The CLI accepts `parakatt-import export --record-id ID --template full --output minutes.md` with `full`, `brief` or `agenda`. The export command writes a local file from confirmed data without invoking a provider.
