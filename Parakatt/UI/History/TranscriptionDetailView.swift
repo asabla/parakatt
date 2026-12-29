@@ -41,6 +41,7 @@ struct TranscriptionDetailView: View {
     }
 
     @State private var reviewingActions = false
+    @State private var reviewingSpeakers = false
     @State private var editingSpeaker = false
     @State private var originalSpeaker = ""
     @State private var speakerName = ""
@@ -117,6 +118,10 @@ struct TranscriptionDetailView: View {
         .onDisappear { playback.stop(); if operationBusy { appState.cancelHistoryProcessing(id: item.id) } }
         .sheet(isPresented: $reviewingActions) {
             MeetingFollowUpView(recordID: item.id).environmentObject(appState)
+        }
+        .sheet(isPresented: $reviewingSpeakers) {
+            SpeakerReviewView(recordID: item.id, canCompare: item.source == "meeting" || item.isVideoImport)
+                .environmentObject(appState)
         }
         .sheet(isPresented: $editingSpeaker) {
             VStack(alignment: .leading, spacing: 12) {
@@ -246,6 +251,10 @@ struct TranscriptionDetailView: View {
 
                 Menu {
                     if item.isProviderTranscript || !segments.isEmpty {
+                        Button("Review speakers…") {
+                            playback.stop()
+                            reviewingSpeakers = true
+                        }.disabled(operationBusy)
                         Button("Meeting actions…") { reviewingActions = true }.disabled(operationBusy)
                         Divider()
                     }
