@@ -35,6 +35,7 @@ pub mod speaker_review;
 pub mod speech;
 pub mod storage;
 pub mod stt;
+pub mod teams_evidence;
 pub mod text_assembly;
 pub mod transcript_import;
 pub(crate) mod util;

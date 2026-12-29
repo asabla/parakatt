@@ -246,3 +246,19 @@ impl Engine {
             .undo_speakers(&id, &revision)
     }
 }
+
+#[uniffi::export]
+impl Engine {
+    pub fn list_teams_sources(&self) -> Result<Vec<crate::teams_evidence::TeamsSource>, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.teams_sources()
+    }
+    pub fn compare_teams(
+        &self,
+        id: String,
+        revision: String,
+        teams_id: String,
+    ) -> Result<Vec<crate::teams_evidence::TeamsMatch>, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
+            .teams_matches(&id, &revision, &teams_id)
+    }
+}

@@ -150,3 +150,83 @@ fn merge_and_restore_are_reversible_across_restarts_and_untimed_imports() {
     db.delete(&id).unwrap();
     assert!(db.speaker_review(&id).is_err());
 }
+
+const TEAMS: &str = "WEBVTT
+
+00:00:11.000 --> 00:00:13.000
+<v Lee>Please check the invoice.</v>
+
+00:00:21.000 --> 00:00:23.000
+<v Åsa>Vi granskar offerten på tisdag.</v>";
+
+fn teams(db: &Storage, content: &str) -> String {
+    db.import_transcript(&TranscriptImportRequest {
+        provider: TranscriptProvider::Teams,
+        title: "Weekly".into(),
+        source_id: None,
+        content: content.into(),
+    })
+    .unwrap()
+    .id
+}
+
+#[test]
+fn teams_requires_two_distinct_timed_anchors_and_never_auto_assigns() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Storage::open(dir.path()).unwrap();
+    let id = local(&db);
+    db.save_segments(
+        &id,
+        &[
+            turn(1.0, "Speaker 1", "please check the invoice"),
+            turn(11.0, "Unknown speaker", "VI granskar offerten på tisdag"),
+            turn(17.0, "Speaker 1", "We cannot infer this one"),
+        ],
+        None,
+    )
+    .unwrap();
+    let evidence = teams(&db, TEAMS);
+    let review = db.speaker_review(&id).unwrap();
+    assert_eq!(db.teams_sources().unwrap()[0].id, evidence);
+    let compare = |source: &str| db.teams_matches(&id, &review.revision, source);
+    assert!(compare(&id).is_err());
+    assert!(db
+        .teams_matches(&evidence, &review.revision, &evidence)
+        .is_err());
+    let matches = compare(&evidence).unwrap();
+    assert_eq!(matches.len(), 2);
+    assert_eq!(matches[0].quote, "Please check the invoice.");
+    assert_eq!(matches[1].name, "Åsa");
+    assert_eq!(matches[1].teams_start, 21.0);
+    assert_eq!(db.speaker_review(&id).unwrap().revision, review.revision);
+    for ambiguous in [
+        TEAMS.replace("offerten", "not-a-match"),
+        TEAMS
+            .replace("21.000", "24.000")
+            .replace("23.000", "26.000"),
+        format!("{TEAMS}\n\n00:00:31.000 --> 00:00:33.000\n<v Sam>Please check the invoice.</v>"),
+        format!("{TEAMS}\n\n00:00:12.000 --> 00:00:12.500\n<v Pat>Ok!</v>"),
+    ] {
+        assert!(compare(&teams(&db, &ambiguous)).unwrap().is_empty());
+    }
+    db.edit_speakers(&id, &review.revision, &[0], Some("Confirmed"))
+        .unwrap();
+    assert!(compare(&evidence).is_err());
+    let updated = db.speaker_review(&id).unwrap();
+    let remaining = db.teams_matches(&id, &updated.revision, &evidence).unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].index, 1);
+    assert_eq!(
+        db.get_segments(&id).unwrap()[2].speaker.as_deref(),
+        Some("Speaker 1")
+    );
+    assert_eq!(
+        db.transcript_origin(&evidence).unwrap().original_content,
+        TEAMS
+    );
+    db.set_speaker_alias(&evidence, "Åsa", "Other").unwrap();
+    assert!(db
+        .teams_matches(&id, &updated.revision, &evidence)
+        .unwrap()
+        .is_empty());
+}
