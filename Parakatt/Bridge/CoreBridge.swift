@@ -8,10 +8,6 @@ import ParakattCore
 class CoreBridge: LivePreviewCore, @unchecked Sendable {
     private let engine: Engine
 
-    func transcriptOrigin(id: String) throws -> TranscriptOrigin {
-        try engine.getTranscriptOrigin(id: id)
-    }
-
     func actionPage(completed: Bool?, owner: String, series: String?, offset: UInt32) throws -> [ActionRow] {
         try engine.listMeetingActions(completed: completed, owner: owner, series: series, offset: offset)
     }
@@ -24,6 +20,26 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
 
     func setSeries(id: String, name: String?) throws {
         try engine.setMeetingSeries(id: id, series: name)
+    }
+
+    func minuteEntries(id: String) throws -> [MinuteEntry] {
+        try engine.getMinuteEntries(id: id)
+    }
+
+    func confirmMinute(id: String, kind: MinuteKind, text: String, index: UInt32, quote: String) throws {
+        try engine.confirmMinute(id: id, kind: kind, text: text, index: index, quote: quote)
+    }
+
+    func removeMinute(id: String, entryID: String) throws {
+        try engine.removeMinute(id: id, entryId: entryID)
+    }
+
+    func suggestMinute(id: String, kind: MinuteKind, index: UInt32, quote: String, provider: LlmSettings) throws -> String {
+        try engine.suggestMinute(id: id, kind: kind, index: index, quote: quote, selected: provider)
+    }
+
+    func minutes(id: String, template: MinutesTemplate) throws -> String {
+        try engine.renderMeetingMinutes(id: id, template: template)
     }
 
     func meetingActions(id: String) throws -> [MeetingAction] {

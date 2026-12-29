@@ -100,7 +100,7 @@ target/linux-venv/bin/parakatt-import export --record-id RECORD_ID --output minu
 
 Speaker corrections are scoped to one transcript and leave original attribution intact. An empty display name restores the original. Owner and due date are optional explicit inputs; missing information remains unset. The zero-based source utterance must exist, and the app stores an immutable supporting quote. Completed/open action state and quotes survive database backup/restore. Imported transcripts and completed local recordings with timestamped segments can support actions in the Linux desktop; the CLI uses the same source-aware Markdown export for both kinds of record.
 
-On macOS, open **History → Meetings**, select a record and choose **… → Meeting actions…**. Select a passage to support the new action. Optional fields can stay blank. Use **Export minutes…** for Markdown with quotes, action status, saved edits and the complete source transcript. Untimed Huddle passages stay in their original positions.
+On macOS, open **History → Meetings**, select a record and choose **… → Meeting actions…**. Select a passage to support the new action. Optional fields can stay blank. Use **Review minutes… → Export** and select Full minutes for Markdown with quotes, action status, saved edits and the complete source transcript. Untimed Huddle passages stay in their original positions.
 
 In Linux History, choose **Meeting actions…** to review the supporting passage, enter an action and optionally add an owner and date. **Mark complete** and **Reopen** keep the original quote. If imported source data cannot be read, the editor and Markdown export report an error to avoid dropping untimed turns or shifting source indexes.
 
@@ -144,7 +144,7 @@ To prepare for a recurring meeting, open **Meeting actions** on each related tra
 
 ## Reviewing minutes
 
-On Linux, open **Meeting actions → Review minutes**. Select a supporting passage and choose Decision, Note or Action. Write the entry yourself, choose the local quote option, or explicitly select the configured provider and model and request a suggestion. Choosing the provider alone sends nothing. Requesting a model suggestion shares the selected passage with that provider, which may be remote. The request excludes the rest of the meeting, preceding context and the active application. If provider, endpoint or model has changed, reopen the sheet to review the new choice.
+On macOS or Linux, open **Meeting actions → Review minutes**. Select a supporting passage and choose Decision, Note or Action. Write the entry yourself, choose the local quote option, or explicitly select the configured provider and model and request a suggestion. Choosing the provider alone sends nothing. Requesting a model suggestion shares the selected passage with that provider, which may be remote. The request excludes the rest of the meeting, preceding context and the active application. If provider, endpoint or model has changed, reopen the sheet to review the new choice.
 
 Compare the editable draft with the quote. Model text can be inaccurate. **Confirm and save** checks the original passage again. An action starts without an owner or due date. Assign those manually in Actions. Unconfirmed suggestions stay out of storage and exports. Changing the passage or entry type clears the draft. No messages are sent to participants.
 
