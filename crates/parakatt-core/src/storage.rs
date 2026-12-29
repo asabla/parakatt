@@ -109,6 +109,7 @@ impl Storage {
         self.migrate_recovery()?;
         self.migrate_imports()?;
         self.migrate_transcript_imports()?;
+        self.migrate_speaker_review()?;
         self.migrate_meeting_actions()?;
         self.migrate_minutes()?;
 
@@ -450,6 +451,8 @@ impl Storage {
              WHERE (fts.rowid IS NOT NULL
                  OR EXISTS (SELECT 1 FROM transcript_segments s WHERE s.transcription_id=t.id
                             AND parakatt_name_contains(s.speaker, ?1))
+                 OR EXISTS (SELECT 1 FROM current_speaker_edits e WHERE e.transcription_id=t.id
+                            AND parakatt_name_contains(e.display_name, ?1))
                  OR EXISTS (SELECT 1 FROM transcript_speaker_aliases a WHERE a.transcription_id=t.id
                             AND (parakatt_name_contains(a.original, ?1) OR parakatt_name_contains(a.display_name, ?1))))",
         );
@@ -576,33 +579,22 @@ impl Storage {
         &self,
         transcription_id: &str,
     ) -> Result<Vec<TimestampedSegment>, CoreError> {
-        let mut stmt = self
-            .conn
-            .prepare(
-                "SELECT s.text, s.start_secs, s.end_secs, COALESCE(a.display_name,s.speaker)
-                 FROM transcript_segments s LEFT JOIN transcript_speaker_aliases a
-                 ON a.transcription_id=s.transcription_id AND a.original=s.speaker
-                 WHERE s.transcription_id = ?1 ORDER BY s.start_secs ASC",
-            )
-            .map_err(|e| CoreError::IoError(format!("Failed to query segments: {e}")))?;
-
-        let rows = stmt
-            .query_map(params![transcription_id], |row| {
-                Ok(TimestampedSegment {
-                    text: row.get(0)?,
-                    start_secs: row.get(1)?,
-                    end_secs: row.get(2)?,
-                    speaker: row.get(3)?,
+        let mut segments: Vec<_> = self
+            .reviewed_passages(transcription_id, false)?
+            .into_iter()
+            .filter_map(|(_, item)| {
+                let row = item.passage;
+                Some(TimestampedSegment {
+                    text: row.text,
+                    speaker: row.speaker,
+                    start_secs: row.start_secs?,
+                    end_secs: row.end_secs?,
                 })
             })
-            .map_err(|e| CoreError::IoError(format!("Failed to query segments: {e}")))?;
-
-        let mut results = Vec::new();
-        for row in rows {
-            results.push(row.map_err(|e| CoreError::IoError(format!("Segment read failed: {e}")))?);
-        }
-
-        Ok(results)
+            .collect();
+        // Provider order can differ from the timeline. Resolve names before sorting.
+        segments.sort_by(|a, b| a.start_secs.total_cmp(&b.start_secs));
+        Ok(segments)
     }
 
     /// Delete a transcription by ID.

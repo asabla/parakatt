@@ -31,6 +31,7 @@ pub mod processing;
 mod punctuation;
 pub mod recovery;
 pub mod session;
+pub mod speaker_review;
 pub mod speech;
 pub mod storage;
 pub mod stt;
