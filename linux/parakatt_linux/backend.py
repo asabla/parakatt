@@ -25,6 +25,7 @@ from .credentials import secret_service
 from .native import NativeAPI
 from .preferences import Preferences, load_preferences, save_preferences
 from .providers import object_fields
+from .shortcut_portal import shortcut_portal
 from .worker_events import ImportState, Notify, RecordingState
 
 if TYPE_CHECKING:
@@ -842,3 +843,7 @@ def diagnostics() -> dict[str, object]:
         "global_shortcut": "Bind parakatt-desktop --toggle in GNOME Settings > Keyboard > Custom Shortcuts",
         "wayland_paste": "Copy background recordings from History and paste with Ctrl+V",
     }
+
+
+def shortcut_diagnostics() -> dict[str, object]:
+    return {**diagnostics(), "shortcut_portal": shortcut_portal()}

@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from .appearance import label
-from .backend import diagnostics
+from .backend import diagnostics, shortcut_diagnostics
 from .desktop_widgets import button, empty_state
 from .settings import group_box
 
@@ -190,6 +190,11 @@ def tools_panel(window):
     row = QHBoxLayout()
     button(
         "Test LLM connection", lambda: window.task(window.core.test_llm_pipeline, "diagnostic"), row
+    )
+    button(
+        "Check shortcut portal",
+        lambda: window.task(shortcut_diagnostics, "shortcut_diagnostics"),
+        row,
     )
     button(
         "Copy diagnostics",

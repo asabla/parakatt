@@ -1,5 +1,6 @@
 """Behavioral checks for the macOS-aligned Linux desktop workflows."""
 
+import json
 import os
 import struct
 import tempfile
@@ -137,6 +138,27 @@ class DesktopWorkflowTests(unittest.TestCase):
         for _ in range(3):
             self.window.pool.waitForDone()
             self.app.processEvents()
+
+    def test_portal_check_is_explicit_and_retains_manual_fallback(self):
+        from PySide6.QtWidgets import QPushButton
+
+        with patch(
+            "parakatt_linux.backend.shortcut_portal", return_value="Portal timed out"
+        ) as probe:
+            button = next(
+                item
+                for item in self.window.tools_tabs.findChildren(QPushButton)
+                if item.text() == "Check shortcut portal"
+            )
+            self.assertNotIn("shortcut_portal", json.loads(self.window.diagnostic.toPlainText()))
+            button.click()
+            self.flush()
+            probe.assert_called_once_with()
+            self.assertTrue(self.window.diagnostic_details.isChecked())
+            info = json.loads(self.window.diagnostic.toPlainText())
+            self.assertEqual(info["shortcut_portal"], "Portal timed out")
+            self.assertIn("--toggle", info["global_shortcut"])
+            self.assertIn("History", info["wayland_paste"])
 
     def import_meeting(self):
         return self.core.import_transcript(
