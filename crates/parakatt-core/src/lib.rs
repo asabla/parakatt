@@ -24,6 +24,7 @@ pub mod local_agreement;
 mod logging;
 pub mod media_import;
 pub mod meeting_actions;
+pub mod minutes;
 pub mod models;
 pub mod modes;
 pub mod processing;

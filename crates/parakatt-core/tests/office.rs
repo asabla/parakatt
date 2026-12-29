@@ -101,3 +101,76 @@ fn action_filters_and_due_dates_precede_the_page_limit() {
         last[0].action.id
     );
 }
+
+#[test]
+fn only_confirmed_entries_are_exported_and_backed_up_with_their_sources() {
+    use parakatt_core::minutes::{MinuteKind, MinutesTemplate};
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = Storage::open(dir.path()).unwrap();
+    let first = meeting(&db, "first");
+    let other = meeting(&db, "other");
+    let quote = "No timestamp here.";
+    for (text, index, source) in [
+        ("Wrong quote", 0, "wrong"),
+        ("", 0, quote),
+        ("Missing", 9, quote),
+    ] {
+        assert!(db
+            .confirm_minute(&first, MinuteKind::Note, text, index, source)
+            .is_err());
+    }
+    assert!(db.minute_entries(&first).unwrap().is_empty());
+    db.confirm_minute(&first, MinuteKind::Decision, "Choose A", 0, quote)
+        .unwrap();
+    db.confirm_minute(&first, MinuteKind::Note, "<tag> [x](url)", 0, quote)
+        .unwrap();
+    db.confirm_minute(&first, MinuteKind::Action, "Review", 0, quote)
+        .unwrap();
+    db.set_speaker_alias(&first, "U123", "Taylor").unwrap();
+    db.edit_transcription(&first, "Edited notes here").unwrap();
+    let backup = dir.path().join("backup.db");
+    db.export_to(&backup).unwrap();
+    db.delete(&first).unwrap();
+    db.import_from(&backup, dir.path()).unwrap();
+    let entries = db.minute_entries(&first).unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].source_quote, quote);
+    let actions = db.meeting_actions(&first).unwrap();
+    assert_eq!(actions.len(), 1);
+    assert!(actions[0].owner.is_none() && actions[0].due_date.is_none());
+    let brief = db.render_minutes(&first, MinutesTemplate::Brief).unwrap();
+    assert!(brief.contains("## Decisions") && brief.contains("Choose A"));
+    assert!(brief.contains("## Notes") && brief.contains("&lt;tag&gt;"));
+    assert!(brief.contains("Source utterance 0: No timestamp here."));
+    assert!(
+        !brief.contains("[x](url)")
+            && !brief.contains("Edited notes here")
+            && !brief.contains("## Source transcript")
+    );
+    let full = db.render_minutes(&first, MinutesTemplate::Full).unwrap();
+    assert!(full.contains("Edited notes here") && full.contains("Taylor: No timestamp here."));
+    assert!(!full.contains("0.000s"));
+    assert!(db.remove_minute(&other, &entries[0].id).is_err());
+    db.remove_minute(&first, &entries[0].id).unwrap();
+    assert!(!db
+        .render_minutes(&first, MinutesTemplate::Full)
+        .unwrap()
+        .contains("Choose A"));
+    assert!(!db
+        .render_minutes(&other, MinutesTemplate::Agenda)
+        .unwrap()
+        .contains("Review"));
+    for id in [&first, &other] {
+        db.set_meeting_series(id, Some("Staff")).unwrap();
+    }
+    let agenda = db.render_minutes(&other, MinutesTemplate::Agenda).unwrap();
+    assert_eq!(agenda.matches("Review").count(), 1);
+    assert!(agenda.replace("\\-", "-").contains(&first));
+    assert!(!agenda.contains("## Notes"));
+    db.complete_meeting_action(&first, &actions[0].id, true)
+        .unwrap();
+    assert!(!db
+        .render_minutes(&other, MinutesTemplate::Agenda)
+        .unwrap()
+        .contains("Review"));
+}
