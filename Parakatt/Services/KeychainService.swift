@@ -28,6 +28,11 @@ enum KeychainService {
 
     /// Retrieve a string value from the Keychain.
     static func get(_ key: String) -> String? {
+        try? read(key)
+    }
+
+    /// Keep a locked or inaccessible keychain distinct from a missing account.
+    static func read(_ key: String) throws -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -38,10 +43,12 @@ enum KeychainService {
 
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else {
-            return nil
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data,
+              let value = String(data: data, encoding: .utf8) else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
         }
-        return String(data: data, encoding: .utf8)
+        return value
     }
 
     /// Delete a value from the Keychain.
