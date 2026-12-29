@@ -1,0 +1,23 @@
+{
+  "kind": "synthetic",
+  "language": "mixed",
+  "acoustics": "room",
+  "duration_secs": 60,
+  "reference": [
+    {"speaker_id": "p1", "start_secs": 0, "end_secs": 20},
+    {"speaker_id": "p2", "start_secs": 18, "end_secs": 35},
+    {"speaker_id": "p1", "start_secs": 40, "end_secs": 60}
+  ],
+  "predicted": [
+    {"speaker_id": "track2", "identity": "p1", "start_secs": 0, "end_secs": 20},
+    {"speaker_id": "track1", "identity": null, "start_secs": 19, "end_secs": 35},
+    {"speaker_id": "track2", "identity": "p2", "start_secs": 40, "end_secs": 60}
+  ],
+  "passages": [
+    {"expected": "p1", "suggested": "p1"},
+    {"expected": "p2", "suggested": null},
+    {"expected": "p1", "suggested": "p2"}
+  ],
+  "correction_operations": 2,
+  "review_secs": 12
+}
