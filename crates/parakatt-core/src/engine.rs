@@ -2,6 +2,7 @@
 mod contracts;
 mod history;
 mod imports;
+mod privacy;
 mod transcripts;
 
 /// Core engine that orchestrates the full pipeline:
@@ -131,7 +132,9 @@ impl Engine {
         if let Some(model) = &engine_config.active_stt_model {
             config.stt.active_model = Some(model.clone());
         }
-        if let Some(provider) = &engine_config.active_llm_provider {
+        if config.general.local_only {
+            config.llm.active_provider = None;
+        } else if let Some(provider) = &engine_config.active_llm_provider {
             config.llm.active_provider = Some(provider.clone());
         }
         // An empty startup selection preserves the saved global mode.
@@ -1080,7 +1083,7 @@ impl Engine {
 
     /// Load a named profile, replacing the current config and reconfiguring the engine.
     pub fn load_profile(&self, name: String) -> Result<(), CoreError> {
-        let new_config = Config::load_profile(&self.config_dir, &name)?;
+        let mut new_config = Config::load_profile(&self.config_dir, &name)?;
         new_config.stt.settings.validate()?;
         let _lifecycle = crate::util::lock_named(
             &self.model_lifecycle,
@@ -1117,7 +1120,15 @@ impl Engine {
             crate::util::lock_named(&self.dictionary, "dictionary", CoreError::ConfigError)?;
         let mut updated_dictionary = Dictionary::new();
         updated_dictionary.set_rules(new_config.dictionary.clone());
+        // An older profile must never silently turn off local-only processing.
+        new_config.general.local_only = config.general.local_only;
+        if new_config.general.local_only {
+            new_config.llm.active_provider = None;
+        }
         self.persist_config(&mut config, new_config)?;
+        if let Some(previous) = llm.as_ref() {
+            previous.invalidate();
+        }
         *dictionary = updated_dictionary;
         *llm = None;
         self.model_generation.fetch_add(1, Ordering::SeqCst);
@@ -1353,6 +1364,9 @@ impl Engine {
     ) -> Result<(), CoreError> {
         let mut saved = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
         let mut config = saved.clone();
+        if config.general.local_only && !provider.is_empty() && provider != "none" {
+            return Err(privacy::local_only_error());
+        }
         let generation = config.llm.generation.clone();
         let http = Self::build_llm(
             &provider,
@@ -1542,6 +1556,7 @@ impl Engine {
         base_url: String,
         api_key: Option<String>,
     ) -> Result<Vec<String>, CoreError> {
+        self.require_provider_access()?;
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(10))
             .build()
@@ -1642,6 +1657,7 @@ impl Engine {
         base_url: String,
         model: String,
     ) -> Result<Vec<String>, CoreError> {
+        self.require_provider_access()?;
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(10))
             .build()
