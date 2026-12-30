@@ -1,6 +1,7 @@
 """Read-only provider retrieval. Credentials never cross a redirect or appear in a URL."""
 
 import json
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -131,29 +132,72 @@ def teams_transcript(
     return get_with_retry(url, token, "text/vtt", transport, cancel).decode("utf-8-sig")
 
 
+_FILE_ID = re.compile(r"F[A-Z0-9]{1,63}")
+
+
+def slack_file_id(reference: str, workspace: str) -> str:
+    """Read the ID locally. Never follow a permalink or forward its query."""
+    value = reference.strip()
+    if _FILE_ID.fullmatch(value):
+        return value
+    error = "Enter a Slack file or canvas link from this workspace, or its file ID"
+    if len(value.encode()) > 4096 or any(
+        c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in value
+    ):
+        raise ProviderError(error)
+    try:
+        url = urlsplit(value)
+    except ValueError:
+        raise ProviderError(error) from None
+    if url.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+\.slack\.com", url.netloc.lower()):
+        raise ProviderError(error)
+    parts = url.path.split("/")
+    if len(parts) not in (4, 5) or not _FILE_ID.fullmatch(parts[3]):
+        raise ProviderError(error)
+    kind, owner, file_id = parts[1:4]
+    if kind == "docs" and owner == workspace and (len(parts) == 4 or not parts[4]):
+        return file_id
+    if kind == "files" and (owner == workspace or re.fullmatch(r"[UW][A-Z0-9]{1,63}", owner)):
+        return file_id
+    raise ProviderError(error)
+
+
+def _slack_response(raw: bytes) -> dict[object, object]:
+    try:
+        return object_fields(json.loads(raw))
+    except (ValueError, RecursionError):
+        raise ProviderError("Slack returned an invalid response") from None
+
+
+def _linked_transcript(file: dict[object, object]) -> str | None:
+    linked = file.get("huddle_transcript_file_id")
+    if linked is None:
+        return None
+    if not isinstance(linked, str) or not _FILE_ID.fullmatch(linked) or linked == file.get("id"):
+        raise ProviderError("Invalid Slack transcript reference")
+    return linked
+
+
 def slack_transcript(
     token: str, file_id: str, transport: Transport = http_get, cancel: threading.Event | None = None
 ) -> str:
-    # The source must be an accessible Huddle file/canvas, not arbitrary chat history.
+    if not _FILE_ID.fullmatch(file_id):
+        raise ProviderError("Invalid Slack file ID")
     for _ in range(2):
         url = "https://slack.com/api/files.info?" + urlencode({"file": file_id})
         raw = get_with_retry(url, token, "application/json", transport, cancel)
-        data: object = json.loads(raw)
-        if not isinstance(data, dict):
-            raise ProviderError("Slack returned an invalid response")
-        fields = cast(dict[object, object], data)
+        fields = _slack_response(raw)
         if fields.get("ok") is not True:
             raise ProviderError(
-                "Slack denied file access; check scopes, membership, and transcript availability"
+                "Slack denied file access. Check scopes, membership and transcript availability."
             )
-        file: object = fields.get("file")
-        if not isinstance(file, dict):
-            raise ProviderError("Slack returned no file")
-        file_fields = cast(dict[object, object], file)
-        if isinstance(file_fields.get("huddle_transcription"), dict):
+        file = object_fields(fields.get("file"))
+        if file.get("id") != file_id:
+            raise ProviderError("Slack returned a different file than requested")
+        if isinstance(file.get("huddle_transcription"), dict):
             return raw.decode("utf-8")
-        linked = file_fields.get("huddle_transcript_file_id")
-        if not isinstance(linked, str) or not linked:
+        linked = _linked_transcript(file)
+        if linked is None:
             break
         file_id = linked
     raise ProviderError(
@@ -366,10 +410,12 @@ class SlackIdentity:
     user: str
 
 
-def slack_identity(token: str, transport: Transport = http_get) -> SlackIdentity:
-    response = object_fields(
-        json.loads(
-            get_with_retry("https://slack.com/api/auth.test", token, "application/json", transport)
+def slack_identity(
+    token: str, transport: Transport = http_get, cancel: threading.Event | None = None
+) -> SlackIdentity:
+    response = _slack_response(
+        get_with_retry(
+            "https://slack.com/api/auth.test", token, "application/json", transport, cancel
         )
     )
     if response.get("ok") is not True:
@@ -381,47 +427,78 @@ def slack_identity(token: str, transport: Transport = http_get) -> SlackIdentity
     )
 
 
+def _listed_huddle(file: dict[object, object], ident: str) -> TranscriptSource | None:
+    linked = _linked_transcript(file)
+    transcript = file.get("huddle_transcription")
+    if transcript is None and linked is None:
+        return None
+    if not _FILE_ID.fullmatch(ident) or (
+        transcript is not None and not isinstance(transcript, dict)
+    ):
+        raise ProviderError("Invalid Slack transcript listing")
+    for key in ("title", "name"):
+        if file.get(key) is not None and (label := string_field(file, key).strip()):
+            return TranscriptSource(ident, label)
+    return TranscriptSource(ident, "Slack Huddle")
+
+
 def slack_sources(
     token: str,
     channel: str = "",
     transport: Transport = http_get,
     cancel: threading.Event | None = None,
 ) -> list[TranscriptSource]:
-    """List only files advertising a transcript, never relabel AI notes as one."""
-    sources: dict[str, TranscriptSource] = {}
-    for page_number in range(1, 21):
-        query: dict[str, str] = {"count": "100", "page": str(page_number)}
+    """List only advertised Huddles, discarding incomplete file listings."""
+    channel = channel.strip()
+    if channel and not re.fullmatch(r"[CGD][A-Z0-9]{1,63}", channel):
+        raise ProviderError("Enter a Slack channel ID or leave the filter blank")
+    sources: list[TranscriptSource] = []
+    remaining = MAX_BYTES
+    seen: set[str] = set()
+    expected: tuple[int, int | None] | None = None
+    error = "Cannot list all Slack files. Narrow by channel or use a file link or ID."
+    for number in range(1, 21):
+        query = {"count": "100", "page": str(number)}
         if channel:
-            identifier(channel)
             query["channel"] = channel
         url = "https://slack.com/api/files.list?" + urlencode(query)
-        page = object_fields(
-            json.loads(get_with_retry(url, token, "application/json", transport, cancel))
-        )
+        raw = get_with_retry(url, token, "application/json", transport, cancel)
+        remaining -= len(raw)
+        if remaining < 0:
+            raise ProviderError(error)
+        page = _slack_response(raw)
         if page.get("ok") is not True:
             raise ProviderError(
-                "Slack denied file listing; check files:read and workspace visibility"
+                "Slack denied file listing. Check files:read and workspace visibility."
             )
-        for file in object_list(page.get("files")):
-            if not isinstance(file.get("huddle_transcription"), dict) and not file.get(
-                "huddle_transcript_file_id"
-            ):
-                continue
+        files = object_list(page.get("files"))
+        paging = object_fields(page.get("paging"))
+        current, pages, total = paging.get("page"), paging.get("pages"), paging.get("total")
+        if (
+            type(current) is not int
+            or current != number
+            or type(pages) is not int
+            or not 0 <= pages <= 20
+            or (total is not None and type(total) is not int)
+            or len(files) > 100
+            or (not files and pages > 1)
+            or (pages < number and not (number == 1 and not files and pages == 0))
+            or (expected is not None and expected != (pages, total))
+        ):
+            raise ProviderError(error)
+        expected = pages, total
+        for file in files:
             ident = string_field(file, "id")
-            if not ident:
-                raise ProviderError("Slack returned a transcript without a file ID")
-            sources[ident] = TranscriptSource(
-                ident, string_field(file, "title", string_field(file, "name", "Slack Huddle"))
-            )
-        paging = object_fields(page.get("paging", {}))
-        pages = paging.get("pages", 1)
-        if not isinstance(pages, int) or isinstance(pages, bool) or pages < 0:
-            raise ProviderError("Invalid Slack pagination")
-        if page_number >= pages:
-            return list(sources.values())
-    raise ProviderError(
-        "Too many Slack files; filter by channel or enter a specific Huddle file ID"
-    )
+            if not ident or ident in seen:
+                raise ProviderError(error)
+            seen.add(ident)
+            if source := _listed_huddle(file, ident):
+                sources.append(source)
+        if number >= pages:
+            if total is not None and total != len(seen):
+                raise ProviderError(error)
+            return sources
+    raise ProviderError(error)
 
 
 def provider_destination(provider: str, url: str) -> str:

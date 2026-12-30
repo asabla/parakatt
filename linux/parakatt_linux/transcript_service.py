@@ -17,6 +17,7 @@ from .providers import (
     ProviderError,
     SlackIdentity,
     TranscriptSource,
+    slack_file_id,
     slack_identity,
     slack_sources,
     slack_speaker_names,
@@ -133,12 +134,16 @@ class TranscriptService:
             raise ProviderError("Choose a signed-in work account")
         return self.teams_auth(connection).token(account_id, cancel=cancel, interactive=False)
 
-    def _slack_token(self, connection: Connection) -> str:
+    def _slack_token(self, connection: Connection, cancel: threading.Event) -> str:
         if connection.provider != "slack":
             raise ValueError("Choose a Slack connection")
         token = self.store.get_password("parakatt-integrations", f"slack:{connection.workspace_id}")
         if not token:
             raise ProviderError("Reconnect this Slack workspace; no token is stored")
+        if slack_identity(token, cancel=cancel).workspace_id != connection.workspace_id:
+            raise ProviderError(
+                "Slack returned a different workspace. Disconnect and verify the account."
+            )
         return token
 
     def teams_sources(
@@ -156,7 +161,7 @@ class TranscriptService:
     def slack_sources(
         self, connection: Connection, channel: str, cancel: threading.Event
     ) -> list[TranscriptSource]:
-        return slack_sources(self._slack_token(connection), channel, cancel=cancel)
+        return slack_sources(self._slack_token(connection, cancel), channel, cancel=cancel)
 
     def prepare(
         self,
@@ -202,7 +207,8 @@ class TranscriptService:
     def from_slack(
         self, connection: Connection, file_id: str, title: str, cancel: threading.Event
     ) -> PreparedTranscript:
-        token = self._slack_token(connection)
+        file_id = slack_file_id(file_id, connection.workspace_id)
+        token = self._slack_token(connection, cancel)
         content = slack_transcript(token, file_id, cancel=cancel)
         if cancel.is_set():
             raise ProviderError("Request canceled")
