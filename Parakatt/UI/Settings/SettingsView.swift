@@ -731,6 +731,9 @@ struct GeneralSettingsView: View {
                         )
                         Divider().padding(.leading, 52)
 
+                        RetentionSettingsView().padding(.leading, 52)
+                        Divider().padding(.leading, 52)
+
                         BehaviorToggleRow(
                             icon: "ant",
                             color: .orange,

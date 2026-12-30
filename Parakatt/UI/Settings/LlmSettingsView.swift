@@ -5,6 +5,14 @@ enum LlmProviderPresentation {
         ("", "None"), ("ollama", "Ollama"), ("lmstudio", "LM Studio"),
         ("chatgpt", "ChatGPT plan"), ("openai", "OpenAI API"), ("anthropic", "Anthropic"),
     ]
+    static func destination(_ provider: String, url: String) -> String {
+        switch provider {
+        case "openai", "chatgpt": return "api.openai.com"
+        case "anthropic": return "api.anthropic.com"
+        default: return URLComponents(string: url)?.host ?? "the configured server (verify the URL)"
+        }
+    }
+
     static func isLocal(_ id: String) -> Bool { ["ollama", "lmstudio"].contains(id) }
     static func needsApiKey(_ id: String) -> Bool { ["openai", "anthropic"].contains(id) }
     static func supportsAdvanced(_ id: String) -> Bool { !id.isEmpty && id != "chatgpt" }
@@ -42,13 +50,18 @@ struct LlmSettingsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("AI text processing").font(.title2.weight(.semibold))
                 LlmSettingsSection(title: "Provider", icon: "network") {
+                    Toggle("Local-only text processing", isOn: Binding(
+                        get: { appState.localOnly }, set: { appState.setLocalOnly($0) }
+                    )).disabled(busy)
+                    Text("Disconnect all text providers, including custom servers. To reconnect, turn this off and choose a provider.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Picker("Provider", selection: Binding(get: { appState.llmProvider }, set: { appState.selectLlmProvider($0) })) {
                         ForEach(LlmProviderPresentation.options, id: \.id) { provider in
                             Text(provider.title).tag(provider.id)
                         }
                     }
-                    .disabled(busy)
-                    Text(appState.llmProvider.isEmpty ? "No AI requests. Saved provider configurations and credentials are kept." : "Configure the connection and model below, then apply. Speech recognition stays on this device.")
+                    .disabled(busy || appState.localOnly)
+                    Text(appState.llmProvider.isEmpty ? "No AI requests. Saved provider configurations and credentials are kept." : "Processing modes can send recognized text and context to \(LlmProviderPresentation.destination(appState.llmProvider, url: appState.llmBaseUrl)). Speech recognition stays on this device.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
 

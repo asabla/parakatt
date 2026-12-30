@@ -70,7 +70,7 @@ struct MinutesReviewView: View {
                     }
                 }
                 Text(provider == .configured
-                     ? "Suggest wording sends only the selected quote to the chosen provider. Verify every claim."
+                     ? "Suggest wording sends only the selected quote to \(LlmProviderPresentation.destination(meeting.provider.provider, url: meeting.provider.baseUrl)). Verify every claim."
                      : "Write manually or choose a provider. Copying a quote stays on this Mac.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("Suggest wording") {
