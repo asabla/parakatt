@@ -143,7 +143,10 @@ impl Storage {
             .collect())
     }
 
-    fn review_snapshot(&self, id: &str) -> Result<(SpeakerReview, Vec<i64>, i64), CoreError> {
+    pub(crate) fn review_snapshot(
+        &self,
+        id: &str,
+    ) -> Result<(SpeakerReview, Vec<i64>, i64), CoreError> {
         self.get(id)?;
         let (keys, passages): (Vec<_>, Vec<_>) =
             self.reviewed_passages(id, false)?.into_iter().unzip();
