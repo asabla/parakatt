@@ -138,6 +138,10 @@ For reproducible benchmarks, fixture attribution, and release checks, see [the v
 
 For version preparation, packaging, publication, and Homebrew updates, see [the release process](docs/releasing.md).
 
+## Privacy and meeting search
+
+[Choose where text goes, preview cleanup and find supporting passages](docs/privacy-and-search.md). Both desktops can search original dialogue by source, participant, project and date while text providers are disconnected.
+
 ## Recording recovery and corrections
 
 History marks a recording as incomplete if speech recognition fails. An incomplete recording is not pasted into another app. Use **Review recovery** in History to save the available recognized text or retry retained audio. The text is saved after each submitted speech chunk. With temporary audio retention enabled, audio checkpoints start at capture, including while the speech model loads. Recovery can restore audio through the last completed checkpoint. A process exit can lose pending writes (up to two seconds of mono audio).

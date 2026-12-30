@@ -4,6 +4,40 @@ import ParakattCore
 
 /// Run the same files through both desktop bindings without a speech model.
 final class TranscriptParityTests: XCTestCase {
+    func testOfflineArchiveRequiresCurrentEvidenceAndConfirmedCleanup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bridge = try CoreBridge(modelsDir: directory.appendingPathComponent("models").path, configDir: directory.path)
+        try bridge.setLocalOnly(true)
+        XCTAssertTrue(try bridge.localOnly())
+        XCTAssertThrowsError(try bridge.configureLlm(provider: "ollama", baseUrl: "http://localhost", model: "fixture", apiKey: nil))
+        try bridge.setRetentionPeriods(transcripts: 14, notes: 7)
+        let periods = try bridge.retentionPeriods()
+        XCTAssertEqual(periods.0, 14)
+        XCTAssertEqual(periods.1, 7)
+        let preview = try bridge.previewCleanup()
+        XCTAssertEqual(preview.transcripts, 0)
+        try bridge.setRetentionPeriods(transcripts: 7, notes: 1)
+        XCTAssertThrowsError(try bridge.confirmCleanup(preview))
+        try bridge.confirmCleanup(bridge.previewCleanup())
+
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
+        let content = try String(contentsOf: fixtures.appendingPathComponent("huddle.json"), encoding: .utf8)
+        let request = TranscriptImportRequest(provider: .slack, sourceId: nil, title: "Planning", content: content)
+        let id = try bridge.importTranscript(request).id
+        try bridge.setArchiveProject(id: id, name: "Office")
+        XCTAssertEqual(try bridge.archiveProject(id: id), "Office")
+        let query = ArchiveQuery(phrase: "timestamp", participant: "U123", source: "slack",
+                                 project: "Office", fromDate: "", throughDate: "")
+        let hit = try XCTUnwrap(bridge.searchArchive(query).hits.first)
+        XCTAssertEqual(hit.recordId, id)
+        XCTAssertNil(hit.passage.startSecs)
+        XCTAssertEqual(try bridge.archiveContext(hit).after?.text, "Uppföljning på fredag.")
+        try bridge.deleteTranscription(id: id)
+        XCTAssertThrowsError(try bridge.archiveContext(hit))
+        XCTAssertTrue(try bridge.searchArchive(query).hits.isEmpty)
+    }
+
     func testImportedMeetingsKeepLabelsTimingAndCorrections() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

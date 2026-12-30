@@ -921,6 +921,7 @@ class AppState: ObservableObject, HotkeyRecording {
         get { settings.llmProvider }
         set { settings.llmProvider = newValue }
     }
+    @Published private(set) var localOnly = false
     @Published private(set) var appliedLlmProvider = ""
     @Published private(set) var appliedLlmModel = ""
     var llmBaseUrl: String {
@@ -953,6 +954,8 @@ class AppState: ObservableObject, HotkeyRecording {
                 if !migrated { errorMessage = "Could not migrate the API key to Keychain. Existing configuration was retained." }
             } catch { errorMessage = "Could not complete credential migration. Existing configuration was retained." }
         }
+        do { localOnly = try bridge.localOnly() }
+        catch { errorMessage = error.localizedDescription; return }
         let saved = bridge.getLlmSettings()
         settings.llmProvider = saved.provider
         settings.llmBaseUrl = saved.baseUrl
@@ -966,6 +969,19 @@ class AppState: ObservableObject, HotkeyRecording {
         guard bridge?.getChatGptAccount() != id else { return }
         try bridge?.setChatGptAccount(id)
         if appliedLlmProvider == "chatgpt" { appliedLlmProvider = ""; appliedLlmModel = "" }
+    }
+
+    func setLocalOnly(_ enabled: Bool) {
+        guard let bridge else { return }
+        do {
+            try bridge.setLocalOnly(enabled)
+            localOnly = enabled
+            appliedLlmProvider = ""
+            appliedLlmModel = ""
+            llmProvider = ""
+            llmBaseUrl = ""
+            llmModel = ""
+        } catch { errorMessage = error.localizedDescription }
     }
 
     func selectLlmProvider(_ provider: String) {

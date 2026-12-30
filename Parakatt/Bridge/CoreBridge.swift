@@ -8,6 +8,37 @@ import ParakattCore
 class CoreBridge: LivePreviewCore, @unchecked Sendable {
     private let engine: Engine
 
+    func localOnly() throws -> Bool { try engine.getLocalOnly() }
+    func setLocalOnly(_ enabled: Bool) throws { try engine.setLocalOnly(enabled: enabled) }
+
+    func retentionPeriods() throws -> (UInt32, UInt32) {
+        try (engine.getRetentionDays(), engine.getNoteRetentionDays())
+    }
+
+    func setRetentionPeriods(transcripts: UInt32, notes: UInt32) throws {
+        try engine.setRetentionPeriods(transcripts: transcripts, notes: notes)
+    }
+
+    func previewCleanup() throws -> RetentionPreview { try engine.previewCleanup() }
+
+    func confirmCleanup(_ plan: RetentionPreview) throws {
+        _ = try engine.confirmCleanup(revision: plan.revision)
+    }
+
+    func archiveProject(id: String) throws -> String { try engine.getArchiveProject(id: id) }
+
+    func setArchiveProject(id: String, name: String) throws {
+        try engine.setArchiveProject(id: id, name: name)
+    }
+
+    func searchArchive(_ query: ArchiveQuery, offset: UInt32 = 0) throws -> ArchivePage {
+        try engine.searchArchive(query: query, offset: offset)
+    }
+
+    func archiveContext(_ hit: ArchiveHit) throws -> ArchiveContext {
+        try engine.archiveContext(hit: hit)
+    }
+
     func actionPage(completed: Bool?, owner: String, series: String?, offset: UInt32) throws -> [ActionRow] {
         try engine.listMeetingActions(completed: completed, owner: owner, series: series, offset: offset)
     }

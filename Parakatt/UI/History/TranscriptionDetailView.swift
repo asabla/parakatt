@@ -40,6 +40,7 @@ struct TranscriptionDetailView: View {
         activeMatch = (activeMatch + direction + matches.count) % matches.count
     }
 
+    @State private var editingProject = false
     @State private var reviewingActions = false
     @State private var reviewingSpeakers = false
     @State private var editingSpeaker = false
@@ -116,6 +117,7 @@ struct TranscriptionDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: item.id) { playback.stop() }
         .onDisappear { playback.stop(); if operationBusy { appState.cancelHistoryProcessing(id: item.id) } }
+        .sheet(isPresented: $editingProject) { ArchiveProjectView(recordID: item.id) }
         .sheet(isPresented: $reviewingActions) {
             MeetingFollowUpView(recordID: item.id).environmentObject(appState)
         }
@@ -250,6 +252,9 @@ struct TranscriptionDetailView: View {
                 }
 
                 Menu {
+                    if item.isMeetingRecord || item.isVideoImport {
+                        Button("Set project…") { editingProject = true }.disabled(operationBusy)
+                    }
                     if item.isProviderTranscript || !segments.isEmpty {
                         Button("Review speakers…") {
                             playback.stop()
