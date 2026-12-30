@@ -5,20 +5,23 @@ struct TeamsWorkAccount: Sendable {
     let web: TranscriptWeb
     private let tenant: String
     private let clientID: String
+    private let meetingLinks: Bool
     private var authority: String { "https://login.microsoftonline.com/\(tenant)/oauth2/v2.0" }
 
-    init(web: TranscriptWeb, tenant: String, clientID: String) throws {
+    init(web: TranscriptWeb, tenant: String, clientID: String, meetingLinks: Bool = false) throws {
         guard let directory = UUID(uuidString: tenant), let client = UUID(uuidString: clientID) else {
             throw TranscriptConnectionError.identifier
         }
         self.web = web
+        self.meetingLinks = meetingLinks
         self.tenant = directory.uuidString.lowercased()
         self.clientID = client.uuidString.lowercased()
     }
 
     func begin() async throws -> MeetingDeviceCode {
+        let scopes = "User.Read OnlineMeetingTranscript.Read.All" + (meetingLinks ? " OnlineMeetings.Read" : "")
         let data = try await web.request("\(authority)/devicecode", form: [
-            "client_id": clientID, "scope": "User.Read OnlineMeetingTranscript.Read.All"
+            "client_id": clientID, "scope": scopes
         ])
         let code = try web.decode(MeetingDeviceCode.self, data)
         guard (1...1800).contains(code.expires_in), (1...60).contains(code.interval),
@@ -32,6 +35,7 @@ struct TeamsWorkAccount: Sendable {
         struct Grant: Decodable {
             let error: String?
             let access_token: String?
+            let scope: String?
         }
         let deadline = ContinuousClock.now.advanced(by: .seconds(code.expires_in))
         var delay = code.interval
@@ -48,7 +52,10 @@ struct TeamsWorkAccount: Sendable {
             case "slow_down": delay += 5
             case nil:
                 guard let token = grant.access_token else { throw TranscriptConnectionError.denied }
-                return try await web.identity(.teams, token: token, tenant: tenant)
+                var account = try await web.identity(.teams, token: token, tenant: tenant)
+                let granted = grant.scope?.split(separator: " ").contains("OnlineMeetings.Read") ?? true
+                account.meetingLinks = meetingLinks && granted
+                return account
             default: throw TranscriptConnectionError.expired
             }
         }
@@ -145,24 +152,60 @@ extension TranscriptWeb {
         throw TranscriptConnectionError.pageLimit
     }
 
-    func teamsSources(_ account: TranscriptAccount, meeting: String) async throws -> [TeamsTranscript] {
-        let url = try teamsURL(meeting)
-        try await verify(account, provider: .teams)
+    private func lookupURL(_ reference: String, account: TranscriptAccount) throws -> String {
+        guard account.meetingLinks == true else { throw TranscriptConnectionError.linksDisabled }
+        guard reference.utf8.count <= 4096,
+              !reference.contains(where: { $0.isWhitespace || $0.isNewline || $0 == "\\" }),
+              let link = URLComponents(string: reference), link.scheme?.lowercased() == "https",
+              let host = link.host?.lowercased(), ["teams.microsoft.com", "teams.cloud.microsoft"].contains(host),
+              link.user == nil, link.password == nil, link.port == nil || link.port == 443,
+              link.fragment == nil,
+              ["/l/meetup-join/", "/meet/"].contains(where: { link.path.hasPrefix($0) && link.path.count > $0.count })
+        else { throw TranscriptConnectionError.invalidLink }
+
+        // Treat the pasted URL as data in a Graph filter. Never navigate to it.
+        let escaped = reference.replacingOccurrences(of: "'", with: "''")
+        guard let filter = "JoinWebUrl eq '\(escaped)'".addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+        else { throw TranscriptConnectionError.invalidLink }
+        return "https://graph.microsoft.com/v1.0/me/onlineMeetings?$filter=\(filter)"
+    }
+
+    func teamsMeeting(_ account: TranscriptAccount, reference: String) async throws -> TeamsMeeting {
+        struct Match: Decodable {
+            let id: String
+            let subject: String?
+        }
+        let input = reference.trimmingCharacters(in: .whitespacesAndNewlines)
+        let meeting: Match
+        if input.contains("://") {
+            let url = try lookupURL(input, account: account)
+            try await verify(account, provider: .teams)
+            let matches = try await graphRows(Match.self, url: url, token: account.token)
+            guard matches.count == 1, let match = matches.first else { throw TranscriptConnectionError.ambiguousMeeting }
+            meeting = match
+        } else {
+            _ = try Self.component(input)
+            try await verify(account, provider: .teams)
+            meeting = Match(id: input, subject: nil)
+        }
+        let url = try teamsURL(meeting.id)
         let sources = try await graphRows(TeamsTranscript.self, url: url, token: account.token)
         guard !sources.isEmpty else { throw TranscriptConnectionError.missingTranscript }
         guard Set(sources.map(\.id)).count == sources.count else { throw TranscriptConnectionError.invalid }
         for source in sources { _ = try Self.component(source.id) }
-        return sources
+        let subject = meeting.subject?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return TeamsMeeting(id: meeting.id, title: subject.isEmpty ? "Teams meeting" : subject, transcripts: sources)
     }
 
-    func teamsRequest(_ account: TranscriptAccount, meeting: String, source: TeamsTranscript) async throws -> TranscriptImportRequest {
-        let url = try "\(teamsURL(meeting))/\(Self.component(source.id))/content"
+    func teamsRequest(_ account: TranscriptAccount, meeting: TeamsMeeting, sourceID: String) async throws -> TranscriptImportRequest {
+        guard meeting.transcripts.contains(where: { $0.id == sourceID }) else { throw TranscriptConnectionError.invalid }
+        let url = try "\(teamsURL(meeting.id))/\(Self.component(sourceID))/content"
         try await verify(account, provider: .teams)
         let data = try await request(url, token: account.token, accept: "text/vtt")
         guard var content = String(data: data, encoding: .utf8) else { throw TranscriptConnectionError.invalid }
         if content.hasPrefix("\u{feff}") { content.removeFirst() }
-        return TranscriptImportRequest(provider: .teams, sourceId: "me/\(meeting)/\(source.id)",
-                                       title: "Teams meeting", content: content)
+        return TranscriptImportRequest(provider: .teams, sourceId: "me/\(meeting.id)/\(sourceID)",
+                                       title: meeting.title, content: content)
     }
 
     func slackRequest(_ account: TranscriptAccount, fileID: String) async throws -> TranscriptImportRequest {
