@@ -1,4 +1,5 @@
 use super::*;
+use crate::retention::RetentionPreview;
 
 pub(super) fn local_only_error() -> CoreError {
     CoreError::ConfigError(
@@ -42,5 +43,46 @@ impl Engine {
         } else {
             Ok(())
         }
+    }
+}
+
+#[uniffi::export]
+impl Engine {
+    pub fn get_note_retention_days(&self) -> Result<u32, CoreError> {
+        Ok(
+            crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?
+                .general
+                .note_retention_days,
+        )
+    }
+
+    pub fn set_retention_periods(&self, transcripts: u32, notes: u32) -> Result<(), CoreError> {
+        if transcripts > 36500 || notes > 36500 {
+            return Err(CoreError::ConfigError(
+                "Use 0–36500 days for retention".into(),
+            ));
+        }
+        self.update_config(|config| {
+            config.general.retention_days = transcripts;
+            config.general.note_retention_days = notes;
+            Ok(())
+        })
+    }
+
+    pub fn preview_cleanup(&self) -> Result<RetentionPreview, CoreError> {
+        let config = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.preview_retention(
+            config.general.retention_days,
+            config.general.note_retention_days,
+        )
+    }
+
+    pub fn confirm_cleanup(&self, revision: String) -> Result<RetentionPreview, CoreError> {
+        let config = crate::util::lock_named(&self.config, "config", CoreError::ConfigError)?;
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.apply_retention(
+            config.general.retention_days,
+            config.general.note_retention_days,
+            Some(&revision),
+        )
     }
 }

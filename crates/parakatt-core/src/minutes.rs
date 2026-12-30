@@ -44,6 +44,27 @@ impl Storage {
                 payload TEXT NOT NULL);
              CREATE INDEX IF NOT EXISTS idx_meeting_minutes ON meeting_minutes(transcription_id);",
             )
+            .map_err(invalid)?;
+        // Legacy entries have no confirmation time. Start the clock on upgrade.
+        let has_date: bool = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_info('meeting_minutes') WHERE name='confirmed_at')",
+            [], |r|r.get(0)).map_err(invalid)?;
+        if !has_date {
+            self.conn
+                .execute_batch(
+                    "ALTER TABLE meeting_minutes ADD COLUMN confirmed_at INTEGER;
+                 UPDATE meeting_minutes SET confirmed_at=unixepoch();",
+                )
+                .map_err(invalid)?;
+        }
+        // Older clients can still insert a row without an explicit confirmation time.
+        self.conn
+            .execute_batch(
+                "CREATE TRIGGER IF NOT EXISTS date_meeting_minute AFTER INSERT ON meeting_minutes
+             WHEN new.confirmed_at IS NULL BEGIN
+                UPDATE meeting_minutes SET confirmed_at=unixepoch() WHERE id=new.id;
+             END;",
+            )
             .map_err(invalid)
     }
 

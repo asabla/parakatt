@@ -288,16 +288,38 @@ impl Storage {
         Ok(id)
     }
     pub fn export_to(&self, path: &Path) -> Result<(), CoreError> {
-        self.conn
+        #[cfg(unix)]
+        if let (Some(database), Ok(target)) = (self.conn.path(), path.metadata()) {
+            use std::os::unix::fs::MetadataExt;
+            let source = std::fs::metadata(database).map_err(crate::media_import::io)?;
+            if (source.dev(), source.ino()) == (target.dev(), target.ino()) {
+                return Err(CoreError::IoError(
+                    "Choose a backup outside the live database".into(),
+                ));
+            }
+        }
+        // A failed scrub must never leave recovery audio at the export destination.
+        let mut staged = Connection::open("").map_err(crate::media_import::io)?;
+        rusqlite::backup::Backup::new(&self.conn, &mut staged)
+            .and_then(|backup| {
+                backup.run_to_completion(128, std::time::Duration::from_millis(5), None)
+            })
+            .map_err(crate::media_import::io)?;
+        staged
+            .execute_batch(
+                "PRAGMA secure_delete=ON;
+             UPDATE recording_chunks SET audio=NULL;
+             UPDATE capture_blocks SET audio=NULL;
+             VACUUM;",
+            )
+            .map_err(crate::media_import::io)?;
+        staged
             .backup(
                 rusqlite::MAIN_DB,
                 path,
                 None::<fn(rusqlite::backup::Progress)>,
             )
-            .map_err(|e| CoreError::IoError(e.to_string()))?;
-        // Backups preserve recoverable text, but never extend temporary audio retention.
-        let backup = Connection::open(path).map_err(|e| CoreError::IoError(e.to_string()))?;
-        backup.execute_batch("PRAGMA secure_delete=ON; UPDATE recording_chunks SET audio=NULL; UPDATE capture_blocks SET audio=NULL; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);").map_err(|e|CoreError::IoError(e.to_string()))
+            .map_err(crate::media_import::io)
     }
     pub fn import_from(&mut self, source: &Path, work_directory: &Path) -> Result<(), CoreError> {
         let staging = work_directory.join(format!("restore-{}", uuid::Uuid::new_v4()));
@@ -323,6 +345,7 @@ impl Storage {
                 )
                 .map_err(|e| CoreError::IoError(e.to_string()))?;
             let verified = Self::open(&staging)?;
+            verified.clear_recovery_audio()?;
             verified
                 .conn
                 .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -773,33 +796,7 @@ impl Storage {
     /// CASCADE on `transcript_segments`, etc.) doesn't leave the DB with
     /// the parent row deleted but child rows orphaned.
     pub fn delete_older_than(&self, days: u32) -> Result<u32, CoreError> {
-        let cutoff = chrono::Utc::now() - chrono::Duration::days(days as i64);
-        let cutoff_str = cutoff.to_rfc3339();
-
-        self.conn
-            .execute("BEGIN", [])
-            .map_err(|e| CoreError::IoError(format!("Failed to begin retention delete: {e}")))?;
-
-        let count = match self.conn.execute(
-            "DELETE FROM transcriptions WHERE created_at < ?1",
-            params![cutoff_str],
-        ) {
-            Ok(rows) => rows,
-            Err(e) => {
-                if let Err(rb) = self.conn.execute("ROLLBACK", []) {
-                    log::error!("delete_older_than ROLLBACK failed: {rb}");
-                }
-                return Err(CoreError::IoError(format!(
-                    "Failed to delete old transcriptions: {e}"
-                )));
-            }
-        };
-
-        self.conn
-            .execute("COMMIT", [])
-            .map_err(|e| CoreError::IoError(format!("Failed to commit retention delete: {e}")))?;
-
-        u32::try_from(count).map_err(|error| CoreError::IoError(error.to_string()))
+        Ok(self.apply_retention(days, 0, None)?.transcripts)
     }
 
     /// Force a WAL checkpoint so all data is written to the main database file.
@@ -992,6 +989,38 @@ mod tests {
         assert_eq!(count, 2, "non-existent IDs must not inflate the count");
         assert!(storage.get(&id_a).is_err());
         assert!(storage.get(&id_b).is_err());
+    }
+
+    #[test]
+    fn retention_skips_unfinished_work_and_starts_legacy_note_clock_on_upgrade() {
+        let (db, dir) = temp_storage();
+        let mut old = sample_transcription("import", "unfinished");
+        old.created_at = "2020-01-01T00:00:00Z".into();
+        let id = db.save(&old).unwrap();
+        db.begin_draft(&id, "meeting", "clean").unwrap();
+        assert_eq!(db.delete_older_than(1).unwrap(), 0);
+        db.conn.execute_batch("DELETE FROM recording_drafts;
+            INSERT INTO import_jobs(id,job) SELECT id,json_object('state','paused') FROM transcriptions;
+            DROP TRIGGER date_meeting_minute;
+            ALTER TABLE meeting_minutes DROP COLUMN confirmed_at;
+            INSERT INTO meeting_minutes SELECT 'entry',id,'{}' FROM transcriptions;").unwrap();
+        drop(db);
+        let db = Storage::open(dir.path()).unwrap();
+        assert_eq!(db.preview_retention(1, 1).unwrap().notes, 0);
+        assert_eq!(db.delete_older_than(1).unwrap(), 0);
+        db.conn
+            .execute_batch(
+                "UPDATE import_jobs SET job=json_object('state','completed','kind','youtube');",
+            )
+            .unwrap();
+        assert_eq!(db.delete_older_than(1).unwrap(), 0);
+        db.conn
+            .execute_batch(
+                "UPDATE import_jobs SET job=json_object('state','completed','kind','file');",
+            )
+            .unwrap();
+        assert_eq!(db.preview_retention(1, 1).unwrap().notes, 1);
+        assert_eq!(db.delete_older_than(1).unwrap(), 1);
     }
 
     #[test]
