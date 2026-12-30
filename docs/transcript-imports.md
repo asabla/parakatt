@@ -61,11 +61,20 @@ target/linux-venv/bin/parakatt-import teams \
 
 Follow the sign-in instructions shown in the terminal. The token cache is stored in Secret Service / GNOME Keyring, with no plaintext fallback. No client secret is accepted. Use the account that is authorized for the source; a cache containing multiple accounts is rejected rather than selecting one silently. The account/tenant-specific keyring entry can be removed to switch accounts.
 
-The desktop lists cached accounts and requires an explicit selection. Add a connection, sign in, enter a Graph meeting ID (or a Teams join URL with link lookup enabled), then choose **Find transcripts**. Select an available transcript and preview it before importing. The meeting-owner field defaults to `me`; use the authorized organizer/user route when needed. Sign out removes the selected account from that connection’s cache. No calendar discovery or attendee-based voice identification is performed.
+In the desktop app, add or edit a Teams connection. Select **Allow meeting-link lookup** before signing in if you plan to use links. If the account needs the extra permission, sign in again. Choose the authorized account. The meeting owner defaults to `me`. Use the organizer’s Graph user ID only when your account has access. Sign out removes the selected account from the connection’s cache.
 
 The CLI still requires explicit Graph meeting and transcript IDs; `--user-id` selects the source organizer/user route. Its cached multi-account case requires an explicit cache/account change rather than silently choosing one.
 
 Access-token injection through `PARAKATT_TEAMS_ACCESS_TOKEN` is available for a controlled integration runner. Never put tokens in command-line arguments, repository files, screenshots, or chat. Tenant transcript and speaker-attribution restrictions return actionable errors; the app does not manufacture missing names or work around the policy.
+
+## Finding Teams transcripts on either desktop
+
+1. Paste the work meeting join URL from the invitation. Parakatt accepts HTTPS links on `teams.microsoft.com` and `teams.cloud.microsoft` with paths beginning `/l/meetup-join/` or `/meet/`. You can always enter the Graph online meeting ID instead. A numeric dial-in code is different from a Graph ID.
+2. Select **Find transcripts**. For a link, Parakatt sends the exact URL to Microsoft Graph as a meeting filter. It never opens the link or joins the call. If Graph cannot match exactly one meeting, check the account and original invitation or use the Graph ID.
+3. Pick one transcript by its creation time and ID. Only the metadata is listed. Preview downloads the selected transcript. Changing the meeting clears the selection. Nothing enters History until you confirm **Import**.
+4. The saved source uses the resolved meeting and transcript IDs. Importing the same content by link and by Graph ID under the same owner reopens the existing record and preserves edits. The pasted join URL is not stored as the source identifier.
+
+Parakatt follows [Graph result pages](https://learn.microsoft.com/graph/paging) within the selected collection. Each lookup or list is limited to 20 pages, 1,000 entries and 8 MiB of combined metadata. If a page fails, a cursor repeats, IDs are ambiguous or a limit is exceeded, the app discards the incomplete list. You can still import an authorized WebVTT export from a local file. A meeting without an accessible transcript cannot be imported by link.
 
 ## Linux Slack access
 
