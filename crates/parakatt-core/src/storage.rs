@@ -112,6 +112,7 @@ impl Storage {
         self.migrate_speaker_review()?;
         self.migrate_meeting_actions()?;
         self.migrate_minutes()?;
+        self.migrate_archive()?;
 
         self.ensure_history_index(had_search_index)?;
         migration

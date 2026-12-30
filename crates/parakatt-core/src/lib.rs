@@ -9,6 +9,7 @@
         clippy::let_underscore_must_use
     )
 )]
+pub mod archive;
 pub mod audio;
 mod capture_recovery;
 pub mod chatgpt;
