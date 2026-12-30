@@ -267,6 +267,90 @@ class DesktopWorkflowTests(unittest.TestCase):
         self.assertFalse(self.core.get_show_overlay())
         self.assertEqual(self.backend.preferences["microphone"], "unavailable-device")
 
+    def test_cleanup_defaults_to_cancel_and_requires_confirmation(self):
+        from PySide6.QtWidgets import QMessageBox
+
+        self.core.save_transcription(
+            self.backend.api.StoredTranscription(
+                id="expired",
+                created_at="2001-01-01T00:00:00Z",
+                duration_secs=1.0,
+                source="meeting",
+                mode="dictation",
+                audio_source=None,
+                app_context=None,
+                title="Old",
+                text="Remove me",
+            )
+        )
+        self.core.set_retention_periods(1, 0)
+        with patch(
+            "parakatt_linux.app.QMessageBox.warning", return_value=QMessageBox.StandardButton.Cancel
+        ) as confirm:
+            self.window.preview_cleanup()
+            self.assertEqual(confirm.call_args.args[-1], QMessageBox.StandardButton.Cancel)
+            self.assertEqual(self.core.preview_cleanup().transcripts, 1)
+            confirm.return_value = QMessageBox.StandardButton.Yes
+            self.window.preview_cleanup()
+            self.flush()
+            self.assertEqual(self.core.preview_cleanup().transcripts, 0)
+
+    def test_local_only_settings_and_visible_destination(self):
+        from parakatt_linux.app import Settings
+        from parakatt_linux.providers import provider_destination
+
+        url = "https://user:secret@office.example.org/path?key=private"
+        self.assertEqual(provider_destination("ollama", url), "office.example.org")
+        self.assertEqual(provider_destination("openai", url), "api.openai.com")
+        self.core.configure_llm("ollama", url, "fixture", None)
+        with patch("parakatt_linux.settings.audio_sources", return_value=[]):
+            dialog = Settings(self.backend, self.window)
+        self.assertIn("office.example.org", dialog.provider_hint.text())
+        self.assertNotIn("secret", dialog.provider_hint.text())
+        dialog.local_only.setChecked(True)
+        self.assertFalse(dialog.provider.isEnabled())
+        dialog.retention.setValue(30)
+        dialog.note_retention.setValue(3)
+        dialog.save()
+        self.assertTrue(self.core.get_local_only())
+        self.assertFalse(self.core.get_llm_settings().provider)
+        self.assertEqual(self.core.get_retention_days(), 30)
+        self.assertEqual(self.core.get_note_retention_days(), 3)
+
+    def test_search_cites_passages_and_rechecks_before_copying(self):
+        from PySide6.QtCore import QThreadPool
+
+        from parakatt_linux.archive import ArchiveDialog
+
+        record = self.import_meeting()
+        self.window.selected = record.id
+        with patch("parakatt_linux.app.QInputDialog.getText", return_value=("Office", True)):
+            self.window.set_project()
+        dialog = ArchiveDialog(self.window, self.core)
+        self.addCleanup(dialog.close)
+        dialog.phrase.setText("notes")
+        dialog.project.setText("office")
+        dialog.speaker.setText("Alex")
+
+        def search():
+            dialog.search.click()
+            self.assertTrue(QThreadPool.globalInstance().waitForDone(5000))
+            self.app.processEvents()
+
+        search()
+        self.assertIn("insufficient evidence", dialog.status.text())
+        dialog.speaker.setText("Morgan")
+        search()
+        self.assertEqual(dialog.hits[0].position, 1)
+        self.assertIn("Alex", dialog.context.toPlainText())
+        self.assertIn("Morgan", dialog.context.toPlainText())
+        self.assertEqual(dialog.preview.toPlainText(), "Keep the meeting notes.")
+        self.core.delete_transcriptions([record.id])
+        dialog.copy.click()
+        self.assertFalse(dialog.copy.isEnabled())
+        self.assertFalse(dialog.items.count())
+        self.assertIn("deleted", dialog.status.text())
+
     def test_quit_closes_settings_and_cancels_pending_sign_in(self):
         from PySide6.QtCore import QTimer
 

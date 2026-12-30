@@ -37,6 +37,7 @@ from .chatgpt import BASIC_MODES, BUILTIN_MODES, cleanup_description, cleanup_ti
 from .chatgpt_settings import ChatGptSettings
 from .desktop_widgets import Switch, ask, button, empty_state, icon
 from .editors import ModeEditor, RuleEditor
+from .providers import provider_destination
 
 
 def group_box():
@@ -224,7 +225,7 @@ class Settings(QDialog):
         behavior_row(
             items,
             "Temporary audio for recovery",
-            "Keep local audio for interrupted recordings within the shared engine's retention limits",
+            "Retain recovery audio for up to 24 hours. Turning this off clears stored audio when saved.",
             self.recovery,
             "wave",
         )
@@ -296,7 +297,17 @@ class Settings(QDialog):
         self.retention.setRange(0, 36500)
         self.retention.setSpecialValueText("Keep all")
         self.retention.setValue(self.core.get_retention_days())
-        form.addRow("History retention days", self.retention)
+        form.addRow("Transcript retention in days", self.retention)
+        self.note_retention = QSpinBox()
+        self.note_retention.setRange(0, 36500)
+        self.note_retention.setSpecialValueText("Keep all")
+        self.note_retention.setValue(self.core.get_note_retention_days())
+        form.addRow("Notes and decisions in days", self.note_retention)
+        info = ui_label(
+            "Save, then preview cleanup in Tools. Deleting a transcript removes every attached note, decision and action. Manage link imports separately."
+        )
+        info.setWordWrap(True)
+        form.addRow(info)
         items.addLayout(form)
         content.addWidget(card)
         content.addWidget(ui_label("CUSTOM MODES", "eyebrow"))
@@ -400,6 +411,14 @@ class Settings(QDialog):
         content.addWidget(notice)
         card, items = group_box()
         form = QFormLayout()
+        self.local_only = Switch("Local-only text processing")
+        self.local_only.setChecked(self.core.get_local_only())
+        behavior_row(
+            items,
+            "Local-only text processing",
+            "Save to disconnect all text providers, including custom servers. To reconnect, turn this off and choose a provider.",
+            self.local_only,
+        )
         settings = self.core.get_llm_settings()
         self.provider = QComboBox()
         for value, title in (
@@ -434,7 +453,11 @@ class Settings(QDialog):
         items.addWidget(self.provider_hint)
         content.addWidget(card)
         self.chatgpt = ChatGptSettings(backend, parent.pool, chatgpt_service)
-        self.chatgpt.busy_changed.connect(lambda busy: self.provider.setEnabled(not busy))
+        self.chatgpt.busy_changed.connect(
+            lambda busy: self.provider.setEnabled(not busy and not self.local_only.isChecked())
+        )
+        self.local_only.toggled.connect(self.toggle_local_only)
+        self.provider.setEnabled(not self.local_only.isChecked())
         content.addWidget(self.chatgpt)
         self.finished.connect(lambda _: self.chatgpt.activate(False))
         card, items = group_box()
@@ -470,6 +493,7 @@ class Settings(QDialog):
         self.provider.currentIndexChanged.connect(
             lambda _: self.provider_changed(self.provider.currentData())
         )
+        self.url.textChanged.connect(lambda: self.update_provider_hint(self.provider.currentData()))
         self.update_provider_hint(self.provider.currentData())
         self.chatgpt.activate(self.provider.currentData() == "chatgpt")
         notice = ui_label(
@@ -642,6 +666,11 @@ class Settings(QDialog):
             self.catalog_events.message.disconnect(self.update_model_catalog)
             self.catalog_attached = False
 
+    def toggle_local_only(self, enabled):
+        if enabled:
+            self.provider.setCurrentIndex(0)
+        self.provider.setEnabled(not enabled and not self.chatgpt.busy)
+
     def update_provider_hint(self, provider):
         chatgpt = provider == "chatgpt"
         self.output_card.setVisible(provider not in ("chatgpt", "none"))
@@ -659,11 +688,7 @@ class Settings(QDialog):
         self.provider_hint.setText(
             "No AI provider selected."
             if provider == "none"
-            else "Connect your ChatGPT account below. No API key is required."
-            if chatgpt
-            else "Text is sent to the configured server. Use a local server for local processing."
-            if provider in ("ollama", "lmstudio")
-            else "Recognized text is sent to this cloud provider when a processing mode uses it."
+            else f"Processing modes can send recognized text and context to {provider_destination(provider, self.url.text())}."
         )
 
     def provider_changed(self, provider):
@@ -903,10 +928,11 @@ class Settings(QDialog):
             strength=self.hotword_strength.value(),
         )
         self.core.validate_hotword_settings(hotwords)
-        provider = self.provider.currentData()
+        provider = "none" if self.local_only.isChecked() else self.provider.currentData()
         model = self.chatgpt.require_model() if provider == "chatgpt" else self.model.text()
         if self.chatgpt.busy:
             raise ValueError("Wait for the ChatGPT operation to finish before saving.")
+        self.core.set_local_only(self.local_only.isChecked())
         if provider == "chatgpt":
             self.core.set_chatgpt_account(self.chatgpt.selected)
         self.backend.configure_llm(provider, self.url.text(), model, self.key.text())
@@ -921,7 +947,7 @@ class Settings(QDialog):
         self.core.set_recovery_audio(self.recovery.isChecked())
         self.core.set_speaker_labels_enabled(self.labels.isChecked())
         self.core.set_diarization_enabled(self.diarization.isChecked())
-        self.core.set_retention_days(self.retention.value())
+        self.core.set_retention_periods(self.retention.value(), self.note_retention.value())
         self.core.set_auto_paste(self.paste.isChecked())
         self.core.set_show_overlay(self.overlay.isChecked())
         self.core.set_debug_mode(self.debug.isChecked())

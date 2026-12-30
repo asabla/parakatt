@@ -58,6 +58,7 @@ from PySide6.QtWidgets import (
 from .action_board import ActionBoard
 from .appearance import apply_appearance
 from .appearance import label as ui_label
+from .archive import ArchiveDialog
 from .backend import (
     Backend,
     Importer,
@@ -287,6 +288,7 @@ class Window(QMainWindow):
         more.setProperty("role", "quiet")
         menu = QMenu(more)
         menu.addAction("Import Teams / Slack transcript…", self.import_transcript)
+        menu.addAction("Search meeting passages…", self.search_archive)
         menu.addAction("All meeting actions…", self.all_actions)
         menu.addAction("Manage imports…", lambda: self.open_panel("imports"))
         menu.addSeparator()
@@ -389,6 +391,7 @@ class Window(QMainWindow):
         self.original.toggled.connect(self.load_selected)
         for title, callback in [
             ("Edit title and processed text", self.edit_transcript),
+            ("Set project…", self.set_project),
             ("Meeting actions…", self.meeting_actions),
             ("Review speakers…", self.review_speakers),
             ("Correct speaker name…", self.correct_speaker),
@@ -1160,6 +1163,52 @@ class Window(QMainWindow):
                 lambda: self.core.set_transcript_speaker_alias(ident, original, display),
             )
             self.load_selected()
+
+    def search_archive(self):
+        dialog = ArchiveDialog(self, self.core)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def set_project(self):
+        if not self.selected:
+            return
+        ident = self.selected
+
+        def edit():
+            if self.core.get_transcription(ident).source not in ("meeting", "import"):
+                QMessageBox.information(self, "Project", "Select a meeting or import.")
+                return
+            value, ok = QInputDialog.getText(
+                self,
+                "Project",
+                "Project name (clear to remove)",
+                text=self.core.get_archive_project(ident),
+            )
+            if ok:
+                self.core.set_archive_project(ident, value)
+
+        ask(self, "Project", edit)
+
+    def preview_cleanup(self):
+        plan = ask(self, "Cleanup", self.core.preview_cleanup)
+        if not plan:
+            return
+        if not plan.transcripts and not plan.notes:
+            QMessageBox.information(
+                self, "Cleanup", "Nothing has expired under the saved retention periods."
+            )
+            return
+        choice = QMessageBox.warning(
+            self,
+            "Delete expired history?",
+            f"Permanently delete {plan.transcripts} transcripts, {plan.notes} notes or decisions "
+            f"and {plan.actions} actions? Deleting a transcript removes all attached items, "
+            "including newer ones. Backups and external files remain.",
+            QMessageBox.StandardButton.Cancel | QMessageBox.StandardButton.Yes,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice == QMessageBox.StandardButton.Yes:
+            self.task(lambda: self.core.confirm_cleanup(plan.revision), "refresh")
 
     def all_actions(self):
         board = ActionBoard(self, self.core)

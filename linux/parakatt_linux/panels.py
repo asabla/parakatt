@@ -94,9 +94,9 @@ def tools_panel(window):
         ),
         (
             "Retention cleanup",
-            "Apply the retention period configured in General settings.",
-            "Run cleanup",
-            lambda: window.task(window.core.run_retention_cleanup, "refresh"),
+            "Review expired transcripts, decisions and notes using saved General settings.",
+            "Preview cleanup…",
+            window.preview_cleanup,
         ),
     ]:
         row = QHBoxLayout()

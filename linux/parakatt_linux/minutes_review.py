@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .meeting_notes import export_minutes, meeting_passages
+from .providers import provider_destination
 
 if TYPE_CHECKING:
     from ._native.parakatt_core import Engine
@@ -141,7 +142,7 @@ class MinutesReview(QDialog):
         self.confirm.setEnabled(selected and bool(self.draft.toPlainText().strip()))
         self.remove.setEnabled(self.items.currentRow() >= 0)
         self.hint.setText(
-            "Suggest wording sends only the selected quote to the chosen provider. Check every claim before saving."
+            f"Suggest wording sends only the selected quote to {provider_destination(self.settings.provider, self.settings.base_url)}. Check every claim before saving."
             if self.provider.currentIndex() == 2
             else "Write manually or choose a provider. Copying a quote stays on this device."
         )
