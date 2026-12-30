@@ -56,6 +56,7 @@ fn every_setting_save_failure_preserves_runtime_configuration() {
         ("word limit", |e| e.set_llm_max_words(500)),
         ("debug", |e| e.set_debug_mode(true)),
         ("retention", |e| e.set_retention_days(7)),
+        ("local only", |e| e.set_local_only(true)),
         ("context", |e| e.set_llm_context_enabled(true)),
         ("dictation punctuation", |e| {
             e.set_dictation_punctuation_enabled(true)
@@ -883,4 +884,76 @@ fn minutes_require_a_matching_destination_and_send_only_the_selected_quote() {
         requests,
     }));
     assert!(suggest(quote, selected).is_err());
+}
+
+#[test]
+fn local_only_disconnects_and_survives_profiles_and_startup_overrides() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = engine(dir.path());
+    let configure = |core: &Engine| {
+        core.configure_llm(
+            "ollama".into(),
+            "http://127.0.0.1:1".into(),
+            "example".into(),
+            None,
+        )
+    };
+    assert!(!core.get_local_only().unwrap());
+    configure(&core).unwrap();
+    let previous = core.llm.lock().unwrap().clone().unwrap();
+    core.save_profile("network".into()).unwrap();
+    core.set_local_only(true).unwrap();
+    core.set_local_only(true).unwrap();
+    assert!(previous
+        .process(&LlmRequest {
+            text: "fixture".into(),
+            system_prompt: "fixture".into(),
+            context: None,
+            preceding_text: None,
+            allow_preceding_context: false
+        })
+        .unwrap_err()
+        .to_string()
+        .contains("cancelled"));
+    assert!(core.llm.lock().unwrap().is_none());
+    assert!(core
+        .llm_request("private", "clean", &AppContext::default(), false)
+        .unwrap()
+        .is_none());
+    assert!(configure(&core).is_err());
+    assert!(core.test_llm_pipeline().is_err());
+    assert!(core
+        .list_llm_models("ollama".into(), String::new(), None)
+        .unwrap_err()
+        .to_string()
+        .contains("Local-only"));
+    assert!(core
+        .ollama_thinking_controls(String::new(), String::new())
+        .unwrap_err()
+        .to_string()
+        .contains("Local-only"));
+    core.load_profile("network".into()).unwrap();
+    assert!(core.get_local_only().unwrap());
+    assert!(core.get_llm_settings().provider.is_empty());
+    drop(core);
+    let reopened = Engine::new(EngineConfig {
+        config_dir: dir.path().display().to_string(),
+        models_dir: dir.path().join("models").display().to_string(),
+        active_mode: String::new(),
+        active_stt_model: None,
+        active_llm_provider: Some("ollama".into()),
+    })
+    .unwrap();
+    assert!(reopened.get_local_only().unwrap());
+    assert!(reopened.get_llm_settings().provider.is_empty());
+    assert!(configure(&reopened).is_err());
+    reopened.set_local_only(false).unwrap();
+    assert!(reopened.llm.lock().unwrap().is_none());
+    assert!(reopened.get_llm_settings().provider.is_empty());
+    assert_eq!(
+        reopened.get_provider_settings("ollama".into()).model,
+        "example"
+    );
+    configure(&reopened).unwrap();
+    reopened.load_profile("network".into()).unwrap();
 }

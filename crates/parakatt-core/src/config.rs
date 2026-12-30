@@ -32,6 +32,9 @@ pub struct GeneralConfig {
     pub text_processing_version: u32,
     #[serde(default)]
     pub recovery_audio: bool,
+    /// Device preference. No provider, including a configurable server, receives text.
+    #[serde(default)]
+    pub local_only: bool,
     /// Legacy value retained for configuration/API compatibility. Context is automatic.
     #[serde(default)]
     pub llm_context_enabled: bool,
@@ -104,6 +107,7 @@ impl Default for GeneralConfig {
         Self {
             text_processing_version: 1,
             recovery_audio: false,
+            local_only: false,
             llm_context_enabled: false,
             dictation_punctuation_enabled: false,
             active_mode: default_mode(),
