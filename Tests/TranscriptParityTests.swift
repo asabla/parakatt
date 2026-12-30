@@ -45,4 +45,25 @@ final class TranscriptParityTests: XCTestCase {
             XCTAssertEqual(try bridge.getTranscriptionSegments(id: result.id).first?.speaker, original)
         }
     }
+
+    func testReviewKeepsUntimedTurnsAndRejectsStaleSelections() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bridge = try CoreBridge(modelsDir: directory.appendingPathComponent("models").path, configDir: directory.path)
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
+        let content = try String(contentsOf: fixtures.appendingPathComponent("huddle.json"), encoding: .utf8)
+        let result = try bridge.importTranscript(TranscriptImportRequest(provider: .slack, sourceId: nil, title: "Test", content: content))
+        let id = result.id
+        XCTAssertTrue(try bridge.teamsSources().isEmpty)
+        let initial = try bridge.speakerReview(id: id)
+        try bridge.editSpeakers(id: id, revision: initial.revision, indices: [0, 1], display: "Morgan")
+        XCTAssertThrowsError(try bridge.undoSpeakers(id: id, revision: initial.revision))
+        let edited = try bridge.speakerReview(id: id)
+        XCTAssertTrue(edited.canUndo)
+        XCTAssertEqual(edited.passages.first?.original, "U123")
+        XCTAssertEqual(edited.passages.first?.passage.speaker, "Morgan")
+        XCTAssertEqual(try bridge.getTranscriptionSegments(id: id).first?.speaker, "Morgan")
+        try bridge.undoSpeakers(id: id, revision: edited.revision)
+        XCTAssertEqual(try bridge.speakerReview(id: id).revision, initial.revision)
+    }
 }

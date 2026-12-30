@@ -102,6 +102,21 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
     func editTranscription(id: String, text: String) throws { try engine.editTranscription(id: id, text: text) }
     func undoTranscriptionEdit(id: String) throws { try engine.undoTranscriptionEdit(id: id) }
     func getTranscriptSpeakerLabels(id: String) throws -> [SpeakerLabel] { try engine.getTranscriptSpeakerLabels(id: id) }
+    func speakerReview(id: String) throws -> SpeakerReview {
+        try engine.getSpeakerReview(id: id)
+    }
+    func editSpeakers(id: String, revision: String, indices: [UInt32], display: String?) throws {
+        try engine.editSpeakers(id: id, revision: revision, indices: indices, display: display)
+    }
+    func undoSpeakers(id: String, revision: String) throws {
+        try engine.undoSpeakers(id: id, revision: revision)
+    }
+    func teamsSources() throws -> [TeamsSource] {
+        try engine.listTeamsSources()
+    }
+    func compareTeams(id: String, revision: String, teamsID: String) throws -> [TeamsMatch] {
+        try engine.compareTeams(id: id, revision: revision, teamsId: teamsID)
+    }
     func setTranscriptSpeakerAlias(id: String, original: String, display: String) throws {
         try engine.setTranscriptSpeakerAlias(id: id, original: original, display: display)
     }
