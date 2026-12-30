@@ -957,3 +957,140 @@ fn local_only_disconnects_and_survives_profiles_and_startup_overrides() {
     configure(&reopened).unwrap();
     reopened.load_profile("network".into()).unwrap();
 }
+
+#[test]
+fn retention_confirm_requires_a_current_preview_and_preserves_newer_items() {
+    use crate::{
+        minutes::MinuteKind,
+        transcript_import::{TranscriptImportRequest, TranscriptProvider},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let e = engine(dir.path());
+    let id = e
+        .import_transcript(TranscriptImportRequest {
+            provider: TranscriptProvider::Slack,
+            source_id: None,
+            title: "Planning".into(),
+            content: include_str!("../../../../Tests/Fixtures/huddle.json").into(),
+        })
+        .unwrap()
+        .id;
+    let quote = "No timestamp here.";
+    {
+        let db = e.storage.lock().unwrap();
+        db.confirm_minute(&id, MinuteKind::Note, "Old", 0, quote)
+            .unwrap();
+        db.conn
+            .execute_batch("UPDATE meeting_minutes SET confirmed_at=0;")
+            .unwrap();
+        db.confirm_minute(&id, MinuteKind::Decision, "New", 0, quote)
+            .unwrap();
+    }
+    assert_eq!(e.preview_cleanup().unwrap().notes, 0);
+    assert!(e.set_retention_periods(36501, 1).is_err());
+    e.set_retention_periods(0, 7).unwrap();
+    let plan = e.preview_cleanup().unwrap();
+    assert_eq!((plan.transcripts, plan.notes), (0, 1));
+    e.confirm_cleanup(plan.revision).unwrap();
+    {
+        let db = e.storage.lock().unwrap();
+        let minutes = db.minute_entries(&id).unwrap();
+        assert_eq!(minutes.len(), 1);
+        assert_eq!(minutes[0].text, "New");
+        db.conn
+            .execute_batch("UPDATE transcriptions SET created_at='2020-01-01';")
+            .unwrap();
+    }
+    e.set_retention_periods(10, 0).unwrap();
+    let first = e.preview_cleanup().unwrap();
+    assert_eq!((first.transcripts, first.notes, first.actions), (1, 1, 0));
+    e.storage
+        .lock()
+        .unwrap()
+        .add_meeting_action(&id, "Write", None, None, 0)
+        .unwrap();
+    assert!(e.confirm_cleanup(first.revision).is_err());
+    let second = e.preview_cleanup().unwrap();
+    assert_eq!(second.actions, 1);
+    {
+        let db = e.storage.lock().unwrap();
+        let action = db.meeting_actions(&id).unwrap().pop().unwrap();
+        db.assign_meeting_action(&id, &action.id, Some("Alex"), None)
+            .unwrap();
+    }
+    assert!(e.confirm_cleanup(second.revision).is_err());
+    let second = e.preview_cleanup().unwrap();
+    e.storage
+        .lock()
+        .unwrap()
+        .conn
+        .execute_batch("UPDATE transcriptions SET title='Edited';")
+        .unwrap();
+    assert!(e.confirm_cleanup(second.revision).is_err());
+    let current = e.preview_cleanup().unwrap();
+    e.storage.lock().unwrap().conn.execute_batch("CREATE TRIGGER stop_delete BEFORE DELETE ON transcriptions BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
+    assert!(e.confirm_cleanup(current.revision.clone()).is_err());
+    assert_eq!(current.revision, e.preview_cleanup().unwrap().revision);
+    e.storage
+        .lock()
+        .unwrap()
+        .conn
+        .execute_batch("DROP TRIGGER stop_delete;")
+        .unwrap();
+    e.confirm_cleanup(current.revision).unwrap();
+    let db = e.storage.lock().unwrap();
+    for table in [
+        "meeting_minutes",
+        "meeting_actions",
+        "transcript_origins",
+        "transcript_segments",
+        "transcriptions_fts",
+        "transcription_revisions",
+    ] {
+        let count: i64 = db
+            .conn
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 0, "{table}");
+    }
+}
+
+#[test]
+fn failed_backup_never_publishes_unscrubbed_recovery_audio() {
+    let dir = tempfile::tempdir().unwrap();
+    let e = engine(dir.path());
+    retain_audio(&e);
+    let path = dir.path().join("export.db");
+    {
+        let db = e.storage.lock().unwrap();
+        #[cfg(unix)]
+        assert!(db
+            .export_to(std::path::Path::new(db.conn.path().unwrap()))
+            .is_err());
+        db.conn.execute_batch("CREATE TRIGGER stop_scrub BEFORE UPDATE ON capture_blocks BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
+        assert!(db.export_to(&path).is_err());
+    }
+    assert!(!path.exists());
+    assert!(audio_available(&e));
+}
+
+#[test]
+fn legacy_backup_does_not_restore_recovery_audio() {
+    let dir = tempfile::tempdir().unwrap();
+    let e = engine(dir.path());
+    retain_audio(&e);
+    let path = dir.path().join("legacy.db");
+    e.storage
+        .lock()
+        .unwrap()
+        .conn
+        .backup(
+            rusqlite::MAIN_DB,
+            &path,
+            None::<fn(rusqlite::backup::Progress)>,
+        )
+        .unwrap();
+    assert!(audio_available(&e));
+    e.import_database(path.display().to_string()).unwrap();
+    assert!(!audio_available(&e));
+}
