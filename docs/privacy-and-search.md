@@ -31,3 +31,26 @@ A database backup contains sensitive text, including original imports, history e
 5. Review the **masked excerpt** before copying. The copy excludes metadata and masks email addresses, web links with a scheme or www prefix, and numbers. Names, bare domains, confidential wording and other identifiers may remain. Clipboard managers and synchronized clipboards may keep a copy.
 
 Search reads the original passages, including recognized video segments. Edited summaries, generated notes and voice dictation stay out of these results. Use the regular History search for edited text. No model or network is needed and no separate passage index is stored. If no passage supports the filters, Parakatt reports insufficient evidence. Try fewer filters or check the original recording. A missing match cannot establish that something was never said.
+
+## Offline retrieval experiment
+
+The shipped search uses literal matching. A separate [screening script](../scripts/benchmark-archive.py) compares literal matching with a multilingual embedding model on eight synthetic English and Swedish passages. Ten queries have one supporting passage, including paraphrases and cross-language questions. Six ask for missing details. No customer data or meeting files are involved.
+
+The test picks at most one passage per query, abstaining on ties or scores below the cutoff. The literal baseline tests case-insensitive substring matching on the same passages. The desktop can show multiple matching meetings.
+
+| Method | Correct of 10 | Wrong source | Missed | Unsupported citations of 6 | Correct abstentions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Literal | 4 | 0 | 6 | 0 | 6 |
+| Multilingual E5 at 0.80 | 7 | 1 | 2 | 4 | 2 |
+| Multilingual E5 at 0.85 | 5 | 0 | 5 | 1 | 5 |
+| Multilingual E5 at 0.90 | 1 | 0 | 9 | 0 | 6 |
+
+At 0.85 the extra supported result came with an unsupported citation. At 0.90 the model missed nine supported queries. This small screen cannot establish a safe production threshold. Keep semantic retrieval out of the app pending broader evaluation of answerability, deletion and privacy.
+
+Run the literal screen with `python3 scripts/benchmark-archive.py` on Python 3.11 or newer. For the optional model screen, use an isolated Python 3.12 environment with `onnxruntime==1.23.2`, `numpy==2.3.5` and `tokenizers==0.22.1`. Supply a local [multilingual E5 small snapshot](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78) containing `tokenizer.json` and `onnx/model_quantized.onnx`.
+
+```sh
+python3 scripts/benchmark-archive.py --model-dir /path/to/snapshot
+```
+
+The script verifies both SHA-256 digests before inference. It uses the CPU, one unpadded example at a time, E5 query and passage prefixes, mean pooling and cosine similarity. It prints aggregate counts and stores no vectors on disk. Neither the model nor the optional dependencies are part of the application.
