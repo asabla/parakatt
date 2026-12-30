@@ -383,3 +383,18 @@ def slack_sources(
     raise ProviderError(
         "Too many Slack files; filter by channel or enter a specific Huddle file ID"
     )
+
+
+def provider_destination(provider: str, url: str) -> str:
+    """Show the actual provider host without embedded credentials or URL parameters."""
+    if provider in ("chatgpt", "openai"):
+        return "api.openai.com"
+    if provider == "anthropic":
+        return "api.anthropic.com"
+    try:
+        parts = urlsplit(url)
+        if parts.hostname and parts.scheme in ("http", "https"):
+            return parts.hostname
+    except ValueError:
+        pass
+    return "the configured server (verify the URL)"

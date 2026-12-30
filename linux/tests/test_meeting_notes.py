@@ -65,7 +65,9 @@ class ActionDialogTests(unittest.TestCase):
         core.get_transcription_segments.return_value = [
             SimpleNamespace(speaker="Sam", text="Review it.")
         ]
-        core.get_llm_settings.return_value = SimpleNamespace(provider="ollama", model="fixture")
+        core.get_llm_settings.return_value = SimpleNamespace(
+            provider="ollama", model="fixture", base_url="https://office.example.org/v1"
+        )
         core.get_minute_entries.return_value = []
         core.suggest_minute.return_value = "Draft text"
         window = QWidget()
@@ -73,6 +75,7 @@ class ActionDialogTests(unittest.TestCase):
         dialog.passage.setCurrentIndex(0)
         dialog.kind.setCurrentIndex(2)
         dialog.provider.setCurrentIndex(2)
+        self.assertIn("office.example.org", dialog.hint.text())
         core.suggest_minute.assert_not_called()
         dialog.suggest.click()
         self.assertTrue(QThreadPool.globalInstance().waitForDone(3000))
