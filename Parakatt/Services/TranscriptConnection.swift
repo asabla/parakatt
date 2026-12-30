@@ -4,11 +4,15 @@ import FoundationNetworking
 #endif
 
 enum TranscriptConnectionError: LocalizedError {
-    case identifier, denied, expired, identity, network, invalid, limit, keychain, missingTranscript, throttled, pageLimit
+    case identifier, denied, expired, identity, network, invalid, limit, keychain, missingTranscript, throttled
+    case pageLimit, linksDisabled, invalidLink, ambiguousMeeting
 
     var errorDescription: String? {
         switch self {
-        case .identifier: "Check the account and source IDs. Enter IDs, not meeting links."
+        case .identifier: "Check the account and source IDs."
+        case .linksDisabled: "Use a Graph meeting ID or reconnect with meeting link lookup enabled."
+        case .invalidLink: "Enter a Microsoft Teams work meeting link or Graph meeting ID."
+        case .ambiguousMeeting: "No unique accessible meeting matched this link. Check the link and account or use a Graph meeting ID."
         case .denied: "Access denied. Check the approved permissions and meeting or workspace access."
         case .expired: "Sign-in expired or was declined. Disconnect and sign in again."
         case .identity: "The service returned a different account. Disconnect and verify your work account."
@@ -34,6 +38,14 @@ struct TranscriptAccount: Codable, Sendable {
     let workspace: String
     let label: String
     let token: String
+    // Accounts saved before link lookup was available keep ID-only access.
+    var meetingLinks: Bool?
+}
+
+struct TeamsMeeting: Sendable {
+    let id: String
+    let title: String
+    let transcripts: [TeamsTranscript]
 }
 
 struct MeetingDeviceCode: Decodable, Sendable {
@@ -103,8 +115,9 @@ struct TranscriptWeb: Sendable {
     static let maximum = 8 * 1024 * 1024
 
     static func component(_ value: String) throws -> String {
-        guard !value.isEmpty, value.utf8.count <= 4096, value != ".", value != "..",
-              !value.contains("://"), !value.contains(where: { $0.isNewline }),
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              value.utf8.count <= 4096, value != ".", value != "..",
+              !value.contains("://"), value.rangeOfCharacter(from: .controlCharacters) == nil,
               let encoded = value.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
         else { throw TranscriptConnectionError.identifier }
         return encoded

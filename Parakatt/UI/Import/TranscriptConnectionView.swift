@@ -12,7 +12,8 @@ struct TranscriptConnectionView: View {
     @State private var slackToken = ""
     @State private var sourceID = ""
     @State private var prompt: String?
-    @State private var sources: [TeamsTranscript] = []
+    @State private var meetingLinks = false
+    @State private var meeting: TeamsMeeting?
     @State private var chosen: String?
     @State private var problem: String?
     @State private var work: Task<Void, Never>?
@@ -55,11 +56,14 @@ struct TranscriptConnectionView: View {
         if provider == .teams {
             Text("Connect a Microsoft work account").font(.headline)
             Text("OnlineMeetingTranscript.Read.All allows reading meeting transcripts your account can access. User.Read verifies the signed-in account. Administrator approval may be required.")
+            Toggle("Look up Teams meeting links", isOn: $meetingLinks)
+            Text("Optional OnlineMeetings.Read lets Parakatt look up meeting details for a pasted link. Leave it off to use Graph meeting IDs.")
+                .font(.caption).foregroundStyle(.secondary)
             TextField("Directory (tenant) ID", text: $tenant)
             TextField("Application (client) ID", text: $clientID)
             Button("Sign in with Microsoft…") {
                 run {
-                    let signIn = try TeamsWorkAccount(web: .live, tenant: tenant, clientID: clientID)
+                    let signIn = try TeamsWorkAccount(web: .live, tenant: tenant, clientID: clientID, meetingLinks: meetingLinks)
                     let challenge = try await signIn.begin()
                     prompt = challenge.user_code
                     try await connect(signIn.finish(challenge))
@@ -92,31 +96,38 @@ struct TranscriptConnectionView: View {
                     try await Task.detached { try Self.store.remove(service) }.value
                     self.account = nil
                     sourceID = ""
-                    sources = []
+                    meeting = nil
+                    meetingLinks = false
                     chosen = nil
                 }
             }
         }
         if provider == .teams {
-            TextField("Microsoft Graph meeting ID", text: $sourceID)
-                .onChange(of: sourceID) { sources = []; chosen = nil }
+            TextField(account.meetingLinks == true ? "Teams meeting link or Graph meeting ID" : "Microsoft Graph meeting ID",
+                      text: $sourceID)
+                .onChange(of: sourceID) { meeting = nil; chosen = nil; problem = nil }
+            if account.meetingLinks != true {
+                Text("To use meeting links, disconnect and sign in with link lookup enabled.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Button("Find transcripts") {
                 run {
-                    sources = []
+                    meeting = nil
                     chosen = nil
-                    sources = try await TranscriptWeb.live.teamsSources(account, meeting: sourceID)
+                    meeting = try await TranscriptWeb.live.teamsMeeting(account, reference: sourceID)
                 }
-            }.disabled(sourceID.isEmpty)
-            if !sources.isEmpty {
+            }.disabled(sourceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if let meeting {
+                Text(meeting.title).font(.headline).lineLimit(1)
                 Picker("Transcript", selection: $chosen) {
-                    Text("Select a transcript").tag(nil as String?)
-                    ForEach(sources) { source in
+                    Text("Select a transcript (\(meeting.transcripts.count) available)").tag(nil as String?)
+                    ForEach(meeting.transcripts) { source in
                         Text("\(source.createdDateTime ?? "Transcript") · \(source.id)").tag(Optional(source.id))
                     }
                 }
                 Button("Preview transcript") {
-                    guard let source = sources.first(where: { $0.id == chosen }) else { return }
-                    run { try await review(TranscriptWeb.live.teamsRequest(account, meeting: sourceID, source: source)) }
+                    guard let chosen else { return }
+                    run { try await review(TranscriptWeb.live.teamsRequest(account, meeting: meeting, sourceID: chosen)) }
                 }.disabled(chosen == nil)
             }
         } else {
