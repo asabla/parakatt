@@ -56,6 +56,16 @@ struct TeamsWorkAccount: Sendable {
     }
 }
 
+private struct GraphPage<Row: Decodable>: Decodable {
+    let value: [Row]
+    let next: String?
+
+    enum CodingKeys: String, CodingKey {
+        case value
+        case next = "@odata.nextLink"
+    }
+}
+
 extension TranscriptWeb {
     func identity(_ provider: MeetingProvider, token: String, tenant: String = "") async throws -> TranscriptAccount {
         switch provider {
@@ -99,17 +109,49 @@ extension TranscriptWeb {
         try "https://graph.microsoft.com/v1.0/me/onlineMeetings/\(Self.component(meeting))/transcripts"
     }
 
-    func teamsSources(_ account: TranscriptAccount, meeting: String) async throws -> [TeamsTranscript] {
-        struct Page: Decodable {
-            let value: [TeamsTranscript]
+    // Keep the cursor opaque. Check the original collection before sending a bearer
+    // token, including on responses that point to another otherwise trusted service.
+    private func graphPath(_ address: String) throws -> [String] {
+        guard address.utf8.count <= 16384, address.hasPrefix("https://graph.microsoft.com/v1.0/"),
+              let url = URLComponents(string: address), url.fragment == nil,
+              !address.contains(where: { $0.isWhitespace || $0.isNewline })
+        else { throw TranscriptConnectionError.invalid }
+        return try url.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false).map { part in
+            guard let segment = String(part).removingPercentEncoding, segment != ".", segment != ".."
+            else { throw TranscriptConnectionError.invalid }
+            return segment
         }
+    }
+
+    private func graphRows<Row: Decodable>(_ type: Row.Type, url: String, token: String) async throws -> [Row] {
+        let path = try graphPath(url)
+        var address = url
+        var visited = Set<String>()
+        var rows: [Row] = []
+        var remaining = Self.maximum
+        for _ in 0..<20 {
+            guard try graphPath(address) == path, visited.insert(address).inserted else {
+                throw TranscriptConnectionError.invalid
+            }
+            let data = try await request(address, token: token)
+            guard data.count <= remaining else { throw TranscriptConnectionError.limit }
+            remaining -= data.count
+            let page = try decode(GraphPage<Row>.self, data)
+            guard page.value.count <= 1000 - rows.count else { throw TranscriptConnectionError.pageLimit }
+            rows.append(contentsOf: page.value)
+            guard let next = page.next else { return rows }
+            address = next
+        }
+        throw TranscriptConnectionError.pageLimit
+    }
+
+    func teamsSources(_ account: TranscriptAccount, meeting: String) async throws -> [TeamsTranscript] {
         let url = try teamsURL(meeting)
         try await verify(account, provider: .teams)
-        let data = try await request(url, token: account.token)
-        let sources = try decode(Page.self, data).value
+        let sources = try await graphRows(TeamsTranscript.self, url: url, token: account.token)
         guard !sources.isEmpty else { throw TranscriptConnectionError.missingTranscript }
-        guard Set(sources.map(\.id)).count == sources.count,
-              sources.allSatisfy({ !$0.id.isEmpty }) else { throw TranscriptConnectionError.invalid }
+        guard Set(sources.map(\.id)).count == sources.count else { throw TranscriptConnectionError.invalid }
+        for source in sources { _ = try Self.component(source.id) }
         return sources
     }
 

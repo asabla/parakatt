@@ -44,6 +44,73 @@ final class TranscriptConnectionTests: XCTestCase {
         XCTAssertThrowsError(try TeamsWorkAccount(web: web, tenant: "../authority", clientID: Self.tenant))
     }
 
+    private static let graphAccount = TranscriptAccount(
+        provider: .teams, accountID: "user", workspace: tenant, label: "Alex", token: "synthetic"
+    )
+
+    func testTeamsFollowsOpaqueCursorsAndListsOnlyMetadata() async throws {
+        let next = "https://graph.microsoft.com/v1.0/me/onlineMeetings/a-b%2Fc/transcripts?$skiptoken=A%2BB%3D"
+        let web = TranscriptWeb { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer synthetic")
+            if url.path == "/v1.0/me" {
+                return .init(status: 200, body: Data(#"{"id":"user"}"#.utf8))
+            }
+            if url.absoluteString == next {
+                return .init(status: 200, body: Data(#"{"value":[{"id":"second","createdDateTime":"2026-03-08T10:00:00Z"}]}"#.utf8))
+            }
+            XCTAssertNil(url.query)
+            XCTAssertTrue(url.path.hasSuffix("/transcripts"))
+            let page: [String: Any] = ["value": [["id": "first"]], "@odata.nextLink": next]
+            return .init(status: 200, body: try JSONSerialization.data(withJSONObject: page))
+        }
+        let rows = try await web.teamsSources(Self.graphAccount, meeting: "a-b/c")
+        XCTAssertEqual(rows.map(\.id), ["first", "second"])
+        XCTAssertEqual(rows.last?.createdDateTime, "2026-03-08T10:00:00Z")
+    }
+
+    func testTeamsRejectsCursorsOutsideTheSelectedCollectionAndCycles() async throws {
+        let initial = "https://graph.microsoft.com/v1.0/me/onlineMeetings/M/transcripts"
+        for next in [
+            initial, initial + "?page=2#fragment", initial + "/extra",
+            "https://slack.com/v1.0/me/onlineMeetings/M/transcripts",
+            "https://graph.microsoft.com/v1.0/me/onlineMeetings/N/transcripts",
+            "https://graph.microsoft.com:444/v1.0/me/onlineMeetings/M/transcripts",
+            "https://graph.microsoft.com/v1.0/me/messages"
+        ] {
+            let web = TranscriptWeb { request in
+                let url = try XCTUnwrap(request.url)
+                if url.path == "/v1.0/me" {
+                    return .init(status: 200, body: Data(#"{"id":"user"}"#.utf8))
+                }
+                XCTAssertEqual(url.absoluteString, initial)
+                let page: [String: Any] = ["value": [["id": "first"]], "@odata.nextLink": next]
+                return .init(status: 200, body: try JSONSerialization.data(withJSONObject: page))
+            }
+            do {
+                _ = try await web.teamsSources(Self.graphAccount, meeting: "M")
+                XCTFail("Partial list accepted")
+            } catch TranscriptConnectionError.invalid {}
+        }
+    }
+
+    func testTeamsFailsClosedOnDuplicateOrExcessiveResults() async throws {
+        for count in [2, 1001] {
+            let web = TranscriptWeb { request in
+                if request.url?.path == "/v1.0/me" {
+                    return .init(status: 200, body: Data(#"{"id":"user"}"#.utf8))
+                }
+                let rows = Array(repeating: ["id": "same"], count: count)
+                return .init(status: 200, body: try JSONSerialization.data(withJSONObject: ["value": rows]))
+            }
+            do {
+                _ = try await web.teamsSources(Self.graphAccount, meeting: "M")
+                XCTFail("Invalid list accepted")
+            } catch TranscriptConnectionError.invalid where count == 2 {
+            } catch TranscriptConnectionError.pageLimit where count == 1001 {}
+        }
+    }
+
     func testSlackFollowsOneFileReferenceAndChecksWorkspaceFirst() async throws {
         let web = TranscriptWeb { request in
             let url = try XCTUnwrap(request.url)
