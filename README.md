@@ -4,7 +4,7 @@ Local-first voice-to-text transcription for macOS. Lives in your menu bar, trans
 
 An experimental [Linux desktop frontend](docs/linux.md) shares the same Rust engine and supports dictation, meeting capture, history, settings, and media imports. Its first target is Ubuntu/Fedora with GNOME on Wayland. The macOS frontend remains the stable release.
 
-[Transcript import and office follow-up](docs/transcript-imports.md) add shared Teams WebVTT/structured Slack Huddle ingestion, source attribution, reversible speaker labels, and confirmed action items. Both desktops can list accessible Teams transcripts by Graph meeting ID or by join link with optional read permission. Choose one transcript to preview before saving it.
+[Transcript import and office follow-up](docs/transcript-imports.md) add shared Teams WebVTT/structured Slack Huddle ingestion, source attribution, reversible speaker labels, and confirmed action items. Both desktops can list accessible Teams transcripts by Graph meeting ID or by join link with optional read permission. For Slack Huddles, paste a file or canvas link or find transcripts by channel ID. Choose one transcript to preview before saving it.
 
 ## Features
 
