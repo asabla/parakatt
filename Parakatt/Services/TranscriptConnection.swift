@@ -4,7 +4,7 @@ import FoundationNetworking
 #endif
 
 enum TranscriptConnectionError: LocalizedError {
-    case identifier, denied, expired, identity, network, invalid, limit, keychain, missingTranscript, throttled
+    case identifier, denied, expired, identity, network, invalid, limit, keychain, missingTranscript, throttled, pageLimit
 
     var errorDescription: String? {
         switch self {
@@ -15,6 +15,7 @@ enum TranscriptConnectionError: LocalizedError {
         case .network: "Could not reach the service. Check your connection and try again."
         case .invalid: "The service returned an unexpected response."
         case .limit: "The response exceeds the 8 MiB limit."
+        case .pageLimit: "Too many results to list safely. Choose a more specific meeting or import a transcript file."
         case .keychain: "Cannot access macOS Keychain. Unlock it and try again."
         case .missingTranscript: "No accessible transcript was found. A summary alone cannot be imported."
         case .throttled: "The service is busy. Wait before trying again."
