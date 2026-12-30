@@ -1,4 +1,5 @@
 use super::*;
+use crate::archive::{ArchiveContext, ArchiveHit, ArchivePage, ArchiveQuery};
 use crate::llm::LlmSettings;
 use crate::minutes::{MinuteEntry, MinuteKind, MinutesTemplate};
 use crate::speaker_review::SpeakerReview;
@@ -8,6 +9,24 @@ use crate::transcript_import::{
 
 #[uniffi::export]
 impl Engine {
+    pub fn get_archive_project(&self, id: String) -> Result<String, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.archive_project(&id)
+    }
+    pub fn set_archive_project(&self, id: String, name: String) -> Result<(), CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
+            .set_archive_project(&id, &name)
+    }
+    pub fn search_archive(
+        &self,
+        query: ArchiveQuery,
+        offset: u32,
+    ) -> Result<ArchivePage, CoreError> {
+        Storage::archive_reader(&self.config_dir)?.search_archive(&query, offset)
+    }
+    pub fn archive_context(&self, hit: ArchiveHit) -> Result<ArchiveContext, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.archive_context(&hit)
+    }
+
     /// Validate and inspect a transcript without writing history or loading a model.
     pub fn preview_transcript(
         &self,

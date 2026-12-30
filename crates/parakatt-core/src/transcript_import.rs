@@ -34,7 +34,7 @@ pub struct TranscriptImportRequest {
     pub content: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, uniffi::Record)]
 pub struct TranscriptUtterance {
     pub text: String,
     pub speaker: Option<String>,
