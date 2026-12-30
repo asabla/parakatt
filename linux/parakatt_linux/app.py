@@ -88,6 +88,7 @@ from .meeting_actions import MeetingActions
 from .meeting_notes import export_minutes
 from .panels import models_panel, populate_models, tools_panel
 from .settings import Settings
+from .speaker_review import SpeakerReviewDialog
 from .transcript_dialog import TranscriptImportDialog
 from .transcript_service import CommittedTranscript
 
@@ -389,6 +390,7 @@ class Window(QMainWindow):
         for title, callback in [
             ("Edit title and processed text", self.edit_transcript),
             ("Meeting actions…", self.meeting_actions),
+            ("Review speakers…", self.review_speakers),
             ("Correct speaker name…", self.correct_speaker),
             ("Undo last edit", lambda: self.history_action(self.core.undo_transcription_edit)),
             (
@@ -1111,6 +1113,18 @@ class Window(QMainWindow):
         ):
             self.history_action(self.core.delete_transcription)
             self.selected = None
+
+    def review_speakers(self):
+        if not self.selected:
+            return
+        self.player.pause()
+        try:
+            dialog = SpeakerReviewDialog(self, self.core, self.selected)
+            dialog.exec()
+            dialog.deleteLater()
+            self.load_selected()
+        except Exception as error:
+            QMessageBox.warning(self, "Speaker review", str(error))
 
     def correct_speaker(self):
         if not self.selected:
