@@ -1,6 +1,7 @@
 use super::*;
 use crate::llm::LlmSettings;
 use crate::minutes::{MinuteEntry, MinuteKind, MinutesTemplate};
+use crate::speaker_review::SpeakerReview;
 use crate::transcript_import::{
     TranscriptImportRequest, TranscriptImportResult, TranscriptOrigin, TranscriptUtterance,
 };
@@ -218,5 +219,30 @@ impl Engine {
             ));
         }
         Ok(text.into())
+    }
+}
+
+#[uniffi::export]
+impl Engine {
+    pub fn get_speaker_review(&self, id: String) -> Result<SpeakerReview, CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.speaker_review(&id)
+    }
+    pub fn edit_speakers(
+        &self,
+        id: String,
+        revision: String,
+        indices: Vec<u32>,
+        display: Option<String>,
+    ) -> Result<(), CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.edit_speakers(
+            &id,
+            &revision,
+            &indices,
+            display.as_deref(),
+        )
+    }
+    pub fn undo_speakers(&self, id: String, revision: String) -> Result<(), CoreError> {
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?
+            .undo_speakers(&id, &revision)
     }
 }

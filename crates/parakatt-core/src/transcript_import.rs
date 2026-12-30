@@ -369,30 +369,24 @@ impl Storage {
     }
 
     pub fn imported_utterances(&self, id: &str) -> Result<Vec<TranscriptUtterance>, CoreError> {
-        let json: String = self
-            .conn
-            .query_row(
-                "SELECT utterances FROM transcript_origins WHERE transcription_id=?1",
-                [id],
-                |r| r.get(0),
-            )
+        Ok(self
+            .reviewed_passages(id, true)?
+            .into_iter()
+            .map(|(_, item)| item.passage)
+            .collect())
+    }
+
+    pub(crate) fn speaker_aliases(
+        &self,
+        id: &str,
+    ) -> Result<std::collections::HashMap<String, String>, CoreError> {
+        let mut statement = self.conn.prepare(
+            "SELECT original,display_name FROM transcript_speaker_aliases WHERE transcription_id=?1"
+        ).map_err(invalid)?;
+        let rows = statement
+            .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))
             .map_err(invalid)?;
-        let mut utterances: Vec<TranscriptUtterance> =
-            serde_json::from_str(&json).map_err(invalid)?;
-        let mut statement = self.conn.prepare("SELECT original,display_name FROM transcript_speaker_aliases WHERE transcription_id=?1").map_err(invalid)?;
-        let aliases = statement
-            .query_map([id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })
-            .map_err(invalid)?
-            .collect::<Result<std::collections::HashMap<_, _>, _>>()
-            .map_err(invalid)?;
-        for u in &mut utterances {
-            if let Some(alias) = u.speaker.as_ref().and_then(|s| aliases.get(s)) {
-                u.speaker = Some(alias.clone());
-            }
-        }
-        Ok(utterances)
+        rows.collect::<Result<_, _>>().map_err(invalid)
     }
 
     /// Enumerate the original labels, including untimed provider utterances. No names
@@ -431,16 +425,7 @@ impl Storage {
                 }
             }
         }
-        let mut statement = self.conn.prepare(
-            "SELECT original,display_name FROM transcript_speaker_aliases WHERE transcription_id=?1"
-        ).map_err(invalid)?;
-        let aliases = statement
-            .query_map([id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })
-            .map_err(invalid)?
-            .collect::<Result<std::collections::HashMap<_, _>, _>>()
-            .map_err(invalid)?;
+        let aliases = self.speaker_aliases(id)?;
         Ok(originals
             .into_iter()
             .map(|original| SpeakerLabel {
