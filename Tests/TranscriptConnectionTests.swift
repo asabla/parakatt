@@ -240,6 +240,112 @@ final class TranscriptConnectionTests: XCTestCase {
         } catch TranscriptConnectionError.ambiguousMeeting {}
     }
 
+    private static let slackAccount = TranscriptAccount(
+        provider: .slack, accountID: "U1", workspace: "T1", label: "Work", token: "synthetic"
+    )
+
+    func testSlackReferenceFixtures() throws {
+        struct Example: Decodable {
+            let input: String
+            let id: String?
+        }
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/slack-references.json")
+        for example in try JSONDecoder().decode([Example].self, from: Data(contentsOf: file)) {
+            if let expected = example.id {
+                XCTAssertEqual(try SlackHuddle.fileID(example.input, workspace: "T1"), expected)
+            } else {
+                XCTAssertThrowsError(try SlackHuddle.fileID(example.input, workspace: "T1"), example.input)
+            }
+        }
+    }
+
+    private static func slackListing(_ pages: [String]) -> TranscriptWeb {
+        TranscriptWeb { request in
+            let url = try XCTUnwrap(request.url)
+            XCTAssertEqual(url.host, "slack.com")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer synthetic")
+            if url.path == "/api/auth.test" {
+                return .init(status: 200, body: Data(#"{"ok":true,"team_id":"T1","user_id":"U1"}"#.utf8))
+            }
+            XCTAssertEqual(url.path, "/api/files.list")
+            let index = try XCTUnwrap(pages.indices.first { url.query == "count=100&page=\($0 + 1)&channel=C1" })
+            return .init(status: 200, body: Data(pages[index].utf8))
+        }
+    }
+
+    func testSlackListsAdvertisedHuddlesAcrossPagesWithoutReadingOtherFiles() async throws {
+        let web = Self.slackListing([
+            #"{"ok":true,"paging":{"page":1,"pages":2,"total":3},"files":[{"id":"F0","title":"Notes"},{"id":"F1","title":"Review","huddle_transcript_file_id":"F2"}]}"#,
+            #"{"ok":true,"paging":{"page":2,"pages":2,"total":3},"files":[{"id":"F3","name":"Review","huddle_transcription":{}}]}"#
+        ])
+        let sources = try await web.slackSources(Self.slackAccount, channel: " C1 ")
+        XCTAssertEqual(sources.map(\.id), ["F1", "F3"])
+        XCTAssertEqual(sources.map(\.title), ["Review", "Review"])
+    }
+
+    func testSlackRejectsIncompleteListingsAndBrokenReferences() async throws {
+        let first = #"{"ok":true,"paging":{"page":1,"pages":2,"total":2},"files":[{"id":"F1","huddle_transcription":{}}]}"#
+        for pages in [
+            [first, first],
+            [first, #"{"ok":true,"paging":{"page":2,"pages":2,"total":2},"files":[{"id":"F1"}]}"#],
+            [first, #"{"ok":true,"paging":{"page":2,"pages":3,"total":3},"files":[{"id":"F2"}]}"#],
+            [first, #"{"ok":false,"error":"private"}"#],
+            [#"{"ok":true,"files":[]}"#],
+            [#"{"ok":true,"paging":{"page":1,"pages":21},"files":[{"id":"F1"}]}"#],
+            [#"{"ok":true,"paging":{"page":1,"pages":1,"total":2},"files":[{"id":"F1"}]}"#],
+            [#"{"ok":true,"paging":{"page":1,"pages":1},"files":[{"id":"F1","huddle_transcript_file_id":"F1"}]}"#]
+        ] {
+            do {
+                _ = try await Self.slackListing(pages).slackSources(Self.slackAccount, channel: "C1")
+                XCTFail("Partial or invalid listing accepted")
+            } catch let error as TranscriptConnectionError {
+                XCTAssertFalse(error.localizedDescription.contains("private"))
+            }
+        }
+    }
+
+    func testSlackInvalidInputNeverSendsCredentials() async throws {
+        let web = TranscriptWeb { _ in
+            XCTFail("No network request expected")
+            throw TranscriptConnectionError.invalid
+        }
+        do {
+            _ = try await web.slackRequest(Self.slackAccount, fileID: "https://work.slack.com/docs/T2/F1")
+            XCTFail("Different workspace accepted")
+        } catch TranscriptConnectionError.slackReference {}
+        do {
+            _ = try await web.slackSources(Self.slackAccount, channel: "C1&page=2")
+            XCTFail("Invalid channel accepted")
+        } catch TranscriptConnectionError.slackChannel {}
+    }
+
+    func testSlackOnlyReadsTheSelectedFileAndOneLinkedTranscript() async throws {
+        for second in [
+            #"{"id":"F3","huddle_transcription":{}}"#,
+            #"{"id":"F2","huddle_transcript_file_id":"F3"}"#,
+            #"{"id":"F2","title":"AI notes"}"#
+        ] {
+            let web = TranscriptWeb { request in
+                let url = try XCTUnwrap(request.url)
+                if url.path == "/api/auth.test" {
+                    return .init(status: 200, body: Data(#"{"ok":true,"team_id":"T1","user_id":"U1"}"#.utf8))
+                }
+                XCTAssertEqual(url.path, "/api/files.info")
+                if url.query == "file=F1" {
+                    return .init(status: 200, body: Data(#"{"ok":true,"file":{"id":"F1","huddle_transcript_file_id":"F2"}}"#.utf8))
+                }
+                XCTAssertEqual(url.query, "file=F2")
+                return .init(status: 200, body: Data(#"{"ok":true,"file":\#(second)}"#.utf8))
+            }
+            do {
+                _ = try await web.slackRequest(Self.slackAccount, fileID: "F1")
+                XCTFail("Unexpected file accepted")
+            } catch TranscriptConnectionError.missingTranscript {
+            } catch TranscriptConnectionError.invalid {}
+        }
+    }
+
     func testSlackFollowsOneFileReferenceAndChecksWorkspaceFirst() async throws {
         let web = TranscriptWeb { request in
             let url = try XCTUnwrap(request.url)
@@ -261,9 +367,14 @@ final class TranscriptConnectionTests: XCTestCase {
         let request = try await web.slackRequest(account, fileID: "F1")
         XCTAssertEqual(request.sourceId, "T1/F1")
         XCTAssertTrue(request.content.contains("Hello"))
+        let link = "https://work.slack.com/docs/T1/F1?private=true"
+        let linked = try await web.slackRequest(account, fileID: link, title: "Weekly review")
+        XCTAssertEqual(linked.sourceId, request.sourceId)
+        XCTAssertEqual(linked.title, "Weekly review")
+        XCTAssertEqual(linked.content, request.content)
         let other = TranscriptAccount(provider: .slack, accountID: "U1", workspace: "T2", label: "Other", token: "synthetic")
         do {
-            _ = try await web.slackRequest(other, fileID: "wrong")
+            _ = try await web.slackRequest(other, fileID: "F1")
             XCTFail("Wrong workspace accepted")
         } catch TranscriptConnectionError.identity {}
     }

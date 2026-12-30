@@ -5,10 +5,14 @@ import FoundationNetworking
 
 enum TranscriptConnectionError: LocalizedError {
     case identifier, denied, expired, identity, network, invalid, limit, keychain, missingTranscript, throttled
+    case slackReference, slackChannel, slackPages
     case pageLimit, linksDisabled, invalidLink, ambiguousMeeting
 
     var errorDescription: String? {
         switch self {
+        case .slackReference: "Enter a Slack file or canvas link from this workspace, or its file ID."
+        case .slackChannel: "Enter a Slack channel ID or leave the filter blank."
+        case .slackPages: "Cannot list all Slack files. Narrow by channel or use a file link or ID."
         case .identifier: "Check the account and source IDs."
         case .linksDisabled: "Use a Graph meeting ID or reconnect with meeting link lookup enabled."
         case .invalidLink: "Enter a Microsoft Teams work meeting link or Graph meeting ID."
