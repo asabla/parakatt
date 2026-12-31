@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -132,6 +133,62 @@ class ActionDialogTests(unittest.TestCase):
             ):
                 dialog.save.click()
             self.assertEqual(dest.read_text(), snapshot)
+            window.close()
+
+    def test_daily_view_filters_and_reschedules_the_original_actions(self):
+        from PySide6.QtWidgets import QApplication, QWidget
+
+        from parakatt_linux.action_board import ActionBoard
+        from parakatt_linux.backend import Backend, Paths
+
+        app = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(app)
+        with tempfile.TemporaryDirectory() as directory:
+            backend = Backend(Paths.discover(data=directory))
+            core = backend.engine
+            record = core.import_transcript(
+                backend.api.request("slack", "Weekly", '{"lines":[{"text":"Send the plan"}]}')
+            )
+            today = date.today()
+            for days in [-1, 0, 7, 8, None]:
+                due = (today + timedelta(days=days)).isoformat() if days is not None else None
+                core.add_meeting_action(record.id, f"Review {days}", "Åsa", due, 0)
+            window = QWidget()
+            board = ActionBoard(window, core)
+            self.assertEqual(len(board.entries), 5)
+            board.status.setCurrentText("Daily")
+            self.assertEqual(
+                [r.action.text for r in board.entries], ["Review -1", "Review 0", "Review 7"]
+            )
+            self.assertIn("Overdue 1", board.summary.text())
+            self.assertIn("Due today 1", board.summary.text())
+            self.assertIn("Next 7 days 1", board.summary.text())
+            self.assertIn("Due today", board.items.item(1).text())
+            board.owner_filter.setText("ås")
+            board.status.setCurrentText("Overdue")
+            board.items.setCurrentRow(0)
+            ident = board.entries[0].action.id
+            self.assertEqual(board.evidence.toPlainText(), "Send the plan")
+            board.due.setText(today.isoformat())
+            board.save.click()
+            self.assertFalse(board.entries)
+            self.assertFalse(board.toggle.isEnabled())
+            self.assertIn("Due today 2", board.summary.text())
+            board.status.setCurrentText("Due today")
+            board.items.setCurrentRow(
+                next(i for i, row in enumerate(board.entries) if row.action.id == ident)
+            )
+            board.toggle.click()
+            self.assertEqual(len(board.entries), 1)
+            board.status.setCurrentText("Completed")
+            self.assertEqual(board.entries[0].action.id, ident)
+            self.assertTrue(board.summary.isHidden())
+            board.status.setCurrentText("Next 7 days")
+            self.assertEqual([r.action.text for r in board.entries], ["Review 7"])
+            board.owner_filter.setText("unmatched")
+            board.refresh()
+            self.assertFalse(board.entries)
+            self.assertIn("Next 7 days 0", board.summary.text())
             window.close()
 
     def test_board_edits_the_original_action_and_filters_the_agenda(self):

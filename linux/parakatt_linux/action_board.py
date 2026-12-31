@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 
 class ActionBoard(QDialog):
     def __init__(self, parent: QWidget, core: Engine, series: str = ""):
+        from ._native.parakatt_core import ActionWindow
+
         super().__init__(parent)
         self.core = core
         self.entries: list[ActionRow] = []
@@ -36,7 +38,14 @@ class ActionBoard(QDialog):
         layout = QVBoxLayout(self)
         filters = QHBoxLayout()
         self.status = QComboBox()
-        self.status.addItems(["Open", "Completed", "All"])
+        self.status.setAccessibleName("Action view")
+        self.status.addItem("Open", False)
+        self.status.addItem("Completed", True)
+        self.status.addItem("All")
+        self.status.addItem("Daily", ActionWindow.DAILY)
+        self.status.addItem("Overdue", ActionWindow.OVERDUE)
+        self.status.addItem("Due today", ActionWindow.TODAY)
+        self.status.addItem("Next 7 days", ActionWindow.UPCOMING)
         self.owner_filter = QLineEdit()
         self.owner_filter.setPlaceholderText("Filter by owner")
         self.series = QLineEdit(series)
@@ -45,6 +54,9 @@ class ActionBoard(QDialog):
         for control in (self.status, self.owner_filter, self.series, apply):
             filters.addWidget(control)
         layout.addLayout(filters)
+        self.summary = QLabel()
+        self.summary.setWordWrap(True)
+        layout.addWidget(self.summary)
         self.heading = QLabel()
         layout.addWidget(self.heading)
         self.items = QListWidget()
@@ -86,34 +98,62 @@ class ActionBoard(QDialog):
         self.refresh()
 
     def refresh(self, offset: int = 0) -> None:
-        completed = (False, True, None)[self.status.currentIndex()]
+        from ._native.parakatt_core import ActionWindow
+
+        view: object = self.status.currentData()
+        page = None
         series = self.series.text().strip() or None
+        self.items.clear()
+        self.entries = []
+        self.select()
+        self.summary.hide()
+        self.previous.setEnabled(False)
+        self.next_page.setEnabled(False)
         try:
-            rows = self.core.list_meeting_actions(
-                completed, self.owner_filter.text(), series, offset
-            )
+            if isinstance(view, ActionWindow):
+                page = self.core.daily_meeting_actions(
+                    view, self.owner_filter.text(), series, offset
+                )
+                rows = page.rows
+                heading = self.status.currentText()
+                self.summary.setText(
+                    f"{page.today}  ·  Overdue {page.overdue}  ·  Due today {page.due_today}  ·  Next 7 days {page.upcoming}"
+                )
+                self.summary.show()
+            else:
+                completed = view if isinstance(view, bool) else None
+                rows = self.core.list_meeting_actions(
+                    completed, self.owner_filter.text(), series, offset
+                )
+                heading = "Next agenda" if series and completed is False else "Confirmed actions"
         except Exception as error:
+            self.heading.setText("Could not load actions")
             QMessageBox.warning(self, "Load actions", str(error))
             return
         if not rows and offset:
             self.refresh(offset - 100)
             return
         self.offset = offset
-        self.items.clear()
         self.entries = rows
         for row in rows:
             action = row.action
-            details = [row.title, row.created_at[:10], row.series, action.owner, action.due_date]
+            status = "Done" if action.completed else "Open"
+            if page is not None and action.due_date:
+                if action.due_date < page.today:
+                    status = "Overdue"
+                elif action.due_date == page.today:
+                    status = "Due today"
+                else:
+                    status = "Upcoming"
+            due = f"Due {action.due_date}" if action.due_date else None
+            details = [due, action.owner, row.title, row.created_at[:10], row.series]
             label = " · ".join(value for value in details if value)
-            self.items.addItem(f"{'Done' if action.completed else 'Open'} · {action.text}\n{label}")
-        agenda = series and completed is False
-        heading = "Next agenda" if agenda else "Confirmed actions"
+            self.items.addItem(f"{status} · {action.text}\n{label}")
         self.heading.setText(
             f"{heading} · {offset + 1}–{offset + len(rows)}" if rows else "No matching actions"
         )
         self.previous.setEnabled(offset > 0)
-        self.next_page.setEnabled(len(rows) == 100)
-        self.select()
+        self.next_page.setEnabled(page.has_more if page is not None else len(rows) == 100)
 
     def selected(self) -> ActionRow | None:
         position = self.items.currentRow()
