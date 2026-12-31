@@ -96,7 +96,13 @@ class ImportDesktopTests(unittest.TestCase):
             self.flush()
             self.assertEqual(find.call_args.args[1], "two")
             self.assertEqual(self.dialog.teams_sources.count(), 2)
+            self.assertEqual(self.dialog.teams_sources.currentIndex(), -1)
+            self.assertFalse(self.dialog.teams_preview.isEnabled())
+            self.assertIn("T2", self.dialog.teams_sources.itemText(1))
+            self.dialog.preview_teams()
+            load.assert_not_called()
             self.dialog.teams_sources.setCurrentIndex(1)
+            self.assertTrue(self.dialog.teams_preview.isEnabled())
             self.dialog.preview_teams()
             self.flush()
             self.assertEqual(load.call_args.args[1], "two")
@@ -106,6 +112,38 @@ class ImportDesktopTests(unittest.TestCase):
             self.flush()
             self.assertEqual(len(self.backend.history()), 1)
             self.assertFalse(self.dialog.isVisible())
+
+    def test_editing_a_link_discards_the_selected_transcript_and_preview(self):
+        connection = Connection("teams", "teams", "Work", client_id="public-id", meeting_links=True)
+        service = self.dialog.service
+        with (
+            patch.object(service, "accounts", return_value=[Account("one", "One")]),
+            patch.object(
+                service,
+                "teams_sources",
+                return_value=(MeetingSource("M", "Review"), [TranscriptSource("T1", "First")]),
+            ),
+            patch.object(service, "from_teams", return_value=self.preview()) as load,
+        ):
+            self.dialog.connections = [connection]
+            self.dialog.refresh_connections(connection.id)
+            self.dialog.source_type.setCurrentIndex(1)
+            self.flush()
+            self.assertIn("link", self.dialog.meeting_reference.placeholderText())
+            self.dialog.meeting_reference.setText("https://teams.microsoft.com/meet/123")
+            self.dialog.load_teams_sources()
+            self.flush()
+            self.assertFalse(self.dialog.teams_preview.isEnabled())
+            self.dialog.teams_sources.setCurrentIndex(0)
+            self.dialog.teams_preview.click()
+            self.flush()
+            self.assertEqual(load.call_args.args[2].id, "M")
+            self.assertTrue(self.dialog.import_button.isEnabled())
+            self.dialog.meeting_reference.setText("https://teams.microsoft.com/meet/456")
+            self.assertFalse(self.dialog.import_button.isEnabled())
+            self.assertFalse(self.dialog.teams_preview.isEnabled())
+            self.assertIsNone(self.dialog.meeting)
+            self.assertEqual(self.backend.history(), [])
 
     def test_canceled_request_cannot_restore_a_stale_preview(self):
         old, new = self.preview("Old"), self.preview("New")

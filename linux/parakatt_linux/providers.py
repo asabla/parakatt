@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 from typing import Protocol, cast
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, unquote_to_bytes, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -107,7 +107,13 @@ def get_with_retry(
 
 
 def identifier(value: str) -> str:
-    if not value or len(value) > 4096 or any(ord(c) < 32 for c in value):
+    if (
+        not value.strip()
+        or value in (".", "..")
+        or "://" in value
+        or len(value.encode()) > 4096
+        or any(ord(c) < 32 for c in value)
+    ):
         raise ProviderError("Invalid source identifier")
     return quote(value, safe="")
 
@@ -120,7 +126,7 @@ def teams_transcript(
     transport: Transport = http_get,
     cancel: threading.Event | None = None,
 ) -> str:
-    owner = "me" if user_id == "me" else f"users/{identifier(user_id)}"
+    owner = graph_owner(user_id)
     url = f"https://graph.microsoft.com/v1.0/{owner}/onlineMeetings/{identifier(meeting_id)}/transcripts/{identifier(transcript_id)}/content"
     return get_with_retry(url, token, "text/vtt", transport, cancel).decode("utf-8-sig")
 
@@ -226,44 +232,57 @@ def graph_owner(user_id: str) -> str:
     return "me" if user_id == "me" else f"users/{identifier(user_id)}"
 
 
+def _collection_path(address: str) -> tuple[bytes, ...]:
+    """Compare path segments without re-encoding an opaque Graph cursor."""
+    if (
+        len(address.encode()) > 16384
+        or not address.startswith("https://graph.microsoft.com/v1.0/")
+        or "#" in address
+        or any(c.isspace() or ord(c) < 32 for c in address)
+    ):
+        raise ProviderError("Provider pagination left the selected collection")
+    path = tuple(unquote_to_bytes(part) for part in urlsplit(address).path.split("/"))
+    if any(part in (b".", b"..") for part in path):
+        raise ProviderError("Invalid provider pagination")
+    return path
+
+
 def graph_collection(
     url: str, token: str, transport: Transport = http_get, cancel: threading.Event | None = None
 ) -> list[dict[object, object]]:
-    """Follow bounded pagination only within the requested Graph collection."""
-    initial = urlsplit(url)
-    if (
-        initial.scheme != "https"
-        or initial.netloc != "graph.microsoft.com"
-        or not initial.path.startswith("/v1.0/")
-    ):
-        raise ProviderError("Unsupported Graph collection")
+    """Return all metadata or fail without offering a partial list."""
+    initial = _collection_path(url)
     seen: set[str] = set()
     rows: list[dict[object, object]] = []
+    remaining = MAX_BYTES
     for _ in range(20):
+        if _collection_path(url) != initial:
+            raise ProviderError("Provider pagination left the selected collection")
         if url in seen:
             raise ProviderError("Provider returned repeated pagination")
         seen.add(url)
-        page = object_fields(
-            json.loads(get_with_retry(url, token, "application/json", transport, cancel))
-        )
+        body = get_with_retry(url, token, "application/json", transport, cancel)
+        remaining -= len(body)
+        if remaining < 0:
+            raise ProviderError("Combined Graph results exceed 8 MiB")
+        try:
+            page = object_fields(json.loads(body))
+        except (ValueError, RecursionError):
+            raise ProviderError("Invalid Graph response") from None
         rows.extend(object_list(page.get("value")))
         if len(rows) > 1000:
-            raise ProviderError("Too many transcripts; choose a more specific meeting")
+            raise ProviderError(
+                "Too many results. Choose a more specific meeting or import a file."
+            )
         link = page.get("@odata.nextLink")
         if link is None:
             return rows
-        if not isinstance(link, str) or len(link) > 16384:
+        if not isinstance(link, str):
             raise ProviderError("Invalid provider pagination")
-        parsed = urlsplit(link)
-        if (
-            parsed.scheme != initial.scheme
-            or parsed.netloc != initial.netloc
-            or parsed.path != initial.path
-            or parsed.fragment
-        ):
-            raise ProviderError("Provider pagination left the selected collection")
         url = link
-    raise ProviderError("Too many transcript pages; choose a more specific meeting")
+    raise ProviderError(
+        "Too many transcript pages. Choose a more specific meeting or import a file."
+    )
 
 
 def teams_meeting(
@@ -275,33 +294,46 @@ def teams_meeting(
     cancel: threading.Event | None = None,
 ) -> MeetingSource:
     reference = reference.strip()
-    if not reference.startswith(("https://", "http://")):
+    if "://" not in reference:
         identifier(reference)
         return MeetingSource(reference, "Teams meeting")
     if not allow_links:
         raise ProviderError(
             "Meeting links need the optional OnlineMeetings.Read permission; enable link lookup or use a Graph meeting ID"
         )
-    parsed = urlsplit(reference)
-    if (
-        len(reference) > 4096
-        or parsed.scheme != "https"
-        or parsed.hostname not in ("teams.microsoft.com", "teams.cloud.microsoft")
-        or parsed.port not in (None, 443)
-        or parsed.username is not None
-        or parsed.password is not None
-    ):
-        raise ProviderError("Enter a Teams work-meeting link or Graph meeting ID")
-    query = urlencode({"$filter": "JoinWebUrl eq '" + reference.replace("'", "''") + "'"})
+    try:
+        parsed = urlsplit(reference)
+        valid = (
+            len(reference.encode()) <= 4096
+            and not any(c.isspace() or ord(c) < 32 or c in "\\#" for c in reference)
+            and parsed.scheme == "https"
+            and parsed.hostname in ("teams.microsoft.com", "teams.cloud.microsoft")
+            and parsed.port in (None, 443)
+            and parsed.username is None
+            and parsed.password is None
+            and any(
+                parsed.path.startswith(prefix) and len(parsed.path) > len(prefix)
+                for prefix in ("/l/meetup-join/", "/meet/")
+            )
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ProviderError("Enter a Teams work meeting link or Graph meeting ID")
+    query = urlencode(
+        {"$filter": "JoinWebUrl eq '" + reference.replace("'", "''") + "'"}, quote_via=quote
+    )
     url = f"https://graph.microsoft.com/v1.0/{graph_owner(user_id)}/onlineMeetings?{query}"
     rows = graph_collection(url, token, transport, cancel)
     if len(rows) != 1:
         raise ProviderError(
             "No unique accessible meeting matched this link; check the meeting and signed-in account"
         )
-    return MeetingSource(
-        string_field(rows[0], "id"), string_field(rows[0], "subject", "Teams meeting")
-    )
+    meeting_id = string_field(rows[0], "id")
+    identifier(meeting_id)
+    subject = rows[0].get("subject")
+    title = string_field(rows[0], "subject").strip() if subject is not None else ""
+    return MeetingSource(meeting_id, title or "Teams meeting")
 
 
 def teams_transcripts(
@@ -312,12 +344,19 @@ def teams_transcripts(
     cancel: threading.Event | None = None,
 ) -> list[TranscriptSource]:
     url = f"https://graph.microsoft.com/v1.0/{graph_owner(user_id)}/onlineMeetings/{identifier(meeting_id)}/transcripts"
-    return [
-        TranscriptSource(
-            string_field(row, "id"), "Teams transcript", string_field(row, "createdDateTime")
+    seen: set[str] = set()
+    sources: list[TranscriptSource] = []
+    for row in graph_collection(url, token, transport, cancel):
+        source_id = string_field(row, "id")
+        identifier(source_id)
+        if source_id in seen:
+            raise ProviderError("Graph returned duplicate transcript IDs. Try again.")
+        seen.add(source_id)
+        created = (
+            string_field(row, "createdDateTime") if row.get("createdDateTime") is not None else ""
         )
-        for row in graph_collection(url, token, transport, cancel)
-    ]
+        sources.append(TranscriptSource(source_id, "Teams transcript", created))
+    return sources
 
 
 @dataclass(frozen=True)

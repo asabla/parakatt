@@ -210,6 +210,7 @@ class SourceDiscoveryTests(unittest.TestCase):
         )
         query = parse_qs(urlsplit(calls[0]).query)
         self.assertIn("a''b", query["$filter"][0])
+        self.assertIn("JoinWebUrl%20eq%20", calls[0])
         self.assertNotIn("secret", calls[0])
         self.assertEqual(teams_meeting("secret", "M/1").id, "M/1")
 
@@ -223,6 +224,112 @@ class SourceDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(sources[0].id, "T1")
         self.assertIn("2026-11-14", sources[0].created_at)
+
+    def test_teams_resolves_links_once_and_lists_metadata_across_pages(self):
+        calls = []
+        link = "https://teams.cloud.microsoft/meet/123?p=code+with%2Fslash"
+        next_url = "https://graph.microsoft.com/v1.0/me/onlineMeetings/A%2fb/transcripts?$skiptoken=F%2F%2B%3D"
+
+        def transport(url, token, accept):
+            calls.append(url)
+            self.assertEqual(token, "synthetic")
+            self.assertEqual(accept, "application/json")
+            self.assertEqual(urlsplit(url).hostname, "graph.microsoft.com")
+            if len(calls) == 1:
+                self.assertEqual(
+                    parse_qs(urlsplit(url).query), {"$filter": [f"JoinWebUrl eq '{link}'"]}
+                )
+                return Response(200, b'{"value":[{"id":"A/b","subject":"Project review"}]}')
+            if len(calls) == 2:
+                self.assertTrue(url.endswith("/A%2Fb/transcripts"))
+                return Response(
+                    200,
+                    json.dumps({"value": [{"id": "first"}], "@odata.nextLink": next_url}).encode(),
+                )
+            self.assertEqual(url, next_url)
+            return Response(200, b'{"value":[{"id":"second","createdDateTime":null}]}')
+
+        meeting = teams_meeting("synthetic", link, allow_links=True, transport=transport)
+        self.assertEqual(meeting.title, "Project review")
+        sources = teams_transcripts("synthetic", meeting.id, transport=transport)
+        self.assertEqual([s.id for s in sources], ["first", "second"])
+        self.assertEqual(len(calls), 3)
+
+    def test_teams_invalid_links_and_ambiguous_results_do_not_fetch_transcripts(self):
+        transport = Mock()
+        for link in [
+            "https://teams.microsoft.com:bad/meet/123",
+            "https://user@teams.microsoft.com/meet/123",
+            "https://teams.microsoft.com.evil.example/meet/123",
+            "https://teams.microsoft.com/l/chat/123",
+            "https://teams.microsoft.com/meet/123#fragment",
+            "http://teams.microsoft.com/meet/123",
+        ]:
+            with self.assertRaises(ProviderError):
+                teams_meeting("token", link, allow_links=True, transport=transport)
+        transport.assert_not_called()
+        transport.side_effect = [
+            Response(
+                200,
+                b'{"value":[{"id":"A"}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/onlineMeetings?page=2"}',
+            ),
+            Response(200, b'{"value":[{"id":"B"}]}'),
+        ]
+        with self.assertRaisesRegex(ProviderError, "unique accessible meeting"):
+            teams_meeting(
+                "token",
+                "https://teams.microsoft.com/meet/123",
+                allow_links=True,
+                transport=transport,
+            )
+        self.assertEqual(transport.call_count, 2)
+
+    def test_teams_invalid_second_page_never_returns_a_partial_list(self):
+        next_url = "https://graph.microsoft.com/v1.0/me/onlineMeetings/M/transcripts?page=2"
+        first = Response(
+            200, json.dumps({"value": [{"id": "A"}], "@odata.nextLink": next_url}).encode()
+        )
+        for second in [
+            b'{"value":[{"id":"A"}]}',
+            b'{"value":[{}]}',
+            b'{"value":[{"id":".."}]}',
+            b'{"value":[{"id":"  "}]}',
+            first.body,
+            b"not JSON",
+        ]:
+            with self.assertRaises(ProviderError):
+                teams_transcripts(
+                    "token", "M", transport=Mock(side_effect=[first, Response(200, second)])
+                )
+        with (
+            patch("parakatt_linux.providers.MAX_BYTES", len(first.body) + 1),
+            self.assertRaisesRegex(ProviderError, "Combined"),
+        ):
+            teams_transcripts(
+                "token", "M", transport=Mock(side_effect=[first, Response(200, b'{"value":[]}')])
+            )
+
+    def test_teams_page_limit_and_cancellation_stop_before_next_request(self):
+        initial = "https://graph.microsoft.com/v1.0/me/onlineMeetings/M/transcripts"
+        cancel = threading.Event()
+        calls = []
+
+        def page(url, *_):
+            calls.append(url)
+            return Response(
+                200,
+                json.dumps(
+                    {"value": [], "@odata.nextLink": f"{initial}?page={len(calls)}"}
+                ).encode(),
+            )
+
+        with self.assertRaisesRegex(ProviderError, "Too many transcript pages"):
+            teams_transcripts("token", "M", transport=page)
+        self.assertEqual(len(calls), 20)
+        cancel.set()
+        with self.assertRaisesRegex(ProviderError, "canceled"):
+            teams_transcripts("token", "M", transport=page, cancel=cancel)
+        self.assertEqual(len(calls), 20)
 
     def test_slack_lists_only_advertised_transcripts_across_pages(self):
         calls = []
@@ -277,6 +384,48 @@ class PreviewContractTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.backend = Backend(Paths.discover(data=self.directory.name))
         self.service = TranscriptService(self.backend, MemoryStore())
+
+    def test_link_and_direct_id_import_share_the_reviewed_source(self):
+        cancel = threading.Event()
+        connection = Connection("one", "teams", "Work", meeting_links=True)
+        reference = "https://teams.microsoft.com/meet/123?p=private"
+        next_url = "https://graph.microsoft.com/v1.0/me/onlineMeetings/M/transcripts?page=2"
+        pages = [
+            b'{"value":[{"id":"M","subject":"Project review"}]}',
+            json.dumps({"value": [{"id": "T1"}], "@odata.nextLink": next_url}).encode(),
+            b'{"value":[{"id":"T2"}]}',
+            VTT.encode(),
+            b'{"value":[{"id":"T2"}]}',
+            VTT.encode(),
+        ]
+        with (
+            patch.object(self.service, "_teams_token", return_value="fixture"),
+            patch("parakatt_linux.providers.get_with_retry", side_effect=pages) as get,
+        ):
+
+            def preview(value):
+                meeting, choices = self.service.teams_sources(
+                    connection, "account", value, "me", cancel
+                )
+                return self.service.from_teams(
+                    connection, "account", meeting, choices[-1], "me", meeting.title, cancel
+                )
+
+            linked = preview(reference)
+            self.assertEqual(self.backend.history(), [])
+            self.assertEqual(linked.source_id, "me/M/T2")
+            self.assertTrue(get.call_args.args[0].endswith("/M/transcripts/T2/content"))
+            result = self.service.commit(linked, linked.title).result
+            self.assertEqual(get.call_count, 4)
+            self.backend.engine.edit_transcription(result.id, "My review")
+            again = self.service.commit(preview("M"), "Edited title").result
+            self.assertEqual(result.id, again.id)
+            self.assertFalse(again.created)
+            self.assertEqual(self.backend.engine.get_transcription(result.id).text, "My review")
+            self.assertEqual(
+                self.backend.engine.get_transcript_origin(result.id).source_id, "me/M/T2"
+            )
+            self.assertEqual(get.call_count, 6)
 
     def test_preview_is_read_only_and_commit_uses_the_reviewed_snapshot(self):
         source = Path(self.directory.name) / "meeting.vtt"

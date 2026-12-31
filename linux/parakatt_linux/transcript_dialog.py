@@ -385,9 +385,14 @@ class TranscriptImportDialog(QDialog):
             layout.addWidget(self.owner)
             button("Find transcripts", self.load_teams_sources, layout)
             self.teams_sources = QComboBox()
-            self.teams_sources.currentIndexChanged.connect(self.invalidate_preview)
+            self.teams_sources.setPlaceholderText("Select a transcript")
+            self.teams_sources.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            self.teams_sources.currentIndexChanged.connect(self.teams_selection_changed)
             layout.addWidget(self.teams_sources)
-            button("Preview selected transcript", self.preview_teams, layout)
+            self.teams_preview = button("Preview selected transcript", self.preview_teams, layout)
+            self.teams_preview.setEnabled(False)
             hint = label(
                 "The connection's optional link-lookup permission is needed for meeting links. No calendar discovery is requested."
             )
@@ -480,6 +485,11 @@ class TranscriptImportDialog(QDialog):
         if provider == "teams":
             self.accounts.clear()
             connection = self.selected_connection("teams")
+            self.meeting_reference.setPlaceholderText(
+                "Teams meeting link or Graph meeting ID"
+                if connection and connection.meeting_links
+                else "Microsoft Graph meeting ID"
+            )
             if connection:
                 self.run(
                     lambda _cancel, _generation: ("accounts", self.service.accounts(connection))
@@ -492,6 +502,7 @@ class TranscriptImportDialog(QDialog):
             for control in self.source_pages.findChildren(control_type):
                 if control is not self.open_sign_in:
                     control.setEnabled(not busy)
+        self.teams_preview.setEnabled(not busy and self.teams_sources.currentIndex() >= 0)
         self.progress.setVisible(busy)
         self.cancel_request.setVisible(busy and not self.committing)
         self.close_button.setEnabled(not busy or not self.committing)
@@ -664,6 +675,10 @@ class TranscriptImportDialog(QDialog):
             ),
         )
 
+    def teams_selection_changed(self, index: int) -> None:
+        self.invalidate_preview()
+        self.teams_preview.setEnabled(not self.busy and index >= 0)
+
     def preview_teams(self) -> None:
         connection, account, meeting = (
             self.selected_connection("teams"),
@@ -792,11 +807,14 @@ class TranscriptImportDialog(QDialog):
         elif message[0] == "teams_sources":
             self.meeting, sources = message[1]
             self.teams_sources.clear()
-            for source in sources:
-                self.teams_sources.addItem(source.created_at or source.title, source)
+            for position, source in enumerate(sources, 1):
+                self.teams_sources.addItem(
+                    f"{position}. {source.created_at or source.title} · {source.id}", source
+                )
+            self.teams_sources.setCurrentIndex(-1)
             self.title.setText(self.meeting.title)
             self.status.setText(
-                f"{len(sources)} transcripts available."
+                f"Select a transcript ({len(sources)} available)."
                 if sources
                 else "No transcripts are available for this meeting and account."
             )
