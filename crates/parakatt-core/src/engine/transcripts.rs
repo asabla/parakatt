@@ -1,6 +1,7 @@
 use super::*;
 use crate::archive::{ArchiveContext, ArchiveHit, ArchivePage, ArchiveQuery};
 use crate::llm::LlmSettings;
+use crate::meeting_actions::{ActionWindow, DailyActionPage};
 use crate::minutes::{MinuteEntry, MinuteKind, MinutesTemplate};
 use crate::speaker_review::SpeakerReview;
 use crate::transcript_import::{
@@ -75,6 +76,23 @@ impl Engine {
     ) -> Result<Vec<crate::meeting_actions::ActionRow>, CoreError> {
         crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.action_page(
             completed,
+            &owner,
+            series.as_deref(),
+            offset,
+        )
+    }
+
+    pub fn daily_meeting_actions(
+        &self,
+        window: ActionWindow,
+        owner: String,
+        series: Option<String>,
+        offset: u32,
+    ) -> Result<DailyActionPage, CoreError> {
+        let today = chrono::Local::now().date_naive();
+        crate::util::lock_named(&self.storage, "storage", CoreError::IoError)?.daily_action_page(
+            today,
+            window,
             &owner,
             series.as_deref(),
             offset,
