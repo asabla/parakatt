@@ -39,3 +39,50 @@ struct MeetingFollowUp: Sendable {
         provider = bridge.getLlmSettings()
     }
 }
+
+enum ActionViewFilter: String, CaseIterable, Sendable {
+    case open = "Open"
+    case completed = "Completed"
+    case all = "All"
+    case daily = "Daily"
+    case overdue = "Overdue"
+    case today = "Due today"
+    case upcoming = "Next 7 days"
+
+    private var window: ActionWindow? {
+        switch self {
+        case .daily: .daily
+        case .overdue: .overdue
+        case .today: .today
+        case .upcoming: .upcoming
+        case .open, .completed, .all: nil
+        }
+    }
+
+    func load(bridge: CoreBridge, owner: String, series: String, offset: UInt32) throws -> ActionBoardPage {
+        let name = series.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filter = name.isEmpty ? nil : name
+        if let window {
+            let page = try bridge.dailyActions(window: window, owner: owner, series: filter, offset: offset)
+            return ActionBoardPage(rows: page.rows, daily: page, agenda: nil)
+        }
+        let completed = self == .all ? nil : self == .completed
+        let rows = try bridge.actionPage(completed: completed, owner: owner, series: filter, offset: offset)
+        return ActionBoardPage(rows: rows, daily: nil, agenda: self == .open ? filter : nil)
+    }
+}
+
+struct ActionBoardPage: Sendable {
+    let rows: [ActionRow]
+    let daily: DailyActionPage?
+    let agenda: String?
+
+    var hasMore: Bool { daily?.hasMore ?? (rows.count == 100) }
+
+    func deadline(_ row: ActionRow) -> String? {
+        guard let due = row.action.dueDate else { return nil }
+        guard let today = daily?.today else { return "Due \(due)" }
+        if due < today { return "Overdue · \(due)" }
+        return due == today ? "Due today · \(due)" : "Upcoming · \(due)"
+    }
+}

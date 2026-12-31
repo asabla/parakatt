@@ -43,6 +43,10 @@ class CoreBridge: LivePreviewCore, @unchecked Sendable {
         try engine.listMeetingActions(completed: completed, owner: owner, series: series, offset: offset)
     }
 
+    func dailyActions(window: ActionWindow, owner: String, series: String?, offset: UInt32) throws -> DailyActionPage {
+        try engine.dailyMeetingActions(window: window, owner: owner, series: series, offset: offset)
+    }
+
     func assignAction(_ row: ActionRow, owner: String?, date: String?) throws {
         try engine.assignMeetingAction(id: row.recordId, actionId: row.action.id, owner: owner, dueDate: date)
     }
