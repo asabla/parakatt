@@ -9,6 +9,8 @@ struct TranscriptConnectionView: View {
     @State private var account: TranscriptAccount?
     @State private var tenant = ""
     @State private var clientID = ""
+    @State private var channel = ""
+    @State private var huddles: [SlackHuddle]?
     @State private var slackToken = ""
     @State private var sourceID = ""
     @State private var prompt: String?
@@ -71,7 +73,7 @@ struct TranscriptConnectionView: View {
             }.disabled(tenant.isEmpty || clientID.isEmpty)
         } else {
             Text("Connect a Slack workspace").font(.headline)
-            Text("Use an approved app token with files:read. Parakatt verifies the workspace and account with auth.test and reads only the Huddle file you select and its linked transcript.")
+            Text("Use an approved app token with files:read. Parakatt verifies the workspace and account with auth.test before listing files or reading a selected Huddle and its linked transcript.")
             SecureField("Slack app token", text: $slackToken)
             Button("Verify and connect") {
                 let token = slackToken
@@ -95,6 +97,8 @@ struct TranscriptConnectionView: View {
                 run {
                     try await Task.detached { try Self.store.remove(service) }.value
                     self.account = nil
+                    channel = ""
+                    huddles = nil
                     sourceID = ""
                     meeting = nil
                     meetingLinks = false
@@ -131,11 +135,46 @@ struct TranscriptConnectionView: View {
                 }.disabled(chosen == nil)
             }
         } else {
-            TextField("Slack Huddle file or canvas ID", text: $sourceID)
-            Button("Preview Huddle") {
-                run { try await review(TranscriptWeb.live.slackRequest(account, fileID: sourceID)) }
-            }.disabled(sourceID.isEmpty)
+            slackPicker(account)
         }
+    }
+
+    @ViewBuilder private func slackPicker(_ account: TranscriptAccount) -> some View {
+        TextField("Slack file or canvas link or ID", text: $sourceID)
+            .onChange(of: sourceID) { problem = nil }
+        HStack {
+            TextField("Channel ID (optional)", text: $channel)
+                .onChange(of: channel) { huddles = nil; sourceID = ""; problem = nil }
+            Button("Find Huddle transcripts") {
+                run {
+                    huddles = nil
+                    sourceID = ""
+                    huddles = try await TranscriptWeb.live.slackSources(account, channel: channel)
+                }
+            }
+        }
+        Text("Find reads file listings visible to the app. Enter a link or ID directly to skip listing.")
+            .font(.caption).foregroundStyle(.secondary)
+        if let huddles {
+            if huddles.isEmpty {
+                Text("No files advertised a transcript. Try a link, file ID or JSON export.")
+            } else {
+                let selection = Binding<String?>(
+                    get: { huddles.first { $0.id == sourceID }?.id },
+                    set: { sourceID = $0 ?? "" }
+                )
+                Picker("Huddle", selection: selection) {
+                    Text("Select a transcript (\(huddles.count) available)").tag(nil as String?)
+                    ForEach(huddles) { source in
+                        Text("\(source.id) · \(source.title)").tag(Optional(source.id))
+                    }
+                }
+            }
+        }
+        Button("Preview Huddle") {
+            let title = huddles?.first { $0.id == sourceID }?.title ?? "Slack Huddle"
+            run { try await review(TranscriptWeb.live.slackRequest(account, fileID: sourceID, title: title)) }
+        }.disabled(sourceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
     private func load() {

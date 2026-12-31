@@ -1,0 +1,23 @@
+[
+  {"input":" F123 ", "id":"F123"},
+  {"input":"https://work.slack.com/files/U123/F456/review?origin=private#comment", "id":"F456"},
+  {"input":"https://app.slack.com/docs/T1/F789#section:abc", "id":"F789"},
+  {"input":"https://our-team.slack.com/docs/T1/FAB12/", "id":"FAB12"},
+  {"input":"https://work.slack.com/files/T1/F123", "id":"F123"},
+  {"input":"https://work.slack.com/docs/T2/F123"},
+  {"input":"https://work.slack.com/files/T2/F123"},
+  {"input":"https://work.slack.com/archives/C1/p123?file=F123"},
+  {"input":"https://work.slack.com/files/U1/F123/F456/more"},
+  {"input":"https://work.slack.com/docs/T1/F123/other"},
+  {"input":"https://work.slack.com/docs/T1/F%2F123"},
+  {"input":"https://work.slack.com/docs/T1/F123@x"},
+  {"input":"http://work.slack.com/docs/T1/F123"},
+  {"input":"https://work.slack.com.example.org/docs/T1/F123"},
+  {"input":"https://user@work.slack.com/docs/T1/F123"},
+  {"input":"https://work.slack.com:8080/docs/T1/F123"},
+  {"input":"https://work.slack.com/docs/T1/../F123"},
+  {"input":"https://work.slack.com/huddle/T1/C2"},
+  {"input":"F1?file=F2"},
+  {"input":"C123"},
+  {"input":""}
+]

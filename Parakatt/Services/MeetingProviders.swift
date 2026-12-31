@@ -104,7 +104,7 @@ extension TranscriptWeb {
         }
     }
 
-    private func verify(_ account: TranscriptAccount, provider: MeetingProvider) async throws {
+    func verify(_ account: TranscriptAccount, provider: MeetingProvider) async throws {
         guard account.provider == provider else { throw TranscriptConnectionError.identity }
         let current = try await identity(provider, token: account.token, tenant: account.workspace)
         guard current.accountID == account.accountID, current.workspace == account.workspace else {
@@ -206,35 +206,5 @@ extension TranscriptWeb {
         if content.hasPrefix("\u{feff}") { content.removeFirst() }
         return TranscriptImportRequest(provider: .teams, sourceId: "me/\(meeting.id)/\(sourceID)",
                                        title: meeting.title, content: content)
-    }
-
-    func slackRequest(_ account: TranscriptAccount, fileID: String) async throws -> TranscriptImportRequest {
-        struct Reply: Decodable {
-            struct File: Decodable {
-                struct Transcript: Decodable {}
-                let id: String
-                let huddle_transcription: Transcript?
-                let huddle_transcript_file_id: String?
-            }
-            let ok: Bool
-            let file: File?
-        }
-        try await verify(account, provider: .slack)
-        var current = fileID
-        for _ in 0..<2 {
-            let url = try "https://slack.com/api/files.info?file=\(Self.component(current))"
-            let data = try await request(url, token: account.token)
-            let reply = try decode(Reply.self, data)
-            guard reply.ok, let file = reply.file else { throw TranscriptConnectionError.denied }
-            guard file.id == current else { throw TranscriptConnectionError.invalid }
-            if file.huddle_transcription != nil {
-                guard let content = String(data: data, encoding: .utf8) else { throw TranscriptConnectionError.invalid }
-                return TranscriptImportRequest(provider: .slack, sourceId: "\(account.workspace)/\(fileID)",
-                                               title: "Slack Huddle", content: content)
-            }
-            guard let linked = file.huddle_transcript_file_id, linked != current else { break }
-            current = linked
-        }
-        throw TranscriptConnectionError.missingTranscript
     }
 }
