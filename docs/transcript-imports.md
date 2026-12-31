@@ -162,6 +162,10 @@ Provider request tests use injected responses. Authentication tests mock the MSA
 
 Open **History → Actions** on macOS or **History → … → All meeting actions** on Linux. Filter by status, part of an owner name or an exact series name, then apply filters. Dated actions appear first. Select an action to update or clear its owner and due date, mark it complete, reopen it or show its supporting passage in context. Dates use YYYY-MM-DD. A changed source leaves the saved quote intact.
 
+Choose **Daily** from the **Open** menu to see overdue actions, actions due today and actions due in the next seven calendar days, earliest deadline first. Choose **Overdue**, **Due today** or **Next 7 days** to focus on one group. For example, on March 1 the upcoming group covers March 2 through March 8. **Open** still includes later deadlines and undated actions.
+
+The three totals reflect all open actions matching the owner and series filters in those groups, including results beyond the current page. The displayed date is the computer’s local date at the last refresh. Choose **Apply filters** to refresh after midnight or a time zone change. Saving an assignment or marking an item complete updates the original action and refreshes the list. Reopen it from **Completed**. No calendar connection or reminder service is needed.
+
 To prepare for a recurring meeting, open **Meeting actions** on each related transcript, enter the same case-sensitive series name and choose **Save series**. **Next agenda** shows outstanding items across the series, including the current meeting. It reads each original action once. Completion, reopening and reassignment take effect when the agenda is refreshed. Clear the name and save to unlink a meeting. Deleting a source meeting also removes its actions. No title matching, calendar access or invitations are involved.
 
 ## Reviewing minutes

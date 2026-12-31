@@ -2,6 +2,45 @@ import XCTest
 @testable import ParakattApp
 
 final class MeetingFollowUpTests: XCTestCase {
+    func testDailyFiltersKeepSourceAndRecomputeTotalsAfterEdits() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bridge = try CoreBridge(modelsDir: root.appendingPathComponent("models").path, configDir: root.path)
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/huddle.json")
+        let preview = try TranscriptPreview.file(file, bridge: bridge)
+        let id = try preview.commit(title: "Planning", bridge: bridge).id
+        try bridge.setSeries(id: id, name: "Staff")
+        func load(_ filter: ActionViewFilter) throws -> ActionBoardPage {
+            try filter.load(bridge: bridge, owner: "åS", series: "  Staff ", offset: 0)
+        }
+
+        let today = try XCTUnwrap(load(.daily).daily?.today)
+        for date in ["2001-01-01", today, "2100-01-01", ""] {
+            let draft = MeetingActionDraft(text: "Review", owner: "Åsa", dueDate: date)
+            _ = try bridge.addMeetingAction(id: id, draft: draft, source: 0)
+        }
+        XCTAssertEqual(try load(.open).agenda, "Staff")
+        XCTAssertEqual(try load(.open).rows.count, 4)
+        let page = try load(.daily)
+        XCTAssertNil(page.agenda)
+        XCTAssertEqual(page.rows.count, 2)
+        XCTAssertFalse(page.hasMore)
+        XCTAssertEqual(page.daily?.overdue, 1)
+        XCTAssertEqual(page.daily?.dueToday, 1)
+        XCTAssertEqual(page.daily?.upcoming, 0)
+        XCTAssertTrue(try load(.upcoming).rows.isEmpty)
+        let late = try XCTUnwrap(load(.overdue).rows.first)
+        XCTAssertEqual(page.deadline(late), "Overdue · 2001-01-01")
+        XCTAssertEqual(late.action.sourceQuote, "No timestamp here.")
+        try bridge.assignAction(late, owner: "Åsa", date: today)
+        XCTAssertTrue(try load(.overdue).rows.isEmpty)
+        XCTAssertEqual(try load(.today).rows.count, 2)
+        try bridge.setMeetingAction(id: id, actionID: late.action.id, completed: true)
+        XCTAssertEqual(try load(.daily).daily?.dueToday, 1)
+        XCTAssertEqual(try load(.completed).rows.first?.action.id, late.action.id)
+        XCTAssertEqual(try load(.all).rows.count, 4)
+    }
+
     func testActionsKeepUntimedEvidenceAndSeparateEditedNotes() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

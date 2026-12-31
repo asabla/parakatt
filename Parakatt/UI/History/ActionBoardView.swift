@@ -4,11 +4,10 @@ import ParakattCore
 struct ActionBoardView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @State private var rows: [ActionRow] = []
-    @State private var status: Bool? = false
+    @State private var page = ActionBoardPage(rows: [], daily: nil, agenda: nil)
+    @State private var status: ActionViewFilter = .open
     @State private var owner = ""
     @State private var series: String
-    @State private var agendaName: String?
     @State private var offset: UInt32 = 0
     @State private var selection: String?
     @State private var assignment = MeetingActionDraft()
@@ -21,33 +20,39 @@ struct ActionBoardView: View {
         _series = State(initialValue: series)
     }
 
-    private var selected: ActionRow? { rows.first { $0.action.id == selection } }
+    private var selected: ActionRow? { page.rows.first { $0.action.id == selection } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(agendaName.map { "Next agenda · " + $0 } ?? "Confirmed actions").font(.title2.bold())
+            Text(page.agenda.map { "Next agenda · " + $0 } ?? "Confirmed actions").font(.title2.bold())
             HStack {
-                Picker("Status", selection: $status) {
-                    Text("Open").tag(Optional(false))
-                    Text("Completed").tag(Optional(true))
-                    Text("All").tag(nil as Bool?)
-                }.labelsHidden().frame(width: 120)
+                Picker("Action view", selection: $status) {
+                    ForEach(ActionViewFilter.allCases, id: \.self) { filter in
+                        Text(filter.rawValue).tag(filter)
+                    }
+                }
+                .labelsHidden().frame(width: 130)
+                .onChange(of: status) { refresh() }
                 TextField("Filter by owner", text: $owner)
                 TextField("Exact series name", text: $series)
                 Button("Apply filters") { refresh() }.keyboardShortcut(.defaultAction)
             }
-            List(rows, id: \.action.id, selection: $selection) { row in
+            if let daily = page.daily {
+                Text("\(daily.today)  ·  Overdue \(daily.overdue)  ·  Due today \(daily.dueToday)  ·  Next 7 days \(daily.upcoming)")
+                    .font(.callout.monospacedDigit())
+            }
+            List(page.rows, id: \.action.id, selection: $selection) { row in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(row.action.text).strikethrough(row.action.completed)
                     Text(details(row)).font(.caption).foregroundStyle(.secondary)
                 }.padding(.vertical, 4)
             }.overlay {
                 if busy { ProgressView() }
-                else if rows.isEmpty { Text("No matching actions").foregroundStyle(.secondary) }
+                else if page.rows.isEmpty { Text("No matching actions").foregroundStyle(.secondary) }
             }
             .onChange(of: selection) {
                 assignment = MeetingActionDraft(owner: selected?.action.owner ?? "", dueDate: selected?.action.dueDate ?? "")
-                problem = nil
+                if selection != nil { problem = nil }
             }
             if let row = selected {
                 editor(row)
@@ -56,7 +61,7 @@ struct ActionBoardView: View {
             HStack {
                 Button("Previous") { refresh(offset - 100) }.disabled(offset == 0)
                 Text("Page \(offset / 100 + 1)").foregroundStyle(.secondary)
-                Button("Next") { refresh(offset + 100) }.disabled(rows.count < 100)
+                Button("Next") { refresh(offset + 100) }.disabled(!page.hasMore)
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -67,7 +72,7 @@ struct ActionBoardView: View {
     }
 
     private func details(_ row: ActionRow) -> String {
-        [row.title, String(row.createdAt.prefix(10)), row.series, row.action.owner, row.action.dueDate]
+        [page.deadline(row), row.action.owner, row.title, String(row.createdAt.prefix(10)), row.series]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -129,14 +134,20 @@ struct ActionBoardView: View {
     private func refresh(_ start: UInt32 = 0) { run { try await load(start) } }
 
     private func load(_ start: UInt32) async throws {
-        let filter = series.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = owner, state = status
-        let results = try await appState.withHistoryBridge {
-            try $0.actionPage(completed: state, owner: name, series: filter.isEmpty ? nil : filter, offset: start)
+        let filter = status, name = owner, recurring = series
+        let results: ActionBoardPage
+        do {
+            results = try await appState.withHistoryBridge {
+                try filter.load(bridge: $0, owner: name, series: recurring, offset: start)
+            }
+        } catch {
+            page = ActionBoardPage(rows: [], daily: nil, agenda: nil)
+            selection = nil
+            offset = 0
+            throw error
         }
-        if results.isEmpty && start > 0 { try await load(start - 100); return }
-        agendaName = state == false && !filter.isEmpty ? filter : nil
-        rows = results
+        if results.rows.isEmpty && start > 0 { try await load(start - 100); return }
+        page = results
         offset = start
         selection = nil
     }
