@@ -1,6 +1,6 @@
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from parakatt_linux.providers import (
     ProviderError,
@@ -85,19 +85,43 @@ class ProviderTests(unittest.TestCase):
         def transport(url, *_):
             calls.append(url)
             payload = (
-                {"ok": True, "file": {"huddle_transcript_file_id": "F2"}}
+                {"ok": True, "file": {"id": "F1", "huddle_transcript_file_id": "F2"}}
                 if len(calls) == 1
-                else {"ok": True, "file": {"huddle_transcription": {"lines": [{"contents": "Hi"}]}}}
+                else {
+                    "ok": True,
+                    "file": {"id": "F2", "huddle_transcription": {"lines": [{"contents": "Hi"}]}},
+                }
             )
             return Response(200, json.dumps(payload).encode())
 
         self.assertIn("huddle_transcription", slack_transcript("secret", "F1", transport))
         self.assertTrue(calls[1].endswith("file=F2"))
 
+    def test_slack_checks_each_file_and_never_chases_multiple_links(self):
+        for result in [
+            {"id": "F3", "huddle_transcription": {}},
+            {"id": "F2", "huddle_transcript_file_id": "F3"},
+            {"id": "F2", "huddle_transcript_file_id": "F2"},
+            {"huddle_transcription": {}},
+        ]:
+            with self.subTest(result=result):
+                files = [{"id": "F1", "huddle_transcript_file_id": "F2"}, result]
+                transport = Mock(
+                    side_effect=[
+                        Response(200, json.dumps({"ok": True, "file": file}).encode())
+                        for file in files
+                    ]
+                )
+                with self.assertRaises(ProviderError):
+                    slack_transcript("token", "F1", transport)
+                self.assertEqual(transport.call_count, 2)
+
     def test_slack_summary_is_not_silently_used_as_transcript(self):
         with self.assertRaisesRegex(ProviderError, "No accessible Huddle transcript"):
             slack_transcript(
-                "token", "F1", lambda *_: Response(200, b'{"ok":true,"file":{"title":"Notes"}}')
+                "token",
+                "F1",
+                lambda *_: Response(200, b'{"ok":true,"file":{"id":"F1","title":"Notes"}}'),
             )
 
 

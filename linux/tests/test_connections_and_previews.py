@@ -16,6 +16,7 @@ from parakatt_linux.providers import (
     ProviderError,
     Response,
     graph_collection,
+    slack_file_id,
     slack_identity,
     slack_sources,
     slack_speaker_names,
@@ -331,6 +332,78 @@ class SourceDiscoveryTests(unittest.TestCase):
             teams_transcripts("token", "M", transport=page, cancel=cancel)
         self.assertEqual(len(calls), 20)
 
+    def test_slack_reference_fixtures(self):
+        fixture = Path(__file__).parents[2] / "Tests/Fixtures/slack-references.json"
+        for example in json.loads(fixture.read_text()):
+            with self.subTest(example=example):
+                if "id" in example:
+                    self.assertEqual(slack_file_id(example["input"], "T1"), example["id"])
+                else:
+                    with self.assertRaises(ProviderError):
+                        slack_file_id(example["input"], "T1")
+
+    def test_slack_rejects_partial_results_and_invalid_links(self):
+        first = {
+            "ok": True,
+            "paging": {"page": 1, "pages": 2, "total": 2},
+            "files": [{"id": "F1", "huddle_transcription": {}}],
+        }
+        for pages in [
+            [first, first],
+            [first, {**first, "paging": {"page": 2, "pages": 2, "total": 2}}],
+            [first, {"ok": False, "error": "private"}],
+            [
+                first,
+                {
+                    "ok": True,
+                    "paging": {"page": 2, "pages": 3, "total": 3},
+                    "files": [{"id": "F2"}],
+                },
+            ],
+            [{"ok": True, "files": []}],
+            [{**first, "paging": {"page": 1, "pages": 21}}],
+            [{**first, "paging": {"page": 1, "pages": 1, "total": 2}}],
+            [
+                {
+                    "ok": True,
+                    "paging": {"page": 1, "pages": 1},
+                    "files": [{"id": "F1", "huddle_transcript_file_id": "F1"}],
+                }
+            ],
+        ]:
+            with self.subTest(pages=pages):
+                transport = Mock(
+                    side_effect=[Response(200, json.dumps(row).encode()) for row in pages]
+                )
+                with self.assertRaises(ProviderError) as error:
+                    slack_sources("secret", transport=transport)
+                self.assertNotIn("private", str(error.exception))
+
+    def test_slack_bounds_all_pages_and_honors_cancellation(self):
+        page = {
+            "ok": True,
+            "paging": {"page": 1, "pages": 2},
+            "files": [{"id": "F1", "huddle_transcription": {}}],
+        }
+        second = {"ok": True, "paging": {"page": 2, "pages": 2}, "files": [{"id": "F2"}]}
+        transport = Mock(
+            side_effect=[Response(200, json.dumps(row).encode()) for row in (page, second)]
+        )
+        with (
+            patch("parakatt_linux.providers.MAX_BYTES", len(json.dumps(page)) + 1),
+            self.assertRaisesRegex(ProviderError, "Cannot list"),
+        ):
+            slack_sources("token", transport=transport)
+        self.assertEqual(transport.call_count, 2)
+        cancel = threading.Event()
+        cancel.set()
+        transport = Mock()
+        with self.assertRaisesRegex(ProviderError, "canceled"):
+            slack_sources("token", transport=transport, cancel=cancel)
+        with self.assertRaisesRegex(ProviderError, "channel"):
+            slack_sources("token", "C1&page=2", transport)
+        transport.assert_not_called()
+
     def test_slack_lists_only_advertised_transcripts_across_pages(self):
         calls = []
 
@@ -340,7 +413,7 @@ class SourceDiscoveryTests(unittest.TestCase):
             data = (
                 {
                     "ok": True,
-                    "paging": {"pages": 2},
+                    "paging": {"page": int(page), "pages": 2, "total": 3},
                     "files": [
                         {"id": "NOTES", "title": "AI notes"},
                         {"id": "F1", "title": "Huddle", "huddle_transcript_file_id": "F2"},
@@ -349,7 +422,7 @@ class SourceDiscoveryTests(unittest.TestCase):
                 if page == "1"
                 else {
                     "ok": True,
-                    "paging": {"pages": 2},
+                    "paging": {"page": int(page), "pages": 2, "total": 3},
                     "files": [{"id": "F2", "huddle_transcription": {"lines": []}}],
                 }
             )
@@ -384,6 +457,56 @@ class PreviewContractTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.backend = Backend(Paths.discover(data=self.directory.name))
         self.service = TranscriptService(self.backend, MemoryStore())
+
+    def test_slack_verifies_workspace_before_listing_or_fetching(self):
+        connection = Connection("one", "slack", "Work", workspace_id="T1")
+        self.service.store.set_password("parakatt-integrations", "slack:T1", "fixture")
+        cancel = threading.Event()
+        with patch(
+            "parakatt_linux.providers.get_with_retry", return_value=b'{"ok":true,"team_id":"T2"}'
+        ) as get:
+            with self.assertRaisesRegex(ProviderError, "different workspace"):
+                self.service.slack_sources(connection, "", cancel)
+            with self.assertRaisesRegex(ProviderError, "different workspace"):
+                self.service.from_slack(connection, "F1", "Review", cancel)
+            self.assertEqual(
+                [call.args[0] for call in get.call_args_list],
+                ["https://slack.com/api/auth.test"] * 2,
+            )
+        self.assertEqual(self.backend.history(), [])
+
+    def test_slack_canvas_link_and_id_keep_one_reviewed_record(self):
+        connection = Connection("one", "slack", "Work", workspace_id="T1")
+        self.service.store.set_password("parakatt-integrations", "slack:T1", "fixture")
+        cancel = threading.Event()
+        pages = [
+            b'{"ok":true,"team_id":"T1"}',
+            b'{"ok":true,"file":{"id":"F1","huddle_transcript_file_id":"F2"}}',
+            b'{"ok":true,"file":{"id":"F2","huddle_transcription":{"lines":[{"user_id":"U1","text":"Follow up"}]}}}',
+        ]
+        with patch("parakatt_linux.providers.get_with_retry", side_effect=pages * 2) as get:
+            link = "https://work.slack.com/docs/T1/F1?private=true"
+            preview = self.service.from_slack(connection, link, "Review", cancel)
+            self.assertEqual(self.backend.history(), [])
+            self.assertEqual(preview.source_id, "T1/F1")
+            result = self.service.commit(preview, preview.title).result
+            self.assertEqual(get.call_count, 3)
+            self.backend.engine.edit_transcription(result.id, "My review")
+            self.backend.engine.set_transcript_speaker_alias(result.id, "U1", "Alex")
+            again = self.service.commit(
+                self.service.from_slack(connection, "F1", "Review", cancel), "New title"
+            ).result
+            self.assertFalse(again.created)
+            self.assertEqual(result.id, again.id)
+            self.assertEqual(self.backend.engine.get_transcription(result.id).text, "My review")
+            self.assertEqual(
+                self.backend.engine.get_imported_utterances(result.id)[0].speaker, "Alex"
+            )
+            urls = [
+                "https://slack.com/api/" + path
+                for path in ["auth.test", "files.info?file=F1", "files.info?file=F2"]
+            ]
+            self.assertEqual([call.args[0] for call in get.call_args_list], urls * 2)
 
     def test_link_and_direct_id_import_share_the_reviewed_source(self):
         cancel = threading.Event()
