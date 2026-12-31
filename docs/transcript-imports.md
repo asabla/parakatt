@@ -42,7 +42,7 @@ Open **History → Import → Transcript** and select a provider. Connecting is 
 - **Teams** requires a single work directory ID and a public client ID, both UUIDs. The Entra app must allow device authorization. The app requests delegated [OnlineMeetingTranscript.Read.All](https://learn.microsoft.com/graph/api/calltranscript-get?view=graph-rest-1.0) for accessible meeting transcripts and [User.Read](https://learn.microsoft.com/graph/api/user-get?view=graph-rest-1.0) to check the signed-in user ID and show the display name. Review the tenant and app before approving the device code. Parakatt caches the access token in Keychain. When it expires, disconnect and sign in again.
 - **Look up Teams meeting links** is off by default. Enable it before sign-in to request delegated [OnlineMeetings.Read](https://learn.microsoft.com/graph/api/onlinemeeting-get?view=graph-rest-1.0), which permits reading meeting details for the signed-in user. Accounts saved by earlier versions stay in ID-only mode until you reconnect with this option. Parakatt does not request calendar or write access.
 - Enter the Graph meeting ID or paste a work meeting join link when lookup is enabled. Choose **Find transcripts**, select the transcript, then **Preview transcript**. Graph may return several pages. Parakatt lists the available transcripts together or shows an error when it cannot complete the list. Review the title and passages before choosing **Import**.
-- **Slack** uses an administrator-approved app token with `files:read`. Check the workspace and account before supplying a known Huddle file or canvas ID. The app follows at most one transcript file reference. Speaker IDs remain available for manual correction. No name lookup or chat-history permission is required.
+- **Slack** uses an administrator-approved app token with `files:read`. Check the workspace and account, then paste a file or canvas link, enter an ID or find a Huddle as described below. The app follows at most one transcript file reference. Speaker IDs remain available for manual correction. No name lookup or chat-history permission is required.
 
 Before retrieval, Parakatt verifies the account against Microsoft Graph or Slack. Provider requests reject redirects, bound responses to 8 MiB and avoid exposing server error bodies. Review the returned passages before choosing **Import**. The local database retains the original source response, including metadata the provider supplies. Tests use synthetic responses. Live authorization, account revocation and payload compatibility still require an approved tenant and Slack workspace.
 
@@ -76,6 +76,17 @@ Access-token injection through `PARAKATT_TEAMS_ACCESS_TOKEN` is available for a 
 
 Parakatt follows [Graph result pages](https://learn.microsoft.com/graph/paging) within the selected collection. Each lookup or list is limited to 20 pages, 1,000 entries and 8 MiB of combined metadata. If a page fails, a cursor repeats, IDs are ambiguous or a limit is exceeded, the app discards the incomplete list. You can still import an authorized WebVTT export from a local file. A meeting without an accessible transcript cannot be imported by link.
 
+## Slack Huddles on both desktops
+
+Select **Slack** and connect the intended workspace with an approved token that has `files:read`. You have two ways to find a transcript.
+
+- **Direct lookup** — Paste a file ID such as `F123`, a file permalink such as `https://work.slack.com/files/U123/F123/review`, or a canvas link such as `https://app.slack.com/docs/T123/F123`. Parakatt extracts the file ID locally. It checks any workspace ID in the path against the connected workspace and discards URL query parameters and fragments. A Huddle join link, message link or channel link does not identify a transcript file.
+- **Find Huddle transcripts** — Optionally enter a channel ID such as `C123` to narrow the search. Find calls [files.list](https://docs.slack.dev/reference/methods/files.list/) for files visible to the app. Slack may include information about unrelated files or inline transcripts in these responses. Parakatt keeps only the choices in memory and shows a title and file ID for each file advertising a Huddle transcript. Nothing is selected automatically.
+
+Choose a result or enter a link or ID directly, then preview the Huddle. Parakatt checks the workspace with `auth.test`, calls [files.info](https://docs.slack.dev/reference/methods/files.info/) for the selected file and follows at most one [linked transcript](https://docs.slack.dev/reference/objects/file-object/). It never opens the pasted URL or requests channel history. Review the title, speaker labels and text before choosing **Import**. The saved source key uses the workspace and original file IDs. Reimporting unchanged content via the same file ID or its link preserves edits.
+
+A search covers at most 20 pages of 100 files and 8 MiB of combined list responses. Inconsistent page counts, repeated files or exceeded limits stop the search without offering a partial list. Try a narrower channel filter, direct lookup or an authorized local JSON export. Slack may omit transcript fields from the listing. AI notes alone cannot be imported as a transcript.
+
 ## Linux Slack access
 
 Install a Slack app in the intended workspace with **files:read**, subject to workspace approval and channel/file visibility. Obtain its appropriately scoped token through your administrator's approved installation process. Store it without echoing it:
@@ -90,7 +101,7 @@ This retrieves `files.info`, reads an accessible Huddle transcription, or follow
 
 By default stable user IDs remain speaker labels. Optional `--resolve-names` requests name resolution through `users.info` and therefore needs **users:read** in addition to files access. Only user IDs and display names are retained from lookup responses; email/profile payloads are not stored. Manual speaker correction works without that optional scope. `PARAKATT_SLACK_ACCESS_TOKEN` supports controlled runners; ordinary desktop use should use the keyring.
 
-In the desktop, add a Slack connection using the approved app token. Parakatt checks its workspace identity with `auth.test`, stores the token in the OS keyring, and lists accessible files advertising a Huddle transcription. You can filter by channel ID or enter a known Huddle file ID. Choose a source to preview its actual transcript. AI notes alone are not offered as verbatim transcripts. Source listing is bounded to 2,000 files per request; a known file ID can retrieve older sources.
+Linux stores the connected token in the desktop keyring. The optional speaker name lookup also requires **users:read**. The CLI continues to accept a file ID through `--file-id`.
 
 Slack installation/token provisioning is manual, not a browser OAuth wizard. Live access and end-to-end speaker mapping still need testing with your authorized workspace.
 

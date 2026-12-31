@@ -14,6 +14,7 @@ from PySide6.QtCore import (
     QObject,
     QPersistentModelIndex,
     QRunnable,
+    QSignalBlocker,
     Qt,
     QUrl,
     Signal,
@@ -398,21 +399,26 @@ class TranscriptImportDialog(QDialog):
             )
         else:
             self.slack_connections = connections
+            self.file_id = QLineEdit()
+            self.file_id.setPlaceholderText("Slack file or canvas link or ID")
+            self.file_id.textChanged.connect(self.slack_reference_changed)
+            layout.addWidget(self.file_id)
             self.channel = QLineEdit()
             self.channel.setPlaceholderText("Channel ID (optional)")
             self.channel.textChanged.connect(self.invalidate_sources)
             layout.addWidget(self.channel)
             button("Find Huddle transcripts", self.load_slack_sources, layout)
             self.slack_sources = QComboBox()
+            self.slack_sources.setPlaceholderText("Select a Huddle transcript")
+            self.slack_sources.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
             self.slack_sources.currentIndexChanged.connect(self.slack_source_changed)
             layout.addWidget(self.slack_sources)
-            self.file_id = QLineEdit()
-            self.file_id.setPlaceholderText("Or enter a Huddle file/canvas ID")
-            self.file_id.textChanged.connect(self.invalidate_preview)
-            layout.addWidget(self.file_id)
-            button("Preview Huddle transcript", self.preview_slack, layout)
+            self.slack_preview = button("Preview Huddle transcript", self.preview_slack, layout)
+            self.slack_preview.setEnabled(False)
             hint = label(
-                "Availability depends on workspace settings and file access. Notes-only files are not imported as transcripts."
+                "Find reads file listings visible to the app. Enter a link or ID directly to skip listing. AI notes alone cannot be imported."
             )
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -503,6 +509,7 @@ class TranscriptImportDialog(QDialog):
                 if control is not self.open_sign_in:
                     control.setEnabled(not busy)
         self.teams_preview.setEnabled(not busy and self.teams_sources.currentIndex() >= 0)
+        self.update_slack_preview()
         self.progress.setVisible(busy)
         self.cancel_request.setVisible(busy and not self.committing)
         self.close_button.setEnabled(not busy or not self.committing)
@@ -717,7 +724,24 @@ class TranscriptImportDialog(QDialog):
             ),
         )
 
-    def slack_source_changed(self, *_args: object) -> None:
+    def update_slack_preview(self) -> None:
+        self.slack_preview.setEnabled(
+            not self.busy
+            and self.selected_connection("slack") is not None
+            and bool(self.file_id.text().strip())
+        )
+
+    def slack_reference_changed(self, reference: str) -> None:
+        self.invalidate_preview()
+        source: object = self.slack_sources.currentData()
+        if isinstance(source, TranscriptSource) and reference != source.id:
+            self.slack_sources.setCurrentIndex(-1)
+        self.title.clear()
+        self.update_slack_preview()
+
+    def slack_source_changed(self, index: int) -> None:
+        if index < 0:
+            return
         self.invalidate_preview()
         source: object = self.slack_sources.currentData()
         if isinstance(source, TranscriptSource):
@@ -729,6 +753,7 @@ class TranscriptImportDialog(QDialog):
         if not connection or not file_id:
             self.status.setText("Choose a workspace and a Huddle transcript file.")
             return
+        self.invalidate_preview()
         title = self.title.text().strip() or "Slack Huddle"
         self.run(
             lambda cancel, _generation: (
@@ -820,11 +845,13 @@ class TranscriptImportDialog(QDialog):
             )
         elif message[0] == "slack_sources":
             sources = message[1]
-            self.slack_sources.clear()
-            for source in sources:
-                self.slack_sources.addItem(source.title, source)
+            with QSignalBlocker(self.slack_sources):
+                self.slack_sources.clear()
+                for source in sources:
+                    self.slack_sources.addItem(f"{source.id} · {source.title}", source)
+                self.slack_sources.setCurrentIndex(-1)
             self.status.setText(
-                f"{len(sources)} Huddle transcripts found."
+                f"Select a Huddle transcript ({len(sources)} available)."
                 if sources
                 else "No accessible files advertised a Huddle transcript. Enter a known file ID or import an export."
             )

@@ -172,7 +172,10 @@ class ImportDesktopTests(unittest.TestCase):
             patch.object(self.dialog.service, "_slack_token", return_value="test-token"),
             patch(
                 "parakatt_linux.transcript_service.slack_sources",
-                return_value=[TranscriptSource("F1", "Project Huddle")],
+                return_value=[
+                    TranscriptSource("F0", "Project Huddle"),
+                    TranscriptSource("F1", "Project Huddle"),
+                ],
             ),
             patch(
                 "parakatt_linux.transcript_service.slack_transcript", return_value=content
@@ -183,6 +186,12 @@ class ImportDesktopTests(unittest.TestCase):
             self.dialog.source_type.setCurrentIndex(2)
             self.dialog.load_slack_sources()
             self.flush()
+            self.assertEqual(self.dialog.slack_sources.currentIndex(), -1)
+            self.assertEqual(self.dialog.file_id.text(), "")
+            self.assertFalse(self.dialog.slack_preview.isEnabled())
+            self.assertIn("F1", self.dialog.slack_sources.itemText(1))
+            self.dialog.slack_sources.setCurrentIndex(1)
+            self.assertTrue(self.dialog.slack_preview.isEnabled())
             self.assertEqual(self.dialog.file_id.text(), "F1")
             self.dialog.preview_slack()
             self.flush()
@@ -196,6 +205,36 @@ class ImportDesktopTests(unittest.TestCase):
         self.assertEqual(row.title, "Project Huddle")
         self.assertEqual(row.audio_source, "slack")
         self.assertIn("Send the proposal.", row.text)
+
+    def test_slack_pasting_a_link_discards_the_prior_selection_title_and_preview(self):
+        connection = Connection("slack", "slack", "Work", workspace_id="T1")
+        dialog = self.dialog
+        dialog.connections = [connection]
+        dialog.refresh_connections(connection.id)
+        dialog.source_type.setCurrentIndex(2)
+        dialog.on_result(dialog.generation, ("slack_sources", [TranscriptSource("F1", "Review")]))
+        dialog.slack_sources.setCurrentIndex(0)
+        dialog.show_preview(self.preview())
+        link = "https://work.slack.com/docs/T1/F2"
+        dialog.file_id.setText(link)
+        self.assertIsNone(dialog.prepared)
+        self.assertFalse(dialog.import_button.isEnabled())
+        self.assertEqual(dialog.slack_sources.currentIndex(), -1)
+        self.assertEqual(dialog.title.text(), "")
+        self.assertTrue(dialog.slack_preview.isEnabled())
+        with patch.object(
+            dialog.service, "from_slack", return_value=self.preview("Slack Huddle")
+        ) as preview:
+            dialog.preview_slack()
+            self.flush()
+            self.assertEqual(preview.call_args.args[:3], (connection, link, "Slack Huddle"))
+        self.assertTrue(dialog.import_button.isEnabled())
+        dialog.channel.setText("C2")
+        self.assertFalse(dialog.slack_preview.isEnabled())
+        self.assertIsNone(dialog.prepared)
+        self.assertEqual(dialog.slack_sources.count(), 0)
+        self.assertEqual(dialog.file_id.text(), "")
+        self.assertEqual(self.backend.history(), [])
 
     def test_sign_in_prompt_can_open_browser_while_other_controls_are_disabled(self):
         self.dialog.source_type.setCurrentIndex(1)
