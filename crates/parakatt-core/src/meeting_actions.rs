@@ -1,5 +1,6 @@
 //! Explicitly confirmed follow-up items, with an immutable supporting quote.
 use crate::{storage::Storage, CoreError};
+use chrono::{Days, NaiveDate};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,38 @@ pub struct ActionRow {
     pub created_at: String,
     pub series: Option<String>,
     pub action: MeetingAction,
+}
+
+impl ActionRow {
+    fn read(row: &rusqlite::Row<'_>) -> Result<Self, CoreError> {
+        Ok(Self {
+            record_id: row.get(0).map_err(invalid)?,
+            title: row.get(1).map_err(invalid)?,
+            created_at: row.get(2).map_err(invalid)?,
+            series: row.get(3).map_err(invalid)?,
+            action: serde_json::from_str(&row.get::<_, String>(4).map_err(invalid)?)
+                .map_err(invalid)?,
+        })
+    }
+}
+
+/// Open actions in a local calendar window. The seven days start tomorrow.
+#[derive(Debug, Clone, Copy, uniffi::Enum)]
+pub enum ActionWindow {
+    Daily,
+    Overdue,
+    Today,
+    Upcoming,
+}
+
+#[derive(Debug, uniffi::Record)]
+pub struct DailyActionPage {
+    pub today: String,
+    pub overdue: u32,
+    pub due_today: u32,
+    pub upcoming: u32,
+    pub rows: Vec<ActionRow>,
+    pub has_more: bool,
 }
 
 fn validate_assignment(owner: Option<&str>, due_date: Option<&str>) -> Result<(), CoreError> {
@@ -201,14 +234,88 @@ impl Storage {
             .map_err(invalid)?;
         let mut page = Vec::new();
         while let Some(row) = rows.next().map_err(invalid)? {
-            page.push(ActionRow {
-                record_id: row.get(0).map_err(invalid)?,
-                title: row.get(1).map_err(invalid)?,
-                created_at: row.get(2).map_err(invalid)?,
-                series: row.get(3).map_err(invalid)?,
-                action: serde_json::from_str(&row.get::<_, String>(4).map_err(invalid)?)
-                    .map_err(invalid)?,
-            });
+            page.push(ActionRow::read(row)?);
+        }
+        Ok(page)
+    }
+
+    /// Keep the counts and selected page in one SQLite snapshot, even when a
+    /// second process completes an action. Only fetch quotes for the visible page.
+    pub fn daily_action_page(
+        &self,
+        today: NaiveDate,
+        window: ActionWindow,
+        owner: &str,
+        series: Option<&str>,
+        offset: u32,
+    ) -> Result<DailyActionPage, CoreError> {
+        let end = today
+            .checked_add_days(Days::new(7))
+            .ok_or_else(|| invalid("Invalid date"))?;
+        let today = today.to_string();
+        let end = end.to_string();
+        let bucket = match window {
+            ActionWindow::Daily => None,
+            ActionWindow::Overdue => Some(-1),
+            ActionWindow::Today => Some(0),
+            ActionWindow::Upcoming => Some(1),
+        };
+        let mut query = self
+            .conn
+            .prepare(
+                "WITH eligible AS (
+                SELECT a.id, t.created_at, json_extract(a.payload,'$.due_date') AS due
+                FROM meeting_actions a JOIN transcriptions t ON t.id=a.transcription_id
+                LEFT JOIN meeting_series s ON s.transcription_id=t.id
+                WHERE json_extract(a.payload,'$.completed')=0
+                  AND json_extract(a.payload,'$.due_date') <= ?1
+                  AND (?2='' OR parakatt_name_contains(json_extract(a.payload,'$.owner'),?2))
+                  AND (?3 IS NULL OR s.name=?3)
+            ), totals AS (
+                SELECT count(*) FILTER (WHERE due < ?4),
+                       count(*) FILTER (WHERE due = ?4),
+                       count(*) FILTER (WHERE due > ?4)
+                FROM eligible
+            ), page AS (
+                SELECT id, due, created_at FROM eligible
+                WHERE ?5 IS NULL OR CASE WHEN due < ?4 THEN -1 WHEN due = ?4 THEN 0 ELSE 1 END = ?5
+                ORDER BY due, created_at DESC, id LIMIT 101 OFFSET ?6
+            )
+            SELECT t.id,COALESCE(t.title,'Meeting'),t.created_at,s.name,a.payload,totals.*
+            FROM totals LEFT JOIN page ON 1
+            LEFT JOIN meeting_actions a ON a.id=page.id
+            LEFT JOIN transcriptions t ON t.id=a.transcription_id
+            LEFT JOIN meeting_series s ON s.transcription_id=t.id
+            ORDER BY page.due, page.created_at DESC, page.id",
+            )
+            .map_err(invalid)?;
+        let mut rows = query
+            .query(params![end, owner.trim(), series, today, bucket, offset])
+            .map_err(invalid)?;
+        let first = rows
+            .next()
+            .map_err(invalid)?
+            .ok_or_else(|| invalid("Missing action totals"))?;
+        let mut page = DailyActionPage {
+            today,
+            overdue: first.get(5).map_err(invalid)?,
+            due_today: first.get(6).map_err(invalid)?,
+            upcoming: first.get(7).map_err(invalid)?,
+            rows: Vec::new(),
+            has_more: false,
+        };
+        if !matches!(
+            first.get_ref(0).map_err(invalid)?,
+            rusqlite::types::ValueRef::Null
+        ) {
+            page.rows.push(ActionRow::read(first)?);
+        }
+        while let Some(row) = rows.next().map_err(invalid)? {
+            if page.rows.len() == 100 {
+                page.has_more = true;
+                break;
+            }
+            page.rows.push(ActionRow::read(row)?);
         }
         Ok(page)
     }

@@ -1,4 +1,5 @@
 use parakatt_core::{
+    meeting_actions::ActionWindow,
     storage::Storage,
     transcript_import::{TranscriptImportRequest, TranscriptProvider},
 };
@@ -100,6 +101,115 @@ fn action_filters_and_due_dates_precede_the_page_limit() {
             .id,
         last[0].action.id
     );
+}
+
+#[test]
+fn daily_windows_follow_local_calendar_dates_and_keep_action_evidence() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Storage::open(dir.path()).unwrap();
+    let id = meeting(&db, "weekly");
+    let other = meeting(&db, "private");
+    db.set_meeting_series(&id, Some("Staff")).unwrap();
+    let today = chrono::NaiveDate::from_ymd_opt(2028, 2, 29).unwrap();
+    let load = |window| {
+        db.daily_action_page(today, window, " åS ", Some("Staff"), 0)
+            .unwrap()
+    };
+    assert!(load(ActionWindow::Daily).rows.is_empty());
+    for (text, due) in [
+        ("Old", Some("2028-02-28")),
+        ("Today", Some("2028-02-29")),
+        ("Tomorrow", Some("2028-03-01")),
+        ("Last day", Some("2028-03-07")),
+        ("Later", Some("2028-03-08")),
+        ("Undated", None),
+    ] {
+        db.add_meeting_action(&id, text, Some("Åsa".into()), due.map(String::from), 0)
+            .unwrap();
+    }
+    for (record, owner) in [(&id, "Other"), (&other, "Åsa")] {
+        db.add_meeting_action(
+            record,
+            "Not in filter",
+            Some(owner.into()),
+            Some("2028-02-29".into()),
+            1,
+        )
+        .unwrap();
+    }
+    let daily = load(ActionWindow::Daily);
+    assert_eq!(daily.today, "2028-02-29");
+    assert_eq!((daily.overdue, daily.due_today, daily.upcoming), (1, 1, 2));
+    assert_eq!(
+        daily
+            .rows
+            .iter()
+            .map(|r| r.action.text.as_str())
+            .collect::<Vec<_>>(),
+        ["Old", "Today", "Tomorrow", "Last day"]
+    );
+    assert!(!daily.has_more);
+    assert_eq!(load(ActionWindow::Upcoming).rows.len(), 2);
+    assert_eq!(load(ActionWindow::Overdue).rows[0].action.text, "Old");
+    let row = &load(ActionWindow::Today).rows[0];
+    assert_eq!(row.action.source_quote, "No timestamp here.");
+    db.complete_meeting_action(&id, &row.action.id, true)
+        .unwrap();
+    let empty = load(ActionWindow::Today);
+    assert!(empty.rows.is_empty());
+    assert_eq!((empty.overdue, empty.due_today, empty.upcoming), (1, 0, 2));
+    db.complete_meeting_action(&id, &row.action.id, false)
+        .unwrap();
+    db.assign_meeting_action(&id, &row.action.id, Some("Åsa"), Some("2028-03-02"))
+        .unwrap();
+    assert_eq!(
+        load(ActionWindow::Upcoming).rows[1].action.id,
+        row.action.id
+    );
+    db.delete(&id).unwrap();
+    assert!(load(ActionWindow::Daily).rows.is_empty());
+}
+
+#[test]
+fn daily_counts_and_filtering_cover_the_entire_result_before_paging() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Storage::open(dir.path()).unwrap();
+    let id = meeting(&db, "first");
+    let today = chrono::NaiveDate::from_ymd_opt(2027, 12, 31).unwrap();
+    for i in 0..100 {
+        db.add_meeting_action(
+            &id,
+            &format!("Late {i}"),
+            None,
+            Some("2027-12-30".into()),
+            0,
+        )
+        .unwrap();
+    }
+    let due = db
+        .add_meeting_action(&id, "Next year", None, Some("2028-01-07".into()), 1)
+        .unwrap();
+    let load = |window, offset| {
+        db.daily_action_page(today, window, "", None, offset)
+            .unwrap()
+    };
+    let first = load(ActionWindow::Daily, 0);
+    assert_eq!(first.rows.len(), 100);
+    assert!(first.has_more);
+    assert_eq!(
+        (first.overdue, first.due_today, first.upcoming),
+        (100, 0, 1)
+    );
+    assert!(!load(ActionWindow::Overdue, 0).has_more);
+    let next = load(ActionWindow::Daily, 100);
+    assert_eq!(next.rows.len(), 1);
+    assert_eq!(next.rows[0].action.id, due.id);
+    assert_eq!(next.overdue, 100);
+    assert!(!next.has_more);
+    assert_eq!(load(ActionWindow::Upcoming, 0).rows[0].action.id, due.id);
+    let past = load(ActionWindow::Daily, 200);
+    assert!(past.rows.is_empty());
+    assert_eq!(past.upcoming, 1);
 }
 
 #[test]
